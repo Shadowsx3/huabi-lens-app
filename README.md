@@ -5,7 +5,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2E775C.svg)](LICENSE)
 [![Platform: Android 10+](https://img.shields.io/badge/Android-10%2B%20%28API%2029%2B%29-3DDC84.svg)](#requirements)
 
-Huabi Lens is a free, open-source Android app for reading and playing in Japanese, Korean and Chinese. It puts on-device OCR, dictionary lookup, sentence translation, a book and manga reader, grammar study and a built-in Game Boy Advance handheld in one warm, paper-and-ink phone app. No account, no ads, no cloud required.
+Huabi Lens is a free, open-source Android app for reading and playing in Japanese, Korean and Chinese. It puts on-device OCR, dictionary lookup, sentence translation, a book and manga reader, grammar study, review cards and a built-in eight-console retro handheld in one warm, paper-and-ink phone app. No account, no ads, no cloud required.
 
 - **Landing page:** <https://shadowsx3.github.io/huabi-lens/>
 - **Source code:** <https://github.com/Shadowsx3/huabi-lens-app>
@@ -15,10 +15,11 @@ Huabi Lens is a free, open-source Android app for reading and playing in Japanes
 
 - **Tap to look up:** tap a word on a captured game screen, image, manga page or book to see readings, dictionary definitions, kanji details, conjugation and grammar notes.
 - **Screen capture and translation:** one-shot capture, continuous Auto mode and custom capture regions over games and other apps. Results appear in a floating card or the in-app panel.
-- **Built-in GBA handheld:** play your own `.gba` files with tap-to-lookup, a multi-tab lookup readout (Word, Sentence, Kanji, Grammar), furigana/pinyin ruby, save states, cheats, four console skins and on-screen controls. **No games, ROMs or BIOS files are bundled.**
-- **Reader library:** read EPUB, PDF, CBZ/comic archives, plain text, image folders and single images, with per-book language, furigana or pinyin, tap-to-look-up, bookmarks, progress and read-aloud.
-- **Daily news:** graded Japanese and Chinese news stories with readings, sentence translation, vocabulary saving and offline caching.
-- **Grammar and study:** a 588-point Japanese grammar guide (N5 to N1), a Chinese grammar guide (HSK 1 to 6), a searchable word log, reading stats and optional card creation in a compatible flashcard app.
+- **Built-in retro handheld:** play your own games for eight systems: Game Boy Advance, Game Boy and Game Boy Color, Nintendo DS, NES, SNES, PlayStation, PSP and Nintendo 3DS. Every screen supports tap-to-lookup, a multi-tab lookup readout (Word, Sentence, Kanji, Grammar), furigana/pinyin/romanization, word grading, read-aloud, a persistent per-game dialogue log, save states, cheats on seven systems, four console skins, on-screen controls and gamepad shortcuts. PS1 `.cue` + `.bin` folders import in one tap; 3DS loads decrypted `.cia`, `.3ds`, `.cci` and `.cxi` files. **No games, ROMs, BIOS, firmware or keys are bundled.**
+- **Reader library:** read EPUB, PDF, CBZ/comic archives, plain text, image folders and single images, with original starter stories in English, Spanish, Japanese, Korean and Chinese, per-book language, furigana or pinyin, tap-to-look-up, local word knowledge, bookmarks, reading stats, progress and read-aloud.
+- **Daily news:** graded Japanese and Korean news stories plus your own RSS/Atom feeds, with readings, CEFR A1-C2 estimates, sentence translation, vocabulary saving, offline caching and Anki send.
+- **Grammar and study:** a 588-point Japanese grammar guide (N5 to N1), a 59-point Korean grammar guide (A1 to B2), a Chinese grammar guide (HSK 1 to 6), a local Review deck with SM-2-style flashcards and quizzes, a searchable word log with definitions and sentence context, TSV sharing, reading stats and optional Anki card creation.
+- **Backup and restore:** export one local zip of word knowledge, review cards, lookup log, reader metadata, reading stats, saved news, emulator saves and states, dialogue logs and settings, then restore by merge or replace. Books, ROMs, BIOS, firmware, model packs and API keys are never included.
 - **Camera and image import:** point the camera at text in the world, or share screenshots, images, PDFs and comic archives to Huabi Lens.
 - **Speech and audio:** device text-to-speech voices, optional online voices, optional pronunciation clips and optional game-audio capture for study cards.
 - **LAN companion page:** an optional, token-protected web page served on your own Wi-Fi for a second screen. No account and no outside service.
@@ -37,15 +38,15 @@ Huabi Lens is distributed as an APK from GitHub Releases. No store account or su
 3. Open the downloaded APK and tap **Install**.
 4. On first launch, choose your languages and the packs you want, and grant only the optional permissions you need.
 
-The current build is `4.2.0-huabi.1` (version code 27). Updates are manual: install the newer APK over the existing app. If Android reports a signing mismatch, uninstall the old app first (this clears its local data).
+The current build is `4.3.0-huabi.1` (version code 28). Updates are manual: install the newer APK over the existing app. If Android reports a signing mismatch, uninstall the old app first (this clears its local data).
 
 ## Requirements
 
 **On a device**
 
 - Android 10 (API 29) or newer.
-- An ARM device: native libraries are packaged for `arm64-v8a` and `armeabi-v7a` only. There are no x86/x86_64 libraries, so x86 emulator images are not supported; use a physical phone or an ARM system image. On-device LLM translation is `arm64-v8a` only.
-- Roughly 200 MB for the APK, plus storage for any packs and models you download. Dictionary and target-language packs are generally tens of megabytes (up to about 100 MB); optional on-device LLM packs are about 0.7 to 2.9 GB each.
+- An ARM device: native libraries are packaged for `arm64-v8a` and `armeabi-v7a` only. There are no x86/x86_64 libraries, so x86 emulator images are not supported; use a physical phone or an ARM system image. On-device LLM translation and the 3DS core are `arm64-v8a` only.
+- Roughly 300 MB for the release APK, plus storage for any packs, games and models you download. Dictionary and target-language packs are generally tens of megabytes (up to about 100 MB); optional on-device LLM packs are about 0.7 to 2.9 GB each.
 - An internet connection for downloads, daily news and optional online services. Once the packs you use are installed, lookup, reading, grammar and the handheld work offline.
 
 **For building from source**
@@ -96,7 +97,7 @@ The first build compiles the native C++ and Rust components, so it takes noticea
 
 - `rust/huabi-core/` is a Rust crate (`huabi-core`) that implements the grammar matcher behind a JNI bridge. Gradle calls Cargo automatically: `cargoBuildHuabiHost` builds the host library for JVM unit tests, and `cargoBuildHuabiArm64V8a` / `cargoBuildHuabiArmeabiV7a` cross-compile `libhuabi_core.so` for each Android ABI using the NDK clang wrappers. Cargo is taken from the `CARGO` environment variable, `~/.cargo/bin/cargo` or `PATH`.
 - `:mnn` (on-device inference runtime) and `:bergamot` (offline neural translation) are CMake modules built for `arm64-v8a` only; `:audioprobe` builds for both ABIs. They require the submodules under `mnn/third-party/` and `bergamot/third-party/`.
-- The GBA emulator core (`libmgba_libretro_android.so`, one per ABI) is a committed prebuilt in `app/src/main/jniLibs/`. Its provenance and licence are described in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- The libretro emulator cores (`libmgba_libretro_android.so`, `libmelondsds_libretro_android.so`, `libnestopia_libretro_android.so`, `libbsnes_libretro_android.so`, `libpcsx_rearmed_libretro_android.so`, `libppsspp_libretro_android.so` per ABI, plus `libazahar_libretro_android.so` for arm64-v8a) are committed prebuilts in `app/src/main/jniLibs/`. Their provenance and licences are described in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `app/src/main/assets/emulator/NOTICE.txt`.
 - Packaging an APK runs a check that packaged ARM libraries do not define ELF thread-local storage, because x86 hosts' ARM translation layers cannot load such libraries safely.
 - Build artifacts, R8 mapping files, APKs and `local.properties` are gitignored and must stay out of commits.
 
@@ -131,10 +132,10 @@ cargo test --manifest-path rust/huabi-core/Cargo.toml
 
 ## How data and models are shipped
 
-- **In the repository and APK:** all source code and the small bundled assets needed on first launch (grammar data, emulator notices, the VAD model, PaddleOCR starter models, the GBA core, icons and fonts).
+- **In the repository and APK:** all source code and the bundled assets needed on first launch (grammar data, emulator notices and cores, the Korean Kengdic supplement, the VAD model, PaddleOCR starter models, icons and fonts).
 - **Downloaded on demand:** large language packs, dictionaries, additional OCR models, offline neural translation models and on-device LLM translation models are not stored in this repository or APK. The app downloads them when you choose a language, pack or model, using the catalog in `app/src/main/assets/langpack_catalog.json`, and keeps them in app-private storage. Model packs keep their own licences.
 - **Not in this repository:** the optional Mida + VOCR6 OCR weights are not part of the source tree because their licence is non-commercial only. The app has other OCR readers and can download supported packs on demand.
-- **Never included:** games, ROMs, BIOS files, copyrighted books, or API keys for online services. The emulator library starts empty and only plays `.gba` files you add yourself. Online providers use keys you enter; those secrets are stored encrypted with AES-256-GCM under a key held in the Android Keystore.
+- **Never included:** games, ROMs, BIOS, firmware, console keys, copyrighted books, or API keys for online services. The emulator library starts empty and only plays game files you add yourself. Online providers use keys you enter; those secrets are stored encrypted with AES-256-GCM under a key held in the Android Keystore.
 
 ## Privacy and on-device design
 
@@ -173,7 +174,7 @@ app/                     Android application (Kotlin, Jetpack Compose + XML View
   src/main/java/com/huabi/lens/   Feature packages: capture, ocr, dictionary, language,
                                   translation, reader, emulator, news, grammar, audio, ui, ...
   src/main/assets/                Bundled data: grammar guides, OCR/VAD starter models, pack catalog
-  src/main/jniLibs/               Prebuilt GBA emulator core per ARM ABI
+  src/main/jniLibs/               Prebuilt libretro emulator cores per ARM ABI
   src/test/                       JVM unit tests (JUnit 4, Robolectric)
   src/androidTest/                Synthetic OCR, parser corpus and benchmark tests
   build.gradle.kts                App config, Rust/NDK build wiring, R8 mapping archive
