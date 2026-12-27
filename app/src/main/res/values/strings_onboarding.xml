@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- New onboarding copy (plain-language first-run wording) and the retro
+     install progress / error overlay shown while the default target pack
+     downloads. -->
+<resources>
+    <!-- Shown on the welcome card right under the title and tagline: the
+         first thing a new user learns about how the app works. -->
+    <string name="onboarding_gesture_hint">Tap a word to see what it means. Hold the floating icon to open the menu.</string>
+
+    <!-- Language-learner lane body on the welcome card. Explains the value
+         before mentioning flashcards; no brand names. -->
+    <string name="onboarding_welcome_learn_body_plain">Tap any word to see its meaning and reading. Keep furigana (small kana above kanji) handy, save words and sentences to review later, and go at your own pace.</string>
+
+    <!-- Retro install overlay shown while the default target pack downloads. -->
+    <string name="onboarding_install_default_title">Download</string>
+    <string name="onboarding_install_percent">%1$d%%</string>
+    <string name="onboarding_install_cancel">Cancel</string>
+    <string name="onboarding_install_error_hint">Check your connection and try again, or choose another language.</string>
+    <string name="onboarding_install_retry">Try again</string>
+    <string name="onboarding_install_choose_language">Choose a language</string>
+    <string name="onboarding_install_not_now">Not now</string>
+</resources>

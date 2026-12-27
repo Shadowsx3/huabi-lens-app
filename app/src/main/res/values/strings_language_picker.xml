@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Retro Compose language picker (source / target) and its delete-confirm
+     dialogs. Existing shared strings (search hint, sections, download label,
+     error title) live in strings.xml; these are the new picker-only lines. -->
+<resources>
+    <!-- Title bar of the game/source language picker. -->
+    <string name="lang_picker_title_source">Choose game language</string>
+    <!-- Title bar of the translation-target language picker. -->
+    <string name="lang_picker_title_target">Choose your language</string>
+    <!-- One-line helper under the source picker title bar. -->
+    <string name="lang_picker_subtitle_source">Pick the language your game is in.</string>
+    <!-- One-line helper under the target picker title bar. -->
+    <string name="lang_picker_subtitle_target">Pick the language for translations.</string>
+    <!-- Back button in the retro picker title bar. -->
+    <string name="lang_picker_back">Back</string>
+    <!-- Cancel button on picker download progress and delete dialogs. -->
+    <string name="lang_picker_cancel">Cancel</string>
+    <!-- Dismiss button on picker error notices. -->
+    <string name="lang_picker_ok">OK</string>
+    <!-- Accessibility label for the checkmark on the selected language row. -->
+    <string name="lang_picker_selected_cd">Selected</string>
+    <!-- Destructive confirm button on the delete-language dialog. -->
+    <string name="lang_picker_delete_confirm">Delete</string>
+    <!-- Delete confirm title for one language. %1$s = language name. -->
+    <string name="lang_picker_delete_one_title">Delete %1$s?</string>
+    <!-- Delete confirm title when both Chinese source variants go at once. -->
+    <string name="lang_picker_delete_languages_title">Delete languages?</string>
+    <!-- Delete confirm body for one source language. %1$s = language name. -->
+    <string name="lang_picker_delete_source_msg">This removes %1$s data from this device. You can download it again later.</string>
+    <!-- Delete confirm body for the shared Chinese source pack. %1$s / %2$s = the two variant names. -->
+    <string name="lang_picker_delete_shared_source_msg">This removes both:\n\n%1$s\n%2$s\n\nYou can download them again later.</string>
+    <!-- Delete confirm body for one target gloss pack. %1$s = language name. -->
+    <string name="lang_picker_delete_target_msg">This removes %1$s dictionary data from this device. You can download it again later.</string>
+    <!-- Delete confirm body for the shared Chinese target pack. %1$s = the four variant names, one per line. -->
+    <string name="lang_picker_delete_chinese_msg">This removes the shared Chinese definition data:\n\n%1$s\n\nYou can download it again later.</string>
+</resources>

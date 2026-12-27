@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Floating-icon quick menu (FloatingIconMenu) strings. -->
+<resources>
+    <!-- Drag-hint pill while auto mode is off: dragging draws a one-shot
+         capture area. -->
+    <string name="floating_menu_hint_drag_capture">Drag to capture an area</string>
+
+    <!-- Drag-hint pill while auto mode is running: dragging changes the live
+         capture area instead of taking a one-shot capture. -->
+    <string name="floating_menu_hint_drag_live">Drag to change the capture area</string>
+
+    <!-- State badge on the Auto button while auto mode is running. -->
+    <string name="floating_menu_state_on">ON</string>
+
+    <!-- State badge on the Auto button while auto mode is off. -->
+    <string name="floating_menu_state_off">OFF</string>
+</resources>

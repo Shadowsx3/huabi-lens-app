@@ -1,0 +1,42 @@
+Japanese grammar database bundled with Huabi Lens
+=================================================
+
+The files grammar_n5.json through grammar_n1.json contain 588 grammar points
+(N5 84, N4 108, N3 107, N2 135, N1 154). Of these, 526 form the original
+OpenJLPT import from https://github.com/evanclan/OpenJLPT (data/json/grammar/),
+and 62 additional core points were merged from the Huabi Lens project's own
+grammar dataset. The combined files are redistributed here under
+CC BY-SA 4.0 as a derivative work.
+
+License: Creative Commons Attribution-ShareAlike 4.0 International
+(CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+
+Attribution (from the OpenJLPT NOTICE.md):
+Contains data from OpenJLPT (CC BY-SA 4.0), which uses JMdict and KANJIDIC2
+(EDRDG), Jonathan Waller's JLPT lists, and Tatoeba.
+
+OpenJLPT and sibling project grammar levels follow the consensus of common
+JLPT preparation materials; the JLPT does not publish an official grammar list.
+
+Local edits by Huabi Lens (same licence, CC BY-SA 4.0): notes were added for
+the N4 points 〜ずつ and 〜目; notes on は, が, て, ている, です, の/こと, ことができる,
+たい, という, と思う, はずだ and ようだ were clarified with the topic/subject
+and hidden-subject perspective; and em dashes in eleven English example
+translations were replaced with ordinary punctuation.
+
+Merge edits: 62 clearly new sibling core points were appended per level with
+new ids (N5 3, N4 10, N3 6, N2 12, N1 31), preserving all existing ids and
+ordering. The 8 exact duplicate patterns and 7 of the 9 partial overlaps were
+not added as duplicate points; instead their notes and examples were folded
+into the existing points (14 existing points enriched, 46 examples added).
+The two remaining overlaps (どうにも〜ない and 〜に〜ない) were skipped and are
+documented in docs/GRAMMAR_DATA_AUDIT.md. Merged and enriched text was
+checked for valid furigana, no hiragana ruby over katakana, no romaji in
+Japanese example lines and no em dashes. Counts after the merge:
+N5 84, N4 108, N3 107, N2 135, N1 154 (588 total).
+
+core_concepts.json is original Huabi Lens writing about how Japanese fits
+together (verb-and-particle frame, topic は versus subject が including hidden
+が, the copula, て-form, clauses before nouns, aspect, voice and so on). It is
+not derived from OpenJLPT and is distributed under the project's own licence.
+Wording is original; no third-party lesson text is reproduced.

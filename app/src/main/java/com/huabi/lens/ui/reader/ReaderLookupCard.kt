@@ -1,0 +1,536 @@
+package com.huabi.lens.ui.reader
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.huabi.lens.R
+import com.huabi.lens.reader.study.KnowledgeStatus
+import com.huabi.lens.ui.retro.LocalRetroStyle
+import com.huabi.lens.ui.retro.panelAccent
+
+/**
+ * Compact retro window card for word lookup results. It overlays the reading
+ * surface at the bottom; closing it only hides the card, never leaves the
+ * reader. Tapping another word replaces [state].
+ */
+@Composable
+fun ReaderLookupCard(
+    state: ReaderLookupUiState,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    saved: Boolean = false,
+    onSave: (() -> Unit)? = null,
+    wordStatus: KnowledgeStatus? = null,
+    onSetStatus: ((KnowledgeStatus) -> Unit)? = null,
+) {
+    if (state is ReaderLookupUiState.Idle) return
+    val retro = LocalRetroStyle.current
+    ReaderWindow(
+        titleBarColor = retro.titleYellow,
+        modifier = modifier,
+        titleBar = {
+            Text(
+                text = stringResource(R.string.reader_lookup_title),
+                color = retro.titleInk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                maxLines = 1,
+            )
+            Spacer(Modifier.weight(1f))
+            ReaderChipButton(
+                text = stringResource(R.string.reader_lookup_close),
+                onClick = onClose,
+                fill = retro.panel,
+                textColor = retro.text,
+            )
+        },
+    ) {
+        when (state) {
+            ReaderLookupUiState.Idle -> Unit
+            is ReaderLookupUiState.Loading -> {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ReaderIndeterminateBar(
+                        modifier = Modifier
+                            .width(56.dp)
+                            .height(8.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.reader_lookup_loading,
+                            lookupHeading(state.word, state.reading),
+                        ),
+                        color = retro.text,
+                        fontSize = 14.sp,
+                        maxLines = 2,
+                    )
+                }
+            }
+            is ReaderLookupUiState.Result -> LookupResultBody(
+                state = state,
+                saved = saved,
+                onSave = onSave,
+                onClose = onClose,
+                wordStatus = wordStatus,
+                onSetStatus = onSetStatus,
+            )
+        }
+    }
+}
+
+private fun lookupHeading(word: String, reading: String?): String {
+    val cleanWord = word.trim()
+    val cleanReading = reading?.trim().orEmpty()
+    return if (cleanReading.isNotEmpty() && cleanReading != cleanWord) {
+        "$cleanWord ($cleanReading)"
+    } else {
+        cleanWord
+    }
+}
+
+@Composable
+private fun LookupResultBody(
+    state: ReaderLookupUiState.Result,
+    saved: Boolean,
+    onSave: (() -> Unit)?,
+    onClose: () -> Unit,
+    wordStatus: KnowledgeStatus?,
+    onSetStatus: ((KnowledgeStatus) -> Unit)?,
+) {
+    val retro = LocalRetroStyle.current
+    val model = state.model
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 430.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = model.word,
+                color = retro.text,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+            )
+            val reading = model.reading
+            if (reading != null) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = reading,
+                    color = retro.accent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    modifier = Modifier.padding(bottom = 2.dp),
+                )
+            }
+        }
+
+        // Save / Close stay at the top of the card instead of scrolling out
+        // of reach behind a long definition, grammar notes and sentence.
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (onSave != null) {
+                ReaderActionButton(
+                    text = if (saved) {
+                        stringResource(R.string.reader_lookup_saved)
+                    } else {
+                        stringResource(R.string.reader_lookup_save)
+                    },
+                    onClick = onSave,
+                    enabled = !saved,
+                    compact = true,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            ReaderActionButton(
+                text = stringResource(R.string.reader_lookup_close),
+                onClick = onClose,
+                fill = retro.panelSoft,
+                compact = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        val error = state.error
+        if (error != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(text = error, color = retro.warningInk, fontSize = 12.sp)
+        }
+
+        val progression = model.formProgression
+        if (progression != null) {
+            Spacer(Modifier.height(10.dp))
+            LookupSectionLabel(stringResource(R.string.reader_lookup_form_progression))
+            Spacer(Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val parts = progression.split("→").map { it.trim() }.filter { it.isNotEmpty() }
+                parts.forEachIndexed { index, part ->
+                    if (index > 0) {
+                        Text(text = "→", color = retro.panelAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    val isResult = index == parts.lastIndex
+                    Box(
+                        modifier = Modifier
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .background(if (isResult) retro.accent else retro.panelInset)
+                            .border(1.5.dp, retro.ink, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = part,
+                            color = if (isResult) retro.titleInk else retro.text,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+            val derivation = model.derivations
+            if (derivation != null) {
+                Spacer(Modifier.height(8.dp))
+                LookupSectionLabel(stringResource(R.string.reader_lookup_derivations))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = derivation,
+                    color = retro.panelAccent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 18.sp,
+                )
+            }
+        }
+
+        if (model.senses.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            LookupSectionLabel(stringResource(R.string.reader_lookup_meanings))
+            Spacer(Modifier.height(6.dp))
+            model.senses.forEachIndexed { index, sense ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "${index + 1}.",
+                        color = retro.textMuted,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.width(22.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (sense.pos.isNotBlank()) {
+                            Text(
+                                text = sense.pos,
+                                color = retro.textMuted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                        Text(
+                            text = sense.definition,
+                            color = retro.text,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+        }
+
+        if (model.characters.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            LookupSectionLabel(stringResource(R.string.reader_lookup_characters))
+            Spacer(Modifier.height(6.dp))
+            model.characters.forEach { ch ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(42.dp)
+                            .height(42.dp)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                            .background(retro.soft(retro.titleTeal, light = 0.5f, dark = 0.3f))
+                            .border(1.5.dp, retro.ink, androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                            .padding(2.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = ch.literal,
+                            color = retro.onSoft(retro.titleTeal),
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (ch.meanings.isNotBlank()) {
+                            Text(
+                                text = ch.meanings,
+                                color = retro.text,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                            )
+                        }
+                        if (ch.readings.isNotBlank()) {
+                            Text(
+                                text = ch.readings,
+                                color = retro.accent,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                            )
+                        }
+                        if (ch.meta.isNotBlank()) {
+                            Text(
+                                text = ch.meta,
+                                color = retro.textMuted,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (model.grammarLines.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            LookupSectionLabel(stringResource(R.string.reader_lookup_grammar))
+            Spacer(Modifier.height(6.dp))
+            model.grammarLines.forEach { line ->
+                LookupBulletLine(line)
+                Spacer(Modifier.height(4.dp))
+            }
+        }
+
+        if (model.conjugationLines.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            LookupSectionLabel(stringResource(R.string.reader_lookup_conjugation))
+            Spacer(Modifier.height(6.dp))
+            model.conjugationLines.forEach { line ->
+                LookupBulletLine(line)
+                Spacer(Modifier.height(4.dp))
+            }
+        }
+
+        val sentence = model.sentence
+        if (sentence != null) {
+            Spacer(Modifier.height(10.dp))
+            LookupSectionLabel(stringResource(R.string.reader_lookup_sentence))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = sentence,
+                color = retro.text,
+                fontSize = 14.sp,
+                lineHeight = 21.sp,
+            )
+            Spacer(Modifier.height(6.dp))
+            when {
+                model.sentenceTranslation != null -> {
+                    Text(
+                        text = stringResource(R.string.reader_lookup_translation),
+                        color = retro.textMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = model.sentenceTranslation,
+                        color = retro.titleTeal,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                }
+                model.sentenceTranslationLoading -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ReaderIndeterminateBar(Modifier.width(44.dp).height(7.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.reader_lookup_translating_sentence),
+                            color = retro.textMuted,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+                model.sentenceTranslationUnavailable -> {
+                    Text(
+                        text = stringResource(R.string.reader_lookup_translation_unavailable),
+                        color = retro.textMuted,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+            if (model.sentenceGrammarLines.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                LookupSectionLabel(stringResource(R.string.reader_lookup_sentence_grammar))
+                Spacer(Modifier.height(6.dp))
+                model.sentenceGrammarLines.forEach { line ->
+                    LookupBulletLine(line)
+                    Spacer(Modifier.height(4.dp))
+                }
+            }
+        }
+
+        if (!model.hasEntry) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.reader_lookup_no_definition, model.word),
+                color = retro.textMuted,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            )
+        }
+
+        if (onSetStatus != null) {
+            Spacer(Modifier.height(10.dp))
+            LookupSectionLabel(stringResource(R.string.reader_word_status))
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                ReaderChipButton(
+                    text = stringResource(R.string.reader_status_known),
+                    onClick = { onSetStatus(KnowledgeStatus.KNOWN) },
+                    selected = wordStatus == KnowledgeStatus.KNOWN,
+                    modifier = Modifier.weight(1f),
+                )
+                ReaderChipButton(
+                    text = stringResource(R.string.reader_status_learning),
+                    onClick = { onSetStatus(KnowledgeStatus.LEARNING) },
+                    selected = wordStatus == KnowledgeStatus.LEARNING || wordStatus == KnowledgeStatus.REVIEWING,
+                    modifier = Modifier.weight(1f),
+                )
+                ReaderChipButton(
+                    text = stringResource(R.string.reader_status_ignored),
+                    onClick = { onSetStatus(KnowledgeStatus.IGNORED) },
+                    selected = wordStatus == KnowledgeStatus.IGNORED,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+    }
+}
+
+@Composable
+private fun LookupSectionLabel(text: String) {
+    val retro = LocalRetroStyle.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            color = retro.textMuted,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(retro.divider),
+        )
+    }
+}
+
+@Composable
+private fun LookupBulletLine(text: String) {
+    val retro = LocalRetroStyle.current
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "-",
+            color = retro.accent,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.width(12.dp),
+        )
+        Text(
+            text = text,
+            color = retro.text,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** Small animated determinate-looking bar for importing and lookup waits. */
+@Composable
+fun ReaderIndeterminateBar(modifier: Modifier = Modifier) {
+    val retro = LocalRetroStyle.current
+    val transition = rememberInfiniteTransition(label = "readerIndeterminate")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "readerIndeterminatePhase",
+    )
+    Canvas(modifier = modifier) {
+        val radius = CornerRadius(size.height / 2f, size.height / 2f)
+        drawRoundRect(color = retro.panelInset, cornerRadius = radius)
+        val seg = (size.width * 0.36f).coerceAtLeast(1f)
+        val x = (size.width - seg) * phase
+        drawRoundRect(
+            color = retro.accent,
+            topLeft = Offset(x, 0f),
+            size = Size(seg, size.height),
+            cornerRadius = radius,
+        )
+        drawRoundRect(
+            color = retro.ink,
+            style = Stroke(width = 1.5.dp.toPx()),
+            cornerRadius = radius,
+        )
+    }
+}

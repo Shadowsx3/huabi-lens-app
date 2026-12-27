@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- Dark palette (used by Theme.Huabi & .Purple)      -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <color name="pt_dark_bg">#FF0F1511</color>
+    <color name="pt_dark_surface">#FF172019</color>
+    <color name="pt_dark_card">#FF1B271E</color>
+    <color name="pt_dark_elevated">#FF223126</color>
+    <color name="pt_dark_divider">#24F0F1E4</color>
+    <color name="pt_dark_outline">#3DF0F1E4</color>
+    <color name="pt_dark_text">#FFF3F1E2</color>
+    <color name="pt_dark_text_muted">#FFA8B7AB</color>
+    <color name="pt_dark_text_hint">#FF87988B</color>
+    <color name="pt_dark_text_dim">#FF55655A</color>
+    <color name="pt_dark_text_on_accent">#FFFFFDF7</color>
+    <color name="pt_dark_danger">#FFE06A55</color>
+    <color name="pt_dark_warning">#FFE8B62C</color>
+    <color name="pt_dark_translation">#FFF0C785</color>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- Light palette (used by Theme.Huabi.White & .Rainbow) -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <color name="pt_light_bg">#FFF7F2E6</color>
+    <color name="pt_light_surface">#FFFFFCF4</color>
+    <color name="pt_light_card">#FFFFFDF7</color>
+    <color name="pt_light_elevated">#FFFFFDF7</color>
+    <color name="pt_light_divider">#2417211A</color>
+    <color name="pt_light_outline">#4217211A</color>
+    <color name="pt_light_text">#FF17211A</color>
+    <color name="pt_light_text_muted">#FF4C5B50</color>
+    <color name="pt_light_text_hint">#FF6B786D</color>
+    <color name="pt_light_text_dim">#FFC8C2B4</color>
+    <color name="pt_light_text_on_accent">#FFFFFDF7</color>
+    <color name="pt_light_danger">#FFC8442C</color>
+    <color name="pt_light_warning">#FFA66E0A</color>
+    <color name="pt_light_translation">#FF9A4E13</color>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- Accent palette — 10 swatches, applied via theme overlay   -->
+    <!-- Tints are 12% alpha (1F) of the same RGB.                 -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <color name="pt_accent_coral">#FFC2553B</color>
+    <color name="pt_accent_coral_tint">#1FC2553B</color>
+
+    <color name="pt_accent_amber">#FFB9851F</color>
+    <color name="pt_accent_amber_tint">#1FB9851F</color>
+
+    <color name="pt_accent_lime">#FF6B8E3A</color>
+    <color name="pt_accent_lime_tint">#1F6B8E3A</color>
+
+    <color name="pt_accent_mint">#FF2F8F63</color>
+    <color name="pt_accent_mint_tint">#1F2F8F63</color>
+
+    <color name="pt_accent_teal">#FF2B7F76</color>
+    <color name="pt_accent_teal_tint">#1F2B7F76</color>
+
+    <color name="pt_accent_aqua">#FF2B7FA6</color>
+    <color name="pt_accent_aqua_tint">#1F2B7FA6</color>
+
+    <color name="pt_accent_sky">#FF3E86AD</color>
+    <color name="pt_accent_sky_tint">#1F3E86AD</color>
+
+    <color name="pt_accent_steel">#FF5D7480</color>
+    <color name="pt_accent_steel_tint">#1F5D7480</color>
+
+    <color name="pt_accent_violet">#FF6F55A4</color>
+    <color name="pt_accent_violet_tint">#1F6F55A4</color>
+
+    <color name="pt_accent_orchid">#FF9A5B9A</color>
+    <color name="pt_accent_orchid_tint">#1F9A5B9A</color>
+
+    <color name="pt_accent_rose">#FFBD4362</color>
+    <color name="pt_accent_rose_tint">#1FBD4362</color>
+
+    <!-- Named colors referenced by vector drawables (tinted at runtime) -->
+    <color name="text_secondary">@color/pt_dark_text_muted</color>
+
+</resources>

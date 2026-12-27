@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_reading_section">Read &amp; immerse</string>
+    <string name="home_reader_title">Reading library</string>
+    <string name="home_reader_summary">Manga, CBZ, EPUB, PDF and text books with tap-to-look-up, furigana, bookmarks and optional image OCR.</string>
+    <string name="home_news_title">Daily news</string>
+    <string name="home_news_summary">Fresh graded news fetched automatically with furigana, translation, lookup and read-aloud.</string>
+    <string name="home_tour_reading_title">Read anything</string>
+    <string name="home_tour_reading_body">The Reading library opens manga and CBZ, EPUB, PDF and plain text with comfortable typography, tap-to-look-up words and optional OCR on image pages. Daily news fetches fresh graded articles automatically with furigana, translation, vocabulary and read-aloud.</string>
+</resources>

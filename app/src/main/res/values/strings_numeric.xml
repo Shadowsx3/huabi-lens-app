@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Labels for built-in number / counter definitions (see NumericCounterLookup).
+     The gloss text itself comes from NumericCounterLookup in the target
+     language; these are the part-of-speech row labels shown above a sense. -->
+<resources>
+    <string name="numeric_pos_number">Number</string>
+    <string name="numeric_pos_numeral">Numeral</string>
+    <string name="numeric_pos_counter">Counter</string>
+</resources>

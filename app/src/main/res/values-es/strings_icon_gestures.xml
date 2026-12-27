@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="icon_gestures_title">Gestos del icono flotante</string>
+    <string name="icon_gestures_intro">Elige qué hace cada toque en el icono flotante. Los cambios se aplican al instante, sin botón Guardar.</string>
+    <string name="icon_gestures_how_drag">Toca el icono y deslízalo sin levantar el dedo.</string>
+    <string name="icon_gestures_how_hold">Mantén presionado el icono sin levantar el dedo.</string>
+    <string name="icon_gestures_how_tap">Un toque rápido en el icono.</string>
+    <string name="icon_gestures_reset">Restablecer valores predeterminados</string>
+    <string name="icon_gestures_reset_done">Acciones del icono flotante restablecidas.</string>
+    <string name="icon_gestures_quick_menu_missing">Ningún gesto abre el menú rápido</string>
+    <string name="icon_gestures_quick_menu_missing_body">Puedes seguir abriendo Configuración aquí, pero el icono flotante no abrirá el menú rápido. Asigna \"Abrir el menú rápido\" a Mantener o Tocar.</string>
+    <string name="icon_gestures_leave_anyway">Salir de todos modos</string>
+    <string name="icon_gestures_keep_editing">Seguir editando</string>
+    <string name="icon_gestures_no_reading_note">Las acciones de cambiar a furigana o pinyin aparecen cuando el idioma del juego usa lecturas.</string>
+
+    <string name="icon_action_lookup_words_desc">Mueve la lente por la pantalla para mostrar el significado de las palabras.</string>
+    <string name="icon_action_pull_out_window_desc">Convierte el icono flotante en una ventana de resultados movible.</string>
+    <string name="icon_action_show_translations_desc">Muestra traducciones mientras mantienes presionado y las oculta al soltar.</string>
+    <string name="icon_action_open_quick_menu_desc">Muestra captura, traducción automática, idioma, región y más en un solo menú.</string>
+    <string name="icon_action_capture_screen_desc">Toma una captura única de la pantalla del juego al instante.</string>
+    <string name="icon_action_toggle_auto_translate_desc">Inicia o detiene la traducción continua sobre el juego.</string>
+    <string name="icon_action_swap_furigana_desc">Cambia entre texto traducido y lecturas furigana.</string>
+    <string name="icon_action_swap_pinyin_desc">Cambia entre texto traducido y lecturas pinyin.</string>
+    <string name="icon_action_change_game_language_desc">Cambia el idioma del juego o abre el selector cuando hay más de dos listos.</string>
+    <string name="icon_action_tap_to_lookup_desc">Marca las palabras en pantalla; toca una palabra para ver su significado.</string>
+
+    <string name="home_gesture_change_hint">Toca para cambiar qué hacen Tocar, Mantener y Arrastrar</string>
+    <string name="home_gesture_change_action">Cambiar las acciones del icono flotante</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Estados locales de conocimiento de palabras (en el dispositivo, independientes de Sluka). -->
+    <string name="word_state_title">Conocimiento de palabras</string>
+    <string name="word_state_source_local">En este dispositivo</string>
+    <string name="word_state_source_synced">En este dispositivo, también sincronizado con Sluka</string>
+    <string name="word_state_new">Nueva</string>
+    <string name="word_state_learning">Aprendiendo</string>
+    <string name="word_state_reviewing">Repasando</string>
+    <string name="word_state_known">Conocida</string>
+    <string name="word_state_ignored">Ignorada</string>
+    <string name="word_state_undo">Deshacer</string>
+    <string name="word_state_chip_local">En este dispositivo: <xliff:g id="state" example="Conocida">%1$s</xliff:g></string>
+    <string name="word_state_chip_sluka">Sluka: <xliff:g id="state" example="Conocida">%1$s</xliff:g></string>
+    <string name="word_state_saved">Guardada como <xliff:g id="state" example="Conocida">%1$s</xliff:g></string>
+
+    <!-- Recuentos y filtros locales del registro de palabras. -->
+    <string name="word_log_filter_reviewing">Repasando</string>
+    <string name="word_log_stats_local">En este dispositivo: %1$d conocidas, %2$d aprendiendo, %3$d repasando, %4$d ignoradas</string>
+</resources>

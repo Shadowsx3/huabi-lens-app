@@ -1,0 +1,1076 @@
+[
+  {
+    "id": "verb-engine-frame",
+    "title": "A sentence is a verb engine plus a particle frame",
+    "summary": "The verb comes last and carries tense, negation, politeness and voice. Particles mark what each word does for that verb.",
+    "body": "Japanese builds a sentence around its final verb. Words in front describe who did what, where, when and how, and particles attach each of those pieces to the verb. The order is flexible because the particles, not word position, say which role a word plays. Once you see the last verb as the engine and the particles as its frame, long sentences become easier to decode.",
+    "examples": [
+      {
+        "ja": "私は図書館で本を読む。",
+        "reading": "わたしはとしょかんでほんをよむ。",
+        "en": "I read a book at the library."
+      }
+    ],
+    "related_point_ids": [
+      "wa",
+      "ga-subject",
+      "o",
+      "de-place",
+      "masu",
+      "da"
+    ],
+    "related_patterns": [
+      "〜は",
+      "〜を",
+      "〜で"
+    ],
+    "tags": [
+      "core",
+      "sentence-structure",
+      "particles"
+    ]
+  },
+  {
+    "id": "verb-and-particles-enough",
+    "title": "A sentence needs only a verb and its particles",
+    "summary": "Everything else is optional description: time, place, topic, adjectives and adverbs add detail around the core.",
+    "body": "Japanese can say a complete sentence with just a verb, or a verb plus one particle. If the doer or object is clear from the conversation, it is left out instead of replaced by a pronoun. Do not look for a word for every English slot. Ask instead: what is the engine verb, which particles does it need, and what extra detail is attached?",
+    "examples": [
+      {
+        "ja": "もう食べた？ うん、食べた。",
+        "reading": "もうたべた？ うん、たべた。",
+        "en": "Did you eat already? Yeah, I ate."
+      }
+    ],
+    "related_point_ids": [
+      "wa",
+      "ga-subject",
+      "o",
+      "ni-time",
+      "de-means",
+      "masu"
+    ],
+    "related_patterns": [
+      "〜は",
+      "〜が（subject）",
+      "〜を"
+    ],
+    "tags": [
+      "core",
+      "sentence-structure",
+      "omission"
+    ]
+  },
+  {
+    "id": "hidden-ga",
+    "title": "Hidden が: the true subject is often invisible",
+    "summary": "In Japanese the subject can be omitted. When it is not spoken, it is still there implicitly and would take が if you said it aloud.",
+    "body": "If someone asks 誰が来た？ (Who came?), the answer can be just 田中さんが来た。 or simply 来た。 The person doing the action is the grammatical subject, marked by が when it is named. When the sentence only says 来た, the reader recovers a hidden が subject from context. This zero subject is normal Japanese, not a broken or incomplete sentence. The same applies to the object of a verb: it can be dropped when obvious.",
+    "examples": [
+      {
+        "ja": "誰が来た？ 田中さんが来た。",
+        "reading": "だれがきた？ たなかさんがきた。",
+        "en": "Who came? Tanaka came."
+      },
+      {
+        "ja": "（私は）疲れた。",
+        "reading": "（わたしは）つかれた。",
+        "en": "I am tired. (The speaker is understood from context.)"
+      }
+    ],
+    "related_point_ids": [
+      "ga-subject",
+      "wa",
+      "o",
+      "te-iru",
+      "ga-suki-ga-kirai",
+      "ga-hoshii"
+    ],
+    "related_patterns": [
+      "〜が（subject）",
+      "〜は"
+    ],
+    "tags": [
+      "core",
+      "subject",
+      "zero-pronoun",
+      "particles"
+    ]
+  },
+  {
+    "id": "wa-topic-binder",
+    "title": "は is the topic binder: \"as for X\"",
+    "summary": "は does not mark the subject. It picks a topic and says the rest of the sentence applies to it.",
+    "body": "は is often called the topic marker, but the clearest picture is a binder: it takes a word or phrase and says \"as for this, here is the statement\". The word after は does not have to be the doer of the verb. In 象は鼻が長い。, 象は sets the topic (as for elephants) and 鼻が長い is the statement about them. は can also replace が or を to turn an existing element into the topic: この本は読んだ。 (As for this book, I have read it.)",
+    "examples": [
+      {
+        "ja": "象は鼻が長い。",
+        "reading": "ぞうははながながい。",
+        "en": "As for elephants, their trunks are long."
+      },
+      {
+        "ja": "この本はもう読んだ。",
+        "reading": "このほんはもうよんだ。",
+        "en": "I have already read this book."
+      }
+    ],
+    "related_point_ids": [
+      "wa",
+      "ga-subject",
+      "mo-emphasis",
+      "ni-time"
+    ],
+    "related_patterns": [
+      "〜は"
+    ],
+    "tags": [
+      "core",
+      "topic",
+      "particles"
+    ]
+  },
+  {
+    "id": "wa-vs-ga",
+    "title": "は versus が: topic versus subject",
+    "summary": "が names the subject or the new information in focus. は takes a known or chosen topic and comments on it.",
+    "body": "If you imagine an invisible が on the subject, は is a separate choice: it takes something already available in the conversation and makes it the theme. 私は学生です。 sounds like \"As for me, I am a student.\" 私が学生です。 answers \"Who is the student?\" and points at me. は often introduces background or shared information, while が often introduces news or selects an answer. In a longer sentence a topic は can sit next to a subject が: この店は、料理がおいしい。",
+    "examples": [
+      {
+        "ja": "私が学生です。",
+        "reading": "わたしががくせいです。",
+        "en": "I am the student. (Answering who is the student.)"
+      },
+      {
+        "ja": "この店は、料理がおいしい。",
+        "reading": "このみせは、りょうりがおいしい。",
+        "en": "As for this restaurant, its food is delicious."
+      }
+    ],
+    "related_point_ids": [
+      "wa",
+      "ga-subject",
+      "ga-but",
+      "mo-emphasis"
+    ],
+    "related_patterns": [
+      "〜は",
+      "〜が（subject）"
+    ],
+    "tags": [
+      "core",
+      "topic",
+      "subject",
+      "particles",
+      "contrast"
+    ]
+  },
+  {
+    "id": "copula-da-desu",
+    "title": "だ and です are the copula, not an \"is verb\"",
+    "summary": "だ (plain) and です (polite) link a statement to a noun, na-adjective or other clause; they are not the verb \"to be\" in the English sense.",
+    "body": "English uses the verb \"is\" to join \"I\" and \"student\": I am a student. Japanese instead puts だ or です after the second part: 私は学生だ / 私は学生です。 The copula shows that the statement is complete and sets the politeness level. It also carries tense and negation: だった, でした, じゃない, じゃなかった. After an い-adjective, だ cannot be added, and です only adds politeness: 高いです.",
+    "examples": [
+      {
+        "ja": "私は学生です。",
+        "reading": "わたしはがくせいです。",
+        "en": "I am a student."
+      },
+      {
+        "ja": "この部屋は静かじゃなかった。",
+        "reading": "このへやはしずかじゃなかった。",
+        "en": "This room was not quiet."
+      }
+    ],
+    "related_point_ids": [
+      "da",
+      "desu",
+      "deshita",
+      "de-wa-arimasen-ja-nai",
+      "na-na-adjective",
+      "deshou"
+    ],
+    "related_patterns": [
+      "〜だ",
+      "〜です",
+      "〜ではありません / 〜じゃない"
+    ],
+    "tags": [
+      "core",
+      "copula",
+      "predicate"
+    ]
+  },
+  {
+    "id": "adjectives-predicates",
+    "title": "Adjectives are predicates: い-adjectives and な-adjectives behave differently",
+    "summary": "An い-adjective can finish a sentence by itself. A な-adjective behaves like a noun and needs だ or です, and takes な before a noun.",
+    "body": "Adjectives in Japanese are not just decoration; they can be the main predicate. い-adjectives have endings that change for tense and negation: 高い, 高くない, 高かった. な-adjectives keep their stem and use the copula: 静かだ, 静かじゃない, 静かな部屋. There is no separate verb for \"is adjective\". The adjective itself carries the state, and です only makes it polite.",
+    "examples": [
+      {
+        "ja": "この本は高い。",
+        "reading": "このほんはたかい。",
+        "en": "This book is expensive."
+      },
+      {
+        "ja": "静かな部屋で勉強する。",
+        "reading": "しずかなへやでべんきょうする。",
+        "en": "I study in a quiet room."
+      }
+    ],
+    "related_point_ids": [
+      "na-na-adjective",
+      "ku-nai-katta-ku-nakatta",
+      "desu",
+      "kute-de",
+      "sou-da-appearance",
+      "sugiru"
+    ],
+    "related_patterns": [
+      "〜くない / 〜かった / 〜くなかった",
+      "〜な（na-adjective）"
+    ],
+    "tags": [
+      "core",
+      "adjectives",
+      "predicate"
+    ]
+  },
+  {
+    "id": "particles-connect-to-verb",
+    "title": "Particles connect words to the verb, not to each other",
+    "summary": "Each particle marks a role the word plays for the final verb: topic, subject, object, target, place, means, companion and so on.",
+    "body": "A particle like を or に is a label attached to a noun phrase. The label tells you how that phrase relates to the verb at the end. Because of this, Japanese word order can change while the meaning stays clear. When a sentence feels long, find the final verb first, then ask what each particle-marked phrase is doing for it.",
+    "examples": [
+      {
+        "ja": "彼は友達と駅で会う。",
+        "reading": "かれはともだちとえきであう。",
+        "en": "He meets his friend at the station."
+      }
+    ],
+    "related_point_ids": [
+      "wa",
+      "ga-subject",
+      "o",
+      "ni-destination",
+      "de-place",
+      "to-with",
+      "kara-from",
+      "made",
+      "yori"
+    ],
+    "related_patterns": [
+      "〜を",
+      "〜に（destination）",
+      "〜で（place of action）",
+      "〜と（with）"
+    ],
+    "tags": [
+      "core",
+      "particles",
+      "roles"
+    ]
+  },
+  {
+    "id": "o-object-verb",
+    "title": "を marks what the verb acts on",
+    "summary": "を marks the direct object of a transitive verb. It also marks the route or starting point with movement verbs.",
+    "body": "With an action verb, を marks the thing affected or produced: 本を読む (read a book), 手紙を書く (write a letter). With movement verbs, を marks the place you pass through or leave: 公園を歩く (walk through the park), 家を出る (leave the house). In casual speech を is often dropped, but the relationship to the verb is the same.",
+    "examples": [
+      {
+        "ja": "毎朝、公園を歩く。",
+        "reading": "まいあさ、こうえんをあるく。",
+        "en": "Every morning I walk through the park."
+      }
+    ],
+    "related_point_ids": [
+      "o",
+      "o-kudasai",
+      "ga-suki-ga-kirai",
+      "ni-suru",
+      "tai"
+    ],
+    "related_patterns": [
+      "〜を",
+      "〜をください"
+    ],
+    "tags": [
+      "core",
+      "particles",
+      "object"
+    ]
+  },
+  {
+    "id": "ni-target-location-time",
+    "title": "に points to a target: time, place, destination or receiver",
+    "summary": "に marks the point something aims at, arrives at, exists at or is given to.",
+    "body": "Think of に as a pin or destination. In time it pins a specific moment: 三時に会う. With movement verbs it marks where you go: 学校に行く. With existence verbs it marks where something is: 部屋に猫がいる. With giving verbs it marks the receiver: 友達に本をあげる. The exact English preposition changes, but the core idea is a target or fixed point.",
+    "examples": [
+      {
+        "ja": "友達に本をあげた。",
+        "reading": "ともだちにほんをあげた。",
+        "en": "I gave a book to my friend."
+      },
+      {
+        "ja": "猫は部屋にいる。",
+        "reading": "ねこはへやにいる。",
+        "en": "The cat is in the room."
+      }
+    ],
+    "related_point_ids": [
+      "ni-time",
+      "ni-destination",
+      "ni-location",
+      "ni-indirect-object",
+      "ni-frequency",
+      "ni-iku",
+      "ni-suru"
+    ],
+    "related_patterns": [
+      "〜に（time）",
+      "〜に（destination）",
+      "〜に（place of existence）",
+      "〜に（indirect object）"
+    ],
+    "tags": [
+      "core",
+      "particles",
+      "target"
+    ]
+  },
+  {
+    "id": "de-location-means",
+    "title": "で marks where an action happens or what tools it uses",
+    "summary": "で marks the setting of an action: the place where it occurs, the means, tool, language or reason.",
+    "body": "で marks a place where an action happens, not where something merely exists. Compare 部屋にいる (is in the room) with 部屋で勉強する (study in the room). It also marks the tool or method: バスで行く, 日本語で話す, ペンで書く. The noun plus で is an adverbial piece attached to the verb.",
+    "examples": [
+      {
+        "ja": "図書館で日本語の本を読む。",
+        "reading": "としょかんでにほんごのほんをよむ。",
+        "en": "I read Japanese books at the library."
+      }
+    ],
+    "related_point_ids": [
+      "de-place",
+      "de-means",
+      "ni-location"
+    ],
+    "related_patterns": [
+      "〜で（place of action）",
+      "〜で（means）"
+    ],
+    "tags": [
+      "core",
+      "particles",
+      "location",
+      "means"
+    ]
+  },
+  {
+    "id": "mo-also",
+    "title": "も adds \"also\" or \"too\" and replaces は, が or を",
+    "summary": "も says the same statement applies to one more item. It sits where は, が or を would sit, but can follow other particles.",
+    "body": "も is a spotlight that widens the set. 私も行く。 means I go too. When the original particle is は, が or を, も replaces it: 本も読んだ。 With other particles, も comes after them: 京都にも行った。 With a negative verb it means \"not ... either\" or \"not at all\": 何も食べない。",
+    "examples": [
+      {
+        "ja": "京都にも行きました。",
+        "reading": "きょうとにもいきました。",
+        "en": "I also went to Kyoto."
+      }
+    ],
+    "related_point_ids": [
+      "mo",
+      "mo-emphasis",
+      "nani-mo-nai-dare-mo-nai",
+      "dake"
+    ],
+    "related_patterns": [
+      "〜も",
+      "〜も（emphasis）"
+    ],
+    "tags": [
+      "core",
+      "particles",
+      "addition"
+    ]
+  },
+  {
+    "id": "no-links-nouns",
+    "title": "の links a noun to another noun",
+    "summary": "の connects two noun phrases: the first describes, owns or locates the second.",
+    "body": "の works like a glue between nouns. It can show possession (私の本), belonging or description (日本の車, 料理の本), or where something is (駅の前). The order is always describer first, main noun second. When the second noun is clear, it can be omitted: それは私のです。 Nominalizing の, which turns a whole clause into a noun, is a separate but related job.",
+    "examples": [
+      {
+        "ja": "駅の前で友達を待つ。",
+        "reading": "えきのまえでともだちをまつ。",
+        "en": "I wait for my friend in front of the station."
+      }
+    ],
+    "related_point_ids": [
+      "no",
+      "no-hou-ga-yori",
+      "no-koto-nominalizer"
+    ],
+    "related_patterns": [
+      "〜の（possessive）",
+      "〜の / 〜こと（nominalizer）"
+    ],
+    "tags": [
+      "core",
+      "particles",
+      "nouns"
+    ]
+  },
+  {
+    "id": "verbs-engines-tense-voice",
+    "title": "Verbs are engines with tense, polarity, politeness and voice",
+    "summary": "The final verb carries the sentence's time, positive or negative meaning, politeness and who does what to whom.",
+    "body": "Instead of changing the whole sentence, Japanese changes the final verb. 読む becomes 読んだ (past), 読まない (negative), 読みます (polite) or 読まれた (passive). These are all endings attached to a verb stem. Find the dictionary form first, then read the endings from the verb outward: tense, negation, politeness and voice. The order of helpers is regular, which is why a long verb can be peeled apart step by step.",
+    "examples": [
+      {
+        "ja": "読まされました。",
+        "reading": "よまされました。",
+        "en": "I was made to read it. (causative + passive + polite past)"
+      }
+    ],
+    "related_point_ids": [
+      "masu",
+      "masen",
+      "mashita",
+      "masen-deshita",
+      "ta",
+      "nai",
+      "reru-rareru-passive",
+      "seru-saseru",
+      "eru-rareru-potential",
+      "ou-you",
+      "e-ro"
+    ],
+    "related_patterns": [
+      "〜ます",
+      "〜た",
+      "〜ない",
+      "〜れる / 〜られる（passive）"
+    ],
+    "tags": [
+      "core",
+      "verbs",
+      "conjugation",
+      "tense"
+    ]
+  },
+  {
+    "id": "plain-and-polite-forms",
+    "title": "Plain form is the base; ます and です add politeness",
+    "summary": "Every verb has a plain form used in casual speech, writing and clauses; ます is the polite version for the main verb.",
+    "body": "The plain form is not rude by itself. It is the normal form before と, から, の and in relative clauses, and it is what you use with close friends and family. ます, ません, ました and ませんでした put the main verb into neutral polite speech. Inside a longer sentence the verb often returns to plain form before the next clause: 行くと思います。 The final verb decides the politeness of the sentence.",
+    "examples": [
+      {
+        "ja": "明日は行くと思います。",
+        "reading": "あしたはいくとおもいます。",
+        "en": "I think I will go tomorrow."
+      },
+      {
+        "ja": "明日は行きません。",
+        "reading": "あしたはいきません。",
+        "en": "I will not go tomorrow."
+      }
+    ],
+    "related_point_ids": [
+      "masu",
+      "masen",
+      "mashita",
+      "masen-deshita",
+      "da",
+      "desu",
+      "ta",
+      "to-omou"
+    ],
+    "related_patterns": [
+      "〜ます",
+      "〜ません",
+      "〜ました",
+      "〜ませんでした"
+    ],
+    "tags": [
+      "core",
+      "verbs",
+      "politeness",
+      "plain-form"
+    ]
+  },
+  {
+    "id": "te-form-connector",
+    "title": "The て-form is the connector",
+    "summary": "て attaches to a verb, adjective or copula to link it to what comes next: another action, a helper, a reason or a request.",
+    "body": "The て-form does not end a sentence by itself. It opens the door to the next piece. It can join actions in order (起きて、食べて、出かける), give a reason or manner (あって嬉しい), or carry a helping verb (ている, ておく, てしまう, てください). Japanese does not have a single word for \"and\"; the て-form is how clauses and helpers are strung together.",
+    "examples": [
+      {
+        "ja": "起きて、朝ごはんを食べて、学校へ行く。",
+        "reading": "おきて、あさごはんをたべて、がっこうへいく。",
+        "en": "I get up, eat breakfast and go to school."
+      },
+      {
+        "ja": "ドアを開けてあります。",
+        "reading": "ドアをあけてあります。",
+        "en": "The door has been opened (and left that way)."
+      }
+    ],
+    "related_point_ids": [
+      "te",
+      "te-iru",
+      "te-kudasai",
+      "te-mo-ii",
+      "te-kara",
+      "tari-tari-suru",
+      "te-aru",
+      "te-oku",
+      "te-shimau-chau"
+    ],
+    "related_patterns": [
+      "〜て",
+      "〜ている",
+      "〜てください"
+    ],
+    "tags": [
+      "core",
+      "verbs",
+      "te-form",
+      "connector"
+    ]
+  },
+  {
+    "id": "relative-clauses-before-nouns",
+    "title": "Relative clauses simply sit before the noun",
+    "summary": "Japanese has no relative pronoun like \"who\" or \"which\". A whole clause in plain form placed before a noun describes that noun.",
+    "body": "To say \"the book I read yesterday\", put the clause 昨日読んだ directly before 本: 昨日読んだ本. The clause keeps the same verb forms it would have in a full sentence, and the noun it describes comes last. The subject inside the clause is often marked by が, and a topic は usually stays outside the clause. Long descriptions can be several layers deep, so find the final noun and read the clause in front of it as one block.",
+    "examples": [
+      {
+        "ja": "昨日読んだ本はとても面白かった。",
+        "reading": "きのうよんだほんはとてもおもしろかった。",
+        "en": "The book I read yesterday was very interesting."
+      },
+      {
+        "ja": "母が作った料理を食べた。",
+        "reading": "ははがつくったりょうりをたべた。",
+        "en": "I ate the food my mother made."
+      }
+    ],
+    "related_point_ids": [
+      "no-koto-nominalizer",
+      "to-iu-named",
+      "to-omou",
+      "hazu-da"
+    ],
+    "related_patterns": [
+      "〜という（named）",
+      "〜の / 〜こと（nominalizer）"
+    ],
+    "tags": [
+      "core",
+      "clauses",
+      "nouns"
+    ]
+  },
+  {
+    "id": "nominalizers-koto-no",
+    "title": "こと and の turn a clause into a noun",
+    "summary": "Put こと or の after a plain clause and the whole clause becomes a noun phrase that can be a subject, topic or object.",
+    "body": "English uses gerunds (\"reading\") or clauses (\"that he came\") where Japanese uses a plain clause plus こと or の. 本を読むことが好きだ。 = I like reading books. の is common with perception verbs and casual speech; こと is common in set patterns and before だ or です. のは highlights the nominalized clause as a topic, and のが marks it as the subject. The clause before こと/の keeps plain form.",
+    "examples": [
+      {
+        "ja": "音楽を聞くのが好きだ。",
+        "reading": "おんがくをきくのがすきだ。",
+        "en": "I like listening to music."
+      },
+      {
+        "ja": "ここで写真を撮ることはできません。",
+        "reading": "ここでしゃしんをとることはできません。",
+        "en": "You cannot take photos here."
+      }
+    ],
+    "related_point_ids": [
+      "no-koto-nominalizer",
+      "koto-ga-dekiru",
+      "koto-ga-aru",
+      "koto-da",
+      "koto-wa-nai",
+      "koto-ni-suru",
+      "koto-ni-naru",
+      "ta-koto-ga-aru",
+      "koto-instruction"
+    ],
+    "related_patterns": [
+      "〜の / 〜こと（nominalizer）",
+      "〜ことができる",
+      "〜たことがある"
+    ],
+    "tags": [
+      "core",
+      "nominalizer",
+      "nouns",
+      "clauses"
+    ]
+  },
+  {
+    "id": "te-iru-aspect",
+    "title": "ている: ongoing action or resulting state",
+    "summary": "て-form + いる turns the verb into a continuing aspect: something is happening now, a change has left a state, or an action repeats.",
+    "body": "ている is not just progressive \"is doing\". With action verbs it usually means an action is in progress: 食べている (is eating). With change verbs it often means the change is complete and its result still holds: 結婚している (is married), 知っている (knows). With habitual actions it means someone does something regularly. In casual speech ている often contracts to てる.",
+    "examples": [
+      {
+        "ja": "彼は今、本を読んでいる。",
+        "reading": "かれはいま、ほんをよんでいる。",
+        "en": "He is reading a book now."
+      },
+      {
+        "ja": "姉は東京に住んでいる。",
+        "reading": "あねはとうきょうにすんでいる。",
+        "en": "My older sister lives in Tokyo."
+      }
+    ],
+    "related_point_ids": [
+      "te-iru",
+      "te-aru",
+      "te-shimau-chau",
+      "te-oku",
+      "te-miru",
+      "te-iku",
+      "te-kuru"
+    ],
+    "related_patterns": [
+      "〜ている",
+      "〜てある",
+      "〜てしまう / 〜ちゃう",
+      "〜ておく"
+    ],
+    "tags": [
+      "core",
+      "verbs",
+      "aspect",
+      "te-form"
+    ]
+  },
+  {
+    "id": "voice-passive-potential-causative",
+    "title": "Voice bundles: passive, potential and causative",
+    "summary": "The same verb stem can take れる, られる, せる or させる to change who does what to whom.",
+    "body": "Voice endings change the role of the people around the verb. Passive れる/られる makes the subject receive the action: 本が読まれた (the book was read). Potential える/られる says someone can do it: 読める (can read). Causative せる/させる makes or lets someone do it: 読ませる (make/let someone read). Forms like させられる combine causative and passive: be made to do. For ichidan verbs られる can be passive or potential, so let the sentence decide.",
+    "examples": [
+      {
+        "ja": "私は先生に本を読まされた。",
+        "reading": "わたしはせんせいにほんをよまされた。",
+        "en": "I was made to read the book by my teacher."
+      }
+    ],
+    "related_point_ids": [
+      "reru-rareru-passive",
+      "eru-rareru-potential",
+      "seru-saseru",
+      "serareru-saserareru",
+      "sasete-kudasai",
+      "zu-ni-wa-irarenai",
+      "zaru-o-enai"
+    ],
+    "related_patterns": [
+      "〜れる / 〜られる（passive）",
+      "〜せる / 〜させる",
+      "〜せられる / 〜させられる"
+    ],
+    "tags": [
+      "core",
+      "verbs",
+      "voice",
+      "passive",
+      "potential",
+      "causative"
+    ]
+  },
+  {
+    "id": "tai-want-helper",
+    "title": "たい is a helper adjective for \"want to\"",
+    "summary": "たい attaches to a verb stem and then behaves like an い-adjective, not like a verb.",
+    "body": "To say \"want to do\", attach たい to the stem form of a verb: 食べる → 食べたい, 行く → 行きたい. After that, たい takes い-adjective endings: たくない (do not want to), たかった (wanted to), たくて (wanting to). The object can be marked by が or を. For what someone else wants, Japanese usually adds たがる or hearsay forms instead of stating it directly.",
+    "examples": [
+      {
+        "ja": "水が飲みたい。",
+        "reading": "みずがのみたい。",
+        "en": "I want to drink water."
+      },
+      {
+        "ja": "行きたくなかった。",
+        "reading": "いきたくなかった。",
+        "en": "I did not want to go."
+      }
+    ],
+    "related_point_ids": [
+      "tai",
+      "tagaru",
+      "te-hoshii",
+      "ga-hoshii"
+    ],
+    "related_patterns": [
+      "〜たい",
+      "〜たがる",
+      "〜てほしい"
+    ],
+    "tags": [
+      "core",
+      "verbs",
+      "adjectives",
+      "want"
+    ]
+  },
+  {
+    "id": "conjecture-sou-you-rashii",
+    "title": "そう, よう and らしい: how a statement is known",
+    "summary": "These endings tell the listener whether something looks likely from sight, seems so from evidence, or is heard from others.",
+    "body": "They attach differently. Appearance そうだ attaches to stems: おいしそうだ (looks delicious). Hearsay そうだ attaches to plain forms: 来るそうだ (I hear he is coming). ようだ attaches to plain forms and describes a judgment from evidence or a comparison, and みたいだ is its casual version. らしい attaches to plain forms and sounds based on what was heard or read, or \"typical of\". Keep the attachment rule in mind, because the same そうだ has two meanings.",
+    "examples": [
+      {
+        "ja": "このケーキはおいしそうだ。",
+        "reading": "このけーきはおいしそうだ。",
+        "en": "This cake looks delicious."
+      },
+      {
+        "ja": "明日は雨が降るそうだ。",
+        "reading": "あしたはあめがふるそうだ。",
+        "en": "I hear it will rain tomorrow."
+      }
+    ],
+    "related_point_ids": [
+      "sou-da-appearance",
+      "sou-da-hearsay",
+      "you-da",
+      "rashii",
+      "rashii-typical-of",
+      "mitai",
+      "darou",
+      "deshou",
+      "kamo-shirenai"
+    ],
+    "related_patterns": [
+      "〜そうだ（appearance）",
+      "〜そうだ（hearsay）",
+      "〜ようだ",
+      "〜らしい（hearsay/conjecture）"
+    ],
+    "tags": [
+      "core",
+      "conjecture",
+      "hearsay",
+      "appearance"
+    ]
+  },
+  {
+    "id": "reason-kara-node",
+    "title": "から and ので give a reason",
+    "summary": "Both put a reason before the result. から is direct and subjective; ので is softer and sounds more objective.",
+    "body": "A から B means A, so B. It is natural with opinions, requests and explanations. ので also means because or since, but presents the reason as a known fact and is often preferred when apologizing or being polite. The reason clause takes plain form, with だ after nouns and na-adjectives. At the end of a sentence, からです can answer a why-question.",
+    "examples": [
+      {
+        "ja": "時間がないから、タクシーで行きます。",
+        "reading": "じかんがないから、たくしーでいきます。",
+        "en": "Because there is no time, I will go by taxi."
+      },
+      {
+        "ja": "用事があるので、先に帰ります。",
+        "reading": "ようじがあるので、さきにかえります。",
+        "en": "Since I have something to do, I will go home first."
+      }
+    ],
+    "related_point_ids": [
+      "kara-reason",
+      "node",
+      "te-reason",
+      "mono-dakara-mono-de"
+    ],
+    "related_patterns": [
+      "〜から（reason）",
+      "〜ので"
+    ],
+    "tags": [
+      "core",
+      "reason",
+      "connection"
+    ]
+  },
+  {
+    "id": "conditionals-to-ba-tara-nara",
+    "title": "と, ば, たら and なら: four ways to say \"if\" or \"when\"",
+    "summary": "たら is the everyday all-purpose conditional; と is for natural or automatic results; ば focuses on a condition; なら takes up a topic.",
+    "body": "と links a condition to a result that follows naturally or automatically: 春になると花が咲く。 It cannot end with a request or invitation. ば states a condition needed for a result: お金があれば買える。 たら is the most flexible, used for \"if\", \"when\" and \"after\": 着いたら電話して。 なら takes up what the other person said or an assumed situation and gives an opinion: 日本なら桜がきれいだ。 Choose by how the speaker frames the relation, not by translating \"if\" mechanically.",
+    "examples": [
+      {
+        "ja": "春になると、花が咲く。",
+        "reading": "はるになると、はながさく。",
+        "en": "When spring comes, the flowers bloom."
+      },
+      {
+        "ja": "駅に着いたら、電話してください。",
+        "reading": "えきについたら、でんわしてください。",
+        "en": "When you arrive at the station, please call me."
+      }
+    ],
+    "related_point_ids": [
+      "to",
+      "ba",
+      "tara",
+      "nara",
+      "tara-ta",
+      "ba-hodo",
+      "sae-ba",
+      "ba-yokatta",
+      "tara-dou"
+    ],
+    "related_patterns": [
+      "〜と（conditional）",
+      "〜ば",
+      "〜たら",
+      "〜なら"
+    ],
+    "tags": [
+      "core",
+      "conditionals",
+      "clauses"
+    ]
+  },
+  {
+    "id": "hazu-beki-wake-mono",
+    "title": "はず, べき, わけ and もの: nouns that carry grammar",
+    "summary": "These four words turn a clause into an expectation, a duty, a conclusion or a general truth.",
+    "body": "They look like nouns and keep noun-like grammar, but they express the speaker's stance. はずだ says something should be true by logic or expectation. べきだ says someone ought to do something by duty or strong opinion. わけだ says a conclusion follows from facts, often \"no wonder\". ものだ states a natural truth, a social norm or a fond memory. Treat the clause before them as a plain-form description.",
+    "examples": [
+      {
+        "ja": "彼は来るはずだ。",
+        "reading": "かれはくるはずだ。",
+        "en": "He should be coming."
+      },
+      {
+        "ja": "そんなことはすべきではない。",
+        "reading": "そんなことはすべきではない。",
+        "en": "One should not do such a thing."
+      }
+    ],
+    "related_point_ids": [
+      "hazu-da",
+      "hazu-ga-nai",
+      "beki-da-beki-de-wa-nai",
+      "wake-da",
+      "wake-de-wa-nai",
+      "wake-ga-nai",
+      "wake-ni-wa-ikanai",
+      "mono-da",
+      "mono-de-wa-nai",
+      "koto-da"
+    ],
+    "related_patterns": [
+      "〜はずだ",
+      "〜べきだ / 〜べきではない",
+      "〜わけだ",
+      "〜ものだ"
+    ],
+    "tags": [
+      "core",
+      "stance",
+      "nouns",
+      "grammaticalized"
+    ]
+  },
+  {
+    "id": "zero-pronouns",
+    "title": "Zero pronouns: subjects and objects are left out when clear",
+    "summary": "Japanese omits I, you, he, she, it and they whenever context already identifies them. Nothing is missing from the grammar.",
+    "body": "Once a person or thing is established as the topic, Japanese keeps using the same sentence without repeating it. 私は朝起きて、コーヒーを飲む。 means I get up in the morning and drink coffee; the second I is understood. A hidden が subject can change from sentence to sentence without warning, and objects disappear too when obvious. When a sentence feels vague, ask who is doing the verb and what has already been mentioned.",
+    "examples": [
+      {
+        "ja": "朝起きて、コーヒーを飲んだ。",
+        "reading": "あさおきて、こーひーをのんだ。",
+        "en": "I got up in the morning and drank coffee."
+      }
+    ],
+    "related_point_ids": [
+      "wa",
+      "ga-subject",
+      "o",
+      "te-iru",
+      "te-kureru",
+      "te-morau",
+      "te-ageru"
+    ],
+    "related_patterns": [
+      "〜は",
+      "〜が（subject）",
+      "〜を"
+    ],
+    "tags": [
+      "core",
+      "omission",
+      "subject",
+      "pragmatics"
+    ]
+  },
+  {
+    "id": "aru-iru-existence",
+    "title": "ある for things, いる for living beings",
+    "summary": "ある says something exists or someone has it; いる says a person or animal exists or is somewhere.",
+    "body": "For existence, choose the verb by what exists. Things, places, events and abstract matters use ある: 机の上に本がある。 People and animals use いる: 庭に猫がいる。 Both take に for location and が for the thing that exists. ある also expresses possession: 時間がある (have time). Note that いる is also the helper in ている, where its meaning is grammatical rather than \"exists\".",
+    "examples": [
+      {
+        "ja": "机の上に本がある。",
+        "reading": "つくえのうえにほんがある。",
+        "en": "There is a book on the desk."
+      },
+      {
+        "ja": "庭に犬がいる。",
+        "reading": "にわにいぬがいる。",
+        "en": "There is a dog in the garden."
+      }
+    ],
+    "related_point_ids": [
+      "ga-aru-ga-iru",
+      "te-aru",
+      "te-iru",
+      "ni-location"
+    ],
+    "related_patterns": [
+      "〜がある / 〜がいる"
+    ],
+    "tags": [
+      "core",
+      "existence",
+      "verbs",
+      "particles"
+    ]
+  },
+  {
+    "id": "ga-suru-sensation",
+    "title": "〜がする: a sensation or impression comes to you",
+    "summary": "With がする, the thing perceived is marked by が: a smell, sound, taste, feeling or impression.",
+    "body": "Japanese describes sensations as something that does the perceiving to you: 音がする (a sound is heard), いいにおいがする (it smells good). Many feelings and impressions take the same pattern: 気がする (have a feeling that), 寒気がする (feel a chill). 好き, 嫌い, 怖い, ほしい and わかる also mark their target with が, because the feeling or understanding is presented as the subject.",
+    "examples": [
+      {
+        "ja": "台所からいいにおいがする。",
+        "reading": "だいどころからいいにおいがする。",
+        "en": "A nice smell comes from the kitchen."
+      }
+    ],
+    "related_point_ids": [
+      "ga-suru",
+      "ki-ga-suru",
+      "ga-suki-ga-kirai",
+      "ga-hoshii",
+      "ga-jouzu-ga-heta"
+    ],
+    "related_patterns": [
+      "〜がする",
+      "〜気がする",
+      "〜が好き / 〜が嫌い"
+    ],
+    "tags": [
+      "core",
+      "particles",
+      "sensation",
+      "subject"
+    ]
+  },
+  {
+    "id": "enumeration-lists",
+    "title": "Enumeration: と, や, とか and たり",
+    "summary": "Japanese marks whether a list is complete, gives examples, or picks out representative actions.",
+    "body": "For nouns, と lists the items completely: パンと卵 (bread and eggs). や gives a few examples and implies more: パンや卵など. とか is casual and can also list actions. For verbs, たり〜たりする picks representative actions rather than a complete sequence: 歌ったり踊ったりした (did things like singing and dancing). The final する carries tense and politeness.",
+    "examples": [
+      {
+        "ja": "休みの日は本を読んだり、散歩したりする。",
+        "reading": "やすみのひはほんをよんだり、さんぽしたりする。",
+        "en": "On days off I do things like read books and take walks."
+      }
+    ],
+    "related_point_ids": [
+      "to-and",
+      "ya",
+      "toka-toka",
+      "tari-tari-suru",
+      "dake",
+      "bakari"
+    ],
+    "related_patterns": [
+      "〜と（and）",
+      "〜や",
+      "〜とか〜とか",
+      "〜たり〜たりする"
+    ],
+    "tags": [
+      "core",
+      "enumeration",
+      "particles",
+      "lists"
+    ]
+  },
+  {
+    "id": "sentence-ending-particles",
+    "title": "Sentence-ending particles show the speaker's stance",
+    "summary": "ね, よ, ぞ, わ, な and か add confirmation, new information, emotion or a question after the main statement.",
+    "body": "Particles at the end of a sentence work on the whole statement. ね invites agreement or shares a feeling: いい天気ですね。 よ tells the listener something new or emphasizes it: 危ないよ！ ぞ and わ are emphatic and mostly masculine or role-linked; な can show emotion, and か turns the statement into a question. These endings carry tone and register, so match them to the setting rather than translating them word for word.",
+    "examples": [
+      {
+        "ja": "この店はおいしいね。",
+        "reading": "このみせはおいしいね。",
+        "en": "This restaurant is good, isn't it?"
+      },
+      {
+        "ja": "明日は晴れるよ。",
+        "reading": "あしたははれるよ。",
+        "en": "It will be sunny tomorrow, you know."
+      }
+    ],
+    "related_point_ids": [
+      "ne",
+      "yo",
+      "ka-question",
+      "kke",
+      "kana-kashira",
+      "deshou"
+    ],
+    "related_patterns": [
+      "〜ね",
+      "〜よ",
+      "〜っけ",
+      "〜かな / 〜かしら"
+    ],
+    "tags": [
+      "core",
+      "discourse",
+      "particles",
+      "register"
+    ]
+  },
+  {
+    "id": "particle-combinations",
+    "title": "Particles can stack",
+    "summary": "Some particles combine: には, にも, では, とは, へは and からは add a topic, contrast or emphasis to the first particle.",
+    "body": "When は or も follows another particle, both meanings remain. 学校には行く means as for going to school, I will go (or I do go there), often contrasting school with somewhere else. 京都にも行った adds \"also\" to the destination. では works as the te-form of だ plus は (as for being) or as で + は. Reading stacked particles as \"first role, then topic or focus\" keeps the sentence clear.",
+    "examples": [
+      {
+        "ja": "学校には行くが、塾には行かない。",
+        "reading": "がっこうにはいくが、じゅくにはいかない。",
+        "en": "I go to school, but I do not go to cram school."
+      }
+    ],
+    "related_point_ids": [
+      "wa",
+      "mo",
+      "de-place",
+      "to-with",
+      "kara-from"
+    ],
+    "related_patterns": [
+      "〜は",
+      "〜も"
+    ],
+    "tags": [
+      "core",
+      "particles",
+      "topic"
+    ]
+  }
+]

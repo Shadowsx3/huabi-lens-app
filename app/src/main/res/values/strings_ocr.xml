@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- OCR model per use (Capture &amp; overlay settings) -->
+    <string name="settings_ocr_by_use_title">Model by use</string>
+    <string name="settings_ocr_by_use_footer">Choose which OCR engine each part of the app uses. Leave a use on the standard selection to follow the engine above. Reading Japanese manga uses Meiki by default when its model is installed.</string>
+    <string name="settings_ocr_context_game_scan">Game scan</string>
+    <string name="settings_ocr_context_reading">Reading and manga</string>
+    <string name="settings_ocr_context_image_import">Image import</string>
+    <string name="settings_ocr_context_camera">Camera</string>
+    <string name="settings_ocr_context_news_audio">News and audio</string>
+    <string name="settings_ocr_context_standard_value">Standard (%1$s)</string>
+    <string name="settings_ocr_context_reading_default">Meiki (recommended for reading)</string>
+    <string name="settings_ocr_context_picker_title">OCR model for %1$s</string>
+    <string name="settings_ocr_context_use_standard">Use standard selection (%1$s)</string>
+    <string name="settings_ocr_delete_context_note">This engine is also selected for one or more uses in Model by use and will switch back to the standard selection.</string>
+</resources>

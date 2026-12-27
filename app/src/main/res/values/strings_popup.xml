@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Retro word popups, lookup card and full entry -->
+    <string name="word_popup_word_class">Word class: %1$s</string>
+    <string name="word_popup_not_standard_form">%1$s does not look like a standard form of %2$s. It may be a mis-segmented or misread piece of text. Dictionary word: %2$s.</string>
+    <string name="word_popup_possible_forms">Forms of %1$s are built from its dictionary form.</string>
+    <string name="word_popup_form_line">%1$s (%2$s)</string>
+    <string name="word_popup_grammar_form_title">How this word is built</string>
+    <string name="word_popup_grammar_selection">Grammar in this selection</string>
+    <string name="word_popup_grammar_sentence">Grammar in this sentence</string>
+    <string name="word_popup_grammar_none">No grammar points found here.</string>
+    <string name="word_popup_back_to_definitions">Back to definitions</string>
+    <string name="word_popup_sentence_title">Sentence</string>
+    <string name="word_popup_sentence_translation_label">Translation</string>
+    <string name="word_popup_sentence_translate">Translate sentence</string>
+    <string name="word_popup_sentence_translating">Translating sentence…</string>
+    <string name="word_popup_sentence_unavailable">Translation unavailable.</string>
+    <string name="word_popup_sentence_retry">Try translation again</string>
+    <string name="word_popup_selection_title">Selection</string>
+    <string name="word_popup_char_strokes">%1$d strokes</string>
+    <string name="word_popup_char_jlpt">JLPT N%1$d</string>
+    <string name="word_popup_char_grade">Grade %1$d</string>
+    <string name="word_popup_char_common">Common</string>
+    <string name="word_popup_page_prev">Previous page</string>
+    <string name="word_popup_page_next">Next page</string>
+
+    <!-- Capture result selection editor -->
+    <string name="word_popup_edit_title">Edit selection</string>
+    <string name="word_popup_edit_hint">Change the text or drag the selection handles to add or remove parts, then apply to translate the new selection.</string>
+    <string name="word_popup_edit_select_all">Select all</string>
+    <string name="word_popup_edit_apply">Apply</string>
+    <string name="word_popup_edit_cancel">Cancel</string>
+    <string name="word_popup_tab_vocabulary">Vocabulary</string>
+    <string name="word_popup_tab_kanji">Kanji</string>
+    <string name="word_popup_tab_conjugation">Conjugation</string>
+    <string name="word_popup_form_progression">Form progression</string>
+    <string name="word_popup_derivations">Derivations</string>
+    <string name="word_popup_dictionary_form">Dictionary Form</string>
+    <string name="word_popup_form_in_text">In this text</string>
+    <string name="word_popup_not_standard_title">Not a standard form</string>
+    <string name="word_popup_sentence_pill">Sentence</string>
+    <string name="word_popup_char_joyo">Jōyō</string>
+    <string name="word_popup_continue_playing">Continue playing</string>
+    <string name="word_popup_tab_sentence">Sentence</string>
+    <string name="word_popup_composition_model">Composition model</string>
+    <string name="word_popup_copy_original">Copy original</string>
+    <string name="word_popup_copy_translation">Copy translation</string>
+    <string name="word_popup_copy_both">Copy both</string>
+    <string name="word_popup_no_characters">No kanji or hanzi in this word.</string>
+    <string name="word_popup_section_what">What this form is</string>
+    <string name="word_popup_section_why">Why it is used here</string>
+    <string name="word_popup_section_steps">Build steps</string>
+    <string name="word_popup_tap_details">Tap an item for details.</string>
+    <string name="word_popup_piece_note">Part of the sentence. Together with the other pieces it builds the meaning.</string>
+    <string name="word_popup_sentence_word_form">Word in this sentence</string>
+    <string name="word_popup_sentence_build">How the sentence is built</string>
+    <string name="word_popup_copy_translation_missing">Translation unavailable. Translate the sentence first.</string>
+    <string name="word_popup_copy_needs_apply">Apply the edited text first to translate it before copying the translation.</string>
+</resources>

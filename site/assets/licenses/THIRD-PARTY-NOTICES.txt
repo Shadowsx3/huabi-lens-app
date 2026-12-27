@@ -1,0 +1,71 @@
+Huabi Lens: third-party notices and credits
+===========================================
+
+Huabi Lens is free software released under the GNU General Public License
+v3.0. The full licence text is in GPL-3.0.txt beside this file.
+
+Huabi Lens is an independent app. It is not affiliated with, endorsed by or
+sponsored by Nintendo or any console maker. No games, ROMs or BIOS files are
+included with the app or offered by this site.
+
+Built-in GBA emulator
+---------------------
+The built-in emulator screen uses:
+  * LibretroDroid 0.14.0. Copyright (C) 2019-2024 Filippo Scognamiglio and
+    contributors. License: GNU General Public License v3.0.
+  * mGBA libretro core, built from mGBA. Copyright (C) 2013-2026 Vicki Pfau
+    and contributors. License: Mozilla Public License 2.0, with inih under
+    BSD-3-Clause and blip_buf under LGPL-2.1 inside the core.
+No game ROMs or BIOS files are included. Users add their own .gba files.
+The full license texts for these components are kept with the app's
+emulator notices.
+
+Fonts
+-----
+  * Zen Maru Gothic. Copyright 2021 The Zen Maru Gothic Project Authors.
+    License: SIL Open Font License 1.1. The full licence text is in
+    assets/fonts/OFL-ZenMaruGothic.txt.
+  * LXGW WenKai. Copyright 2021-2026 LXGW, with Reserved Font Name '霞鹜',
+    '霞鶩', '落霞孤鹜', '落霞孤鶩' and 'LXGW', and Copyright 2020 The Klee
+    Project Authors. License: SIL Open Font License 1.1. The full licence
+    text is in assets/fonts/OFL-LXGWWenKai.txt.
+The font files served by this site are subsets converted to WOFF2 for web
+delivery, using the permission granted in the LXGW WenKai licence for web
+font subsets.
+
+Dictionaries, language data and models
+--------------------------------------
+Huabi Lens builds on open dictionaries, datasets and models, each under its
+own licence. Major groups listed on the app's Thanks & credits page include:
+  * JMdict, KANJIDIC2 and JMnedict (Electronic Dictionary Research and
+    Development Group, EDRDG), under their respective licences.
+  * CC-CEDICT, CFDICT and HanDeDict.
+  * Unihan, Unicode Han Database (Unicode License v3).
+  * Wiktionary via kaikki.org (CC BY-SA) and Tatoeba (CC BY 2.0).
+  * Open-source Japanese grammar data (CC BY-SA 4.0), built on JMdict,
+    KANJIDIC2, community reference lists and Tatoeba. The bundled Japanese
+    grammar guide contains 588 points under CC BY-SA 4.0.
+  * Chinese grammar explanations and examples written originally for
+    Huabi Lens.
+  * Google ML Kit on-device OCR and translation; Sudachi and SudachiDict
+    (Apache 2.0); Yomitan deinflection rules and dictionary format
+    (GPL-3.0); HanLP (Apache 2.0); KOMORAN (Apache 2.0); Apache Lucene and
+    Snowball (Apache 2.0); OpenCC4j (Apache 2.0); MNN (Apache 2.0);
+    PaddleOCR and PP-OCR models (Apache 2.0); OpenCV (Apache 2.0);
+    Silero VAD (MIT); slimt and Marian NMT (GPL-2.0-or-later, with Marian
+    components under MPL-2.0); Meiki OCR (LGPL-3.0); MangaOCR and
+    Manga109-s (Apache 2.0, with dataset terms); PyThaiNLP newmm
+    (Apache 2.0).
+  * Optional model packs, when a user chooses to download them, include
+    models under Apache 2.0 or their own model licences, and Firefox
+    Translations / Bergamot models (CC BY-SA 4.0).
+
+Optional integrations
+---------------------
+  * Anki export works with Anki and compatible flashcard apps. Anki is a
+    separate project and is not bundled with Huabi Lens.
+  * Optional online translation services are disabled by default and only
+    activate after a user adds and enables one.
+
+Full notices for every component are kept with the source files in the app
+and are summarized on the in-app Thanks & credits page.

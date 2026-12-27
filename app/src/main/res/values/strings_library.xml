@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Reading library management -->
+    <string name="library_search_hint">Search title, author, tag or source</string>
+    <string name="library_search_cd">Search library</string>
+    <string name="library_search_clear">Clear search</string>
+    <string name="library_filters">Filters</string>
+    <string name="library_filters_count">Filters (%1$d)</string>
+    <string name="library_organize">Organize</string>
+    <string name="library_clear_filters">Clear filters</string>
+    <string name="library_folder_all">All</string>
+    <string name="library_folder_unfiled">Unfiled</string>
+    <string name="library_folder_chip_count">%1$s (%2$d)</string>
+    <string name="library_filter_format">Format</string>
+    <string name="library_filter_status">Status</string>
+    <string name="library_filter_sort">Sort by</string>
+    <string name="library_filter_tag">Tag</string>
+    <string name="library_format_all">All formats</string>
+    <string name="library_status_any">Any status</string>
+    <string name="library_status_not_started">Not started</string>
+    <string name="library_status_reading">Reading</string>
+    <string name="library_status_finished">Finished</string>
+    <string name="library_sort_recent">Recent</string>
+    <string name="library_sort_title">Title A-Z</string>
+    <string name="library_sort_author">Author</string>
+    <string name="library_sort_progress">Progress</string>
+    <string name="library_tag_all">All tags</string>
+    <string name="library_no_results_title">No books match</string>
+    <string name="library_no_results_body">Try a different search or clear the filters.</string>
+    <string name="library_all_books_filtered">All books (%1$d of %2$d)</string>
+    <string name="library_actions">Actions</string>
+    <string name="library_actions_cd">Options for %1$s</string>
+    <string name="library_actions_title">Book options</string>
+    <string name="library_rename">Edit title</string>
+    <string name="library_edit_tags">Tags</string>
+    <string name="library_move_folder">Move to folder</string>
+    <string name="library_remove_action">Remove from library</string>
+    <string name="library_cancel">Cancel</string>
+    <string name="library_close">Close</string>
+    <string name="library_save">Save</string>
+
+    <string name="library_rename_title">Edit title</string>
+    <string name="library_rename_hint">Book title</string>
+    <string name="library_rename_original">Original title: %1$s</string>
+    <string name="library_rename_reset">Use original title</string>
+    <string name="library_rename_body">The new title is used in search, Continue reading and your library list.</string>
+
+    <string name="library_tags_title">Tags for %1$s</string>
+    <string name="library_tags_empty">No tags yet.</string>
+    <string name="library_tags_input_hint">New tag, for example manga</string>
+    <string name="library_tags_add">Add</string>
+    <string name="library_tags_remove">Remove</string>
+    <string name="library_tags_suggestions">Existing tags</string>
+    <string name="library_tags_limit">You can add up to %1$d tags per book.</string>
+
+    <string name="library_move_title">Move to folder</string>
+    <string name="library_move_hint_empty">No folders yet. Create one in Folders &amp; tags.</string>
+    <string name="library_move_current">Current folder: %1$s</string>
+
+    <string name="library_manage_title">Folders &amp; tags</string>
+    <string name="library_manage_folders">Folders</string>
+    <string name="library_manage_new_folder_hint">New folder name</string>
+    <string name="library_manage_create">Create</string>
+    <string name="library_manage_no_folders">No folders yet. Create one above to group your books.</string>
+    <string name="library_manage_folder_count">%1$d book(s)</string>
+    <string name="library_manage_rename">Rename</string>
+    <string name="library_manage_delete">Delete</string>
+    <string name="library_manage_delete_confirm_title">Delete folder %1$s?</string>
+    <string name="library_manage_delete_confirm_body">Books inside are not deleted. They move to Unfiled.</string>
+    <string name="library_manage_delete_confirm">Delete folder</string>
+    <string name="library_manage_edit_name_hint">Folder name</string>
+    <string name="library_manage_save_name">Save name</string>
+    <string name="library_manage_tags_note">Tags are added and removed from the Actions menu of each book.</string>
+
+    <string name="library_error_empty_folder_name">Enter a folder name.</string>
+    <string name="library_error_folder_name_long">Folder name is too long (maximum %1$d characters).</string>
+    <string name="library_error_folder_duplicate">A folder with that name already exists.</string>
+    <string name="library_error_folder_limit">Folder limit reached.</string>
+    <string name="library_error_folder_missing">Folder not found.</string>
+    <string name="library_save_failed">Could not save library changes.</string>
+
+    <string name="library_in_folder">Folder: %1$s</string>
+    <string name="library_tag_chip">#%1$s</string>
+</resources>

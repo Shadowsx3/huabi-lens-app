@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Daily news reader (Huabi Lens). English source strings; other locales fall back to these. -->
+
+    <!-- Home header and sections -->
+    <string name="news_kicker">Daily news</string>
+    <string name="news_reader_kicker">Study reader</string>
+    <string name="news_title">News reader</string>
+    <string name="news_subtitle">Graded daily news for reading, listening and vocabulary</string>
+    <string name="news_back">Back</string>
+    <string name="news_refresh">Refresh</string>
+    <string name="news_syncing">Syncing feeds</string>
+    <string name="news_not_synced">Not synced yet</string>
+    <string name="news_updated">Updated %1$s</string>
+    <string name="news_sources_ready">%1$d of %2$d feeds ready</string>
+    <string name="news_tab_today">Today</string>
+    <string name="news_tab_saved">Saved</string>
+    <string name="news_tab_saved_count">Saved %1$d</string>
+    <string name="news_tab_history">Read</string>
+    <string name="news_tab_words">Words</string>
+    <string name="news_tab_words_count">Words %1$d</string>
+    <string name="news_tab_offline">Offline</string>
+    <string name="news_filter_all">All</string>
+    <string name="news_date_filter_all">All dates</string>
+    <string name="news_load_more">Load more</string>
+    <string name="news_page_prev">Prev page</string>
+    <string name="news_page_next">Next page</string>
+    <string name="news_page_of">Page %1$d of %2$d</string>
+    <string name="news_showing_count">Showing %1$d of %2$d articles</string>
+    <string name="news_search_hint">Search titles, summaries and text</string>
+    <string name="news_add_feed">Add feed</string>
+    <string name="news_remove_feed">Remove feed</string>
+    <string name="news_add_feed_title">Add RSS or Atom feed</string>
+    <string name="news_add_feed_hint">Paste the public feed URL. Public feeds need https://; http:// only works for a local or LAN address. Custom feeds are fetched only when you open News or refresh.</string>
+    <string name="news_add_feed_name">Feed name</string>
+    <string name="news_add_feed_url">Feed URL</string>
+    <string name="news_add_feed_confirm">Add</string>
+    <string name="news_cancel">Cancel</string>
+    <string name="news_feed_invalid">Enter a feed name and a valid URL that starts with https:// or http://.</string>
+    <string name="news_feed_https_only">Public feeds must use https://. Use http:// only for a local or LAN address.</string>
+    <string name="news_source_level_note">%2$s feed, level %1$s</string>
+
+    <!-- First-use network notice -->
+    <string name="news_notice_title">How news loads</string>
+    <string name="news_notice_body">When you open this section, headlines are fetched from public news feeds and today\'s feed is cached on this device so you can read offline. Saved articles, words and progress stay on this device. No account is needed, and nothing is uploaded.</string>
+    <string name="news_notice_dismiss">Got it</string>
+
+    <!-- Today feed -->
+    <string name="news_daily_briefing">Daily briefing</string>
+    <string name="news_today_header">Today</string>
+    <string name="news_yesterday_header">Yesterday</string>
+    <string name="news_stat_read_today">Read today %1$d</string>
+    <string name="news_stat_read_total">Read total %1$d</string>
+    <string name="news_stat_saved">Saved %1$d</string>
+    <string name="news_stat_words">Words %1$d</string>
+    <string name="news_legend_estimate">Level labels are estimates, not official JLPT ratings.</string>
+    <string name="news_loading_cache">Restoring offline feed</string>
+    <string name="news_continue_title">Continue reading</string>
+    <string name="news_continue_progress">%1$d%% complete</string>
+    <string name="news_progress_continue">%1$d%% read</string>
+    <string name="news_article_count">%1$d articles</string>
+    <string name="news_level_estimate">%1$s estimate</string>
+    <string name="news_level_source">%1$s source level</string>
+    <string name="news_read_min">~%1$d min</string>
+    <string name="news_words_count">%1$d words</string>
+    <string name="news_chars_count">%1$d characters</string>
+    <string name="news_saved_badge">Saved</string>
+    <string name="news_read_badge">Read</string>
+    <string name="news_save_short">Save</string>
+    <string name="news_unsave_short">Saved</string>
+    <string name="news_read_more">Read</string>
+    <string name="news_download">Download</string>
+    <string name="news_downloading">Downloading...</string>
+    <string name="news_download_offline">Download offline</string>
+    <string name="news_offline_ready">Offline ready</string>
+    <string name="news_offline_missing">Needs download</string>
+    <string name="news_thumbnail_desc">Article thumbnail</string>
+
+    <!-- Offline and error notices -->
+    <string name="news_offline_title">Offline library</string>
+    <string name="news_offline_notice">You are offline. Showing saved and cached news.</string>
+    <string name="news_error_generic">Could not load the latest news. Showing cached content.</string>
+    <string name="news_error_detail">Details: %1$s</string>
+    <string name="news_retry">Try again</string>
+    <string name="news_empty_title">No articles yet</string>
+    <string name="news_empty_body">Connect to the internet and refresh to load today\'s news.</string>
+    <string name="news_empty_saved_title">No saved articles</string>
+    <string name="news_empty_saved_body">Tap Save on an article to keep it here for offline reading.</string>
+    <string name="news_empty_history_title">Nothing read yet</string>
+    <string name="news_empty_history_body">Articles you open appear here with your progress.</string>
+    <string name="news_empty_words_title">No saved words</string>
+    <string name="news_empty_words_body">Tap a word while reading and save it to build your news vocabulary.</string>
+    <string name="news_empty_search">No matches for your search</string>
+    <string name="news_empty_date">No articles on this date</string>
+    <string name="news_empty_date_body">Pick another date or All dates to see more news.</string>
+    <string name="news_saved_download_hint">Saved articles marked Needs download only have the headline. Tap Download to fetch the full article for offline reading.</string>
+
+    <!-- Reader header and toolbar -->
+    <string name="news_article_loading">Loading article</string>
+    <string name="news_analysis_loading">Preparing reading tools</string>
+    <string name="news_article_error">Could not load the full article. %1$s</string>
+    <string name="news_article_no_body">This feed shares headlines and summaries only. Open the source article to read the full story.</string>
+    <string name="news_open_source">Open source article</string>
+    <string name="news_open_source_hint">Opens in your browser only when you tap it</string>
+    <string name="news_toolbar_save">Save article</string>
+    <string name="news_toolbar_unsave">Remove bookmark</string>
+    <string name="news_toolbar_font_down">Smaller text</string>
+    <string name="news_toolbar_font_up">Larger text</string>
+    <string name="news_toolbar_readings_on">Readings on</string>
+    <string name="news_toolbar_readings_off">Readings off</string>
+    <string name="news_toolbar_spacing_on">Word spacing on</string>
+    <string name="news_toolbar_spacing_off">Word spacing off</string>
+    <string name="news_toolbar_translate">Translate all sentences</string>
+    <string name="news_toolbar_vocab">Article words</string>
+    <string name="news_toolbar_speak">Read aloud</string>
+    <string name="news_toolbar_pause">Pause reading</string>
+    <string name="news_toolbar_resume">Resume reading</string>
+    <string name="news_toolbar_stop">Stop reading</string>
+
+    <!-- Sentence chips: karaoke play-from-here and translate -->
+    <string name="news_sentence_play_desc">Play from sentence %1$d</string>
+    <string name="news_sentence_translate_desc">Translate sentence %1$d</string>
+
+    <!-- Translation -->
+    <string name="news_translating">Translating...</string>
+    <string name="news_translation_failed">Translation unavailable on this device.</string>
+    <string name="news_translation_hint">Tap the T button after a sentence to translate it, or turn on Translate in the toolbar for the whole article.</string>
+
+    <!-- Grammar section (one collapsible card at the end of the article) -->
+    <string name="news_grammar_title">Grammar in this article</string>
+    <string name="news_grammar_summary">%1$d points in this article</string>
+    <string name="news_grammar_hint">Tap a pattern to see its meaning and an example.</string>
+
+    <!-- Word card -->
+    <string name="news_word_title">Word</string>
+    <string name="news_word_loading">Looking up...</string>
+    <string name="news_word_not_found">No dictionary entry found for this word.</string>
+    <string name="news_word_lookup_failed">Dictionary lookup is not available. Check that the language pack is installed.</string>
+    <string name="news_word_conjugation">From %1$s</string>
+    <string name="news_word_sentence">Sentence</string>
+    <string name="news_word_grammar">Grammar in this sentence</string>
+    <string name="news_word_save">Save word</string>
+    <string name="news_word_saved">Word saved</string>
+    <string name="news_word_close">Close</string>
+
+    <!-- Vocabulary sheet and saved words -->
+    <string name="news_vocab_title">Article words</string>
+    <string name="news_vocab_article_tab">This article</string>
+    <string name="news_vocab_saved_tab">Saved words (%1$d)</string>
+    <string name="news_vocab_empty">No vocabulary candidates found.</string>
+    <string name="news_vocab_save">Save</string>
+    <string name="news_vocab_saved">Saved</string>
+    <string name="news_vocab_remove">Remove</string>
+    <string name="news_vocab_count">x%1$d</string>
+    <string name="news_vocab_in_text">In text: %1$s</string>
+    <string name="news_word_from_article">From: %1$s</string>
+
+    <!-- Read aloud -->
+    <string name="news_speech_unavailable">Voice playback is not available on this device.</string>
+    <string name="news_speech_error">Playback stopped unexpectedly.</string>
+
+    <!-- Offline manager -->
+    <string name="news_offline_intro">Feeds and articles are cached on this device. Downloaded articles stay readable without a connection until you remove them.</string>
+    <string name="news_offline_stat_feeds">Cached feeds: %1$d (%2$s)</string>
+    <string name="news_offline_stat_articles">Downloaded articles: %1$d (%2$s)</string>
+    <string name="news_offline_stat_saved">Saved offline: %1$d of %2$d</string>
+    <string name="news_offline_stat_words">Saved words: %1$d</string>
+    <string name="news_offline_stat_total">Total stored: %1$s</string>
+    <string name="news_offline_download_saved">Download saved (%1$d)</string>
+    <string name="news_offline_clear_temp">Clear temporary cache</string>
+    <string name="news_offline_clear_downloads">Clear downloaded articles</string>
+    <string name="news_offline_clear_feeds">Clear feed cache</string>
+    <string name="news_offline_refresh_info">Refresh storage info</string>
+    <string name="news_offline_saved_list">Saved articles</string>
+    <string name="news_offline_empty_body">Save an article and download it to read it offline.</string>
+    <string name="news_offline_nothing_to_download">Every saved article is already available offline.</string>
+    <string name="news_offline_report_done">Downloaded %1$d articles for offline reading.</string>
+    <string name="news_offline_report_partial">Downloaded %1$d of %2$d articles. %3$d failed; check your connection and try again.</string>
+    <string name="news_date_more">More dates…</string>
+    <string name="news_date_picker_title">Pick a date</string>
+    <string name="news_date_picker_hint">%1$d days with matching articles</string>
+    <string name="news_showing_range">Showing %1$d-%2$d of %3$d</string>
+    <string name="news_toolbar_download_short">Offline</string>
+    <string name="news_toolbar_label_readings">Readings</string>
+    <string name="news_toolbar_label_spacing">Spacing</string>
+    <string name="news_toolbar_label_translate">Translate</string>
+    <string name="news_toolbar_label_words">Words</string>
+    <string name="news_toolbar_label_speak">Read aloud</string>
+    <string name="news_toolbar_label_pause">Pause</string>
+    <string name="news_toolbar_label_resume">Resume</string>
+    <string name="news_toolbar_label_stop">Stop</string>
+    <string name="news_article_image_desc">Article image</string>
+</resources>

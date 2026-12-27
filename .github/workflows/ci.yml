@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.1 build-tools;36.0.0 platform-tools'
+
+      - name: Rust unit tests
+        run: cargo test --manifest-path rust/huabi-core/Cargo.toml
+
+      - name: JVM unit tests
+        run: ./gradlew :app:testDebugUnitTest --console=plain

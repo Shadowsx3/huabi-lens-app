@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Popups retro de palabras, tarjeta de consulta y entrada completa -->
+    <string name="word_popup_word_class">Clase de palabra: %1$s</string>
+    <string name="word_popup_not_standard_form">%1$s no parece una forma estándar de %2$s. Puede ser un fragmento mal segmentado o mal leído. Palabra del diccionario: %2$s.</string>
+    <string name="word_popup_possible_forms">Las formas de %1$s se construyen desde su forma de diccionario.</string>
+    <string name="word_popup_form_line">%1$s (%2$s)</string>
+    <string name="word_popup_grammar_form_title">Cómo se forma esta palabra</string>
+    <string name="word_popup_grammar_selection">Gramática en esta selección</string>
+    <string name="word_popup_grammar_sentence">Gramática en esta oración</string>
+    <string name="word_popup_grammar_none">No se encontraron puntos de gramática aquí.</string>
+    <string name="word_popup_back_to_definitions">Volver a definiciones</string>
+    <string name="word_popup_sentence_title">Oración</string>
+    <string name="word_popup_sentence_translation_label">Traducción</string>
+    <string name="word_popup_sentence_translate">Traducir oración</string>
+    <string name="word_popup_sentence_translating">Traduciendo la oración…</string>
+    <string name="word_popup_sentence_unavailable">Traducción no disponible.</string>
+    <string name="word_popup_sentence_retry">Reintentar traducción</string>
+    <string name="word_popup_selection_title">Selección</string>
+    <string name="word_popup_char_strokes">%1$d trazos</string>
+    <string name="word_popup_char_jlpt">JLPT N%1$d</string>
+    <string name="word_popup_char_grade">Grado %1$d</string>
+    <string name="word_popup_char_common">Común</string>
+    <string name="word_popup_page_prev">Página anterior</string>
+    <string name="word_popup_page_next">Página siguiente</string>
+
+    <!-- Editor de selección en el resultado de captura -->
+    <string name="word_popup_edit_title">Editar selección</string>
+    <string name="word_popup_edit_hint">Cambia el texto o arrastra los manejadores de selección para agregar o quitar partes y luego aplica para traducir la nueva selección.</string>
+    <string name="word_popup_edit_select_all">Seleccionar todo</string>
+    <string name="word_popup_edit_apply">Aplicar</string>
+    <string name="word_popup_edit_cancel">Cancelar</string>
+    <string name="word_popup_tab_vocabulary">Vocabulario</string>
+    <string name="word_popup_tab_kanji">Kanji</string>
+    <string name="word_popup_tab_conjugation">Conjugación</string>
+    <string name="word_popup_form_progression">Progresión de la forma</string>
+    <string name="word_popup_derivations">Derivaciones</string>
+    <string name="word_popup_dictionary_form">Forma de diccionario</string>
+    <string name="word_popup_form_in_text">En este texto</string>
+    <string name="word_popup_not_standard_title">No es una forma estándar</string>
+    <string name="word_popup_sentence_pill">Oración</string>
+    <string name="word_popup_char_joyo">Jōyō</string>
+    <string name="word_popup_continue_playing">Seguir jugando</string>
+    <string name="word_popup_tab_sentence">Oración</string>
+    <string name="word_popup_composition_model">Modelo de composición</string>
+    <string name="word_popup_copy_original">Copiar original</string>
+    <string name="word_popup_copy_translation">Copiar traducción</string>
+    <string name="word_popup_copy_both">Copiar ambos</string>
+    <string name="word_popup_no_characters">Esta palabra no tiene kanji ni hanzi.</string>
+    <string name="word_popup_section_what">Qué es esta forma</string>
+    <string name="word_popup_section_why">Por qué se usa aquí</string>
+    <string name="word_popup_section_steps">Pasos de construcción</string>
+    <string name="word_popup_tap_details">Toca un elemento para ver detalles.</string>
+    <string name="word_popup_piece_note">Parte de la oración. Junto con las demás piezas construye el significado.</string>
+    <string name="word_popup_sentence_word_form">Palabra en esta oración</string>
+    <string name="word_popup_sentence_build">Cómo se construye la oración</string>
+    <string name="word_popup_copy_translation_missing">Traducción no disponible. Traduce la oración primero.</string>
+    <string name="word_popup_copy_needs_apply">Aplica primero el texto editado para traducirlo antes de copiar la traducción.</string>
+</resources>

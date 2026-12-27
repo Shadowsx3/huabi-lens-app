@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pantallas de soporte y ajustes con estilo retro (textos compartidos). -->
+    <string name="retro_support_back">Atrás</string>
+    <string name="retro_keep_running_settings_title">Ajustes recomendados</string>
+    <string name="retro_keep_running_help_title">¿Aún tienes problemas?</string>
+    <string name="retro_thanks_upstream_button">Ver la licencia GNU GPL v3</string>
+    <string name="retro_appearance_window_title">Tema y acento</string>
+
+    <!-- Faltaban en la traducción de la pantalla de Apariencia. -->
+    <string name="settings_hover_readings_title">Lecturas en la lupa</string>
+    <string name="settings_hover_readings_subtitle">Muestra furigana (japonés) o pinyin (chino) sobre las palabras en la lupa mientras pasas el cursor. Desactívalo para ampliar la pantalla sin texto adicional.</string>
+</resources>

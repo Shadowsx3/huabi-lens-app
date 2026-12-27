@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Selector de idioma retro en Compose (origen / destino) y sus diálogos de
+     confirmación de borrado. Las cadenas compartidas (buscar, secciones,
+     descargar, título de error) viven en strings.xml. -->
+<resources>
+    <!-- Barra de título del selector de idioma del juego (origen). -->
+    <string name="lang_picker_title_source">Elige el idioma del juego</string>
+    <!-- Barra de título del selector de idioma de traducción (destino). -->
+    <string name="lang_picker_title_target">Elige tu idioma</string>
+    <!-- Línea de ayuda bajo la barra de título del selector de origen. -->
+    <string name="lang_picker_subtitle_source">Elige el idioma en el que está tu juego.</string>
+    <!-- Línea de ayuda bajo la barra de título del selector de destino. -->
+    <string name="lang_picker_subtitle_target">Elige el idioma de las traducciones.</string>
+    <!-- Botón Atrás de la barra de título retro del selector. -->
+    <string name="lang_picker_back">Atrás</string>
+    <!-- Botón Cancelar en el progreso de descarga y en los diálogos de borrado. -->
+    <string name="lang_picker_cancel">Cancelar</string>
+    <!-- Botón para cerrar los avisos de error del selector. -->
+    <string name="lang_picker_ok">Aceptar</string>
+    <!-- Etiqueta de accesibilidad de la marca de verificación en el idioma seleccionado. -->
+    <string name="lang_picker_selected_cd">Seleccionado</string>
+    <!-- Botón de confirmación destructivo del diálogo para eliminar un idioma. -->
+    <string name="lang_picker_delete_confirm">Eliminar</string>
+    <!-- Título de confirmación para eliminar un idioma. %1$s = nombre del idioma. -->
+    <string name="lang_picker_delete_one_title">¿Eliminar %1$s?</string>
+    <!-- Título de confirmación cuando se eliminan las dos variantes chinas de origen a la vez. -->
+    <string name="lang_picker_delete_languages_title">¿Eliminar idiomas?</string>
+    <!-- Cuerpo de confirmación para un idioma de origen. %1$s = nombre del idioma. -->
+    <string name="lang_picker_delete_source_msg">Esto elimina los datos de %1$s de este dispositivo. Puedes volver a descargarlos más tarde.</string>
+    <!-- Cuerpo de confirmación para el paquete chino compartido de origen. %1$s / %2$s = los dos nombres. -->
+    <string name="lang_picker_delete_shared_source_msg">Esto elimina ambos:\n\n%1$s\n%2$s\n\nPuedes volver a descargarlos más tarde.</string>
+    <!-- Cuerpo de confirmación para un paquete de definiciones de destino. %1$s = nombre del idioma. -->
+    <string name="lang_picker_delete_target_msg">Esto elimina los datos del diccionario de %1$s de este dispositivo. Puedes volver a descargarlos más tarde.</string>
+    <!-- Cuerpo de confirmación para el paquete chino compartido de destino. %1$s = las cuatro variantes, una por línea. -->
+    <string name="lang_picker_delete_chinese_msg">Esto elimina los datos compartidos de definiciones en chino:\n\n%1$s\n\nPuedes volver a descargarlos más tarde.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pantallas de referencia y ajustes migradas al estilo retro. -->
+    <string name="retro_word_log_stats_title">Estadísticas de lectura</string>
+    <string name="retro_dictionary_results_title">Resultados</string>
+    <!-- Estado expandido/contraído de las tarjetas de gramática para lectores de pantalla. -->
+    <string name="grammar_guide_expanded">Expandido</string>
+    <string name="grammar_guide_collapsed">Contraído</string>
+    <!-- Estado de carga del registro de palabras mientras se lee la instantánea. -->
+    <string name="word_log_loading">Cargando tu registro de palabras…</string>
+</resources>

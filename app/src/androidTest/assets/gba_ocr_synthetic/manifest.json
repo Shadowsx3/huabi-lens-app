@@ -1,0 +1,382 @@
+{
+ "samples": [
+  {
+   "id": "ja_menu_grid",
+   "file": "ja_menu_grid.png",
+   "lang": "ja",
+   "category": "menu",
+   "expected": [
+    "つづきから",
+    "はじめから",
+    "オプション",
+    "とじる"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "ja_dialogue_dark",
+   "file": "ja_dialogue_dark.png",
+   "lang": "ja",
+   "category": "dialogue",
+   "expected": [
+    "まって",
+    "そんなに",
+    "はやく",
+    "あるかないで"
+   ],
+   "minItems": 2,
+   "notes": ""
+  },
+  {
+   "id": "ja_status_grid",
+   "file": "ja_status_grid.png",
+   "lang": "ja",
+   "category": "status",
+   "expected": [
+    "なまえ",
+    "ユウ",
+    "レベル",
+    "こうげき",
+    "ぼうぎょ",
+    "すばやさ"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "ja_battle_commands",
+   "file": "ja_battle_commands.png",
+   "lang": "ja",
+   "category": "menu",
+   "expected": [
+    "たたかう",
+    "まほう",
+    "どうぐ",
+    "にげる",
+    "120",
+    "150"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "ja_item_list",
+   "file": "ja_item_list.png",
+   "lang": "ja",
+   "category": "list",
+   "expected": [
+    "やくそう",
+    "せいすい",
+    "カケラ",
+    "ゴールド",
+    "1000"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "ja_confirm_yesno",
+   "file": "ja_confirm_yesno.png",
+   "lang": "ja",
+   "category": "confirm",
+   "expected": [
+    "セーブしますか",
+    "はい",
+    "いいえ"
+   ],
+   "minItems": 2,
+   "notes": ""
+  },
+  {
+   "id": "ja_shop",
+   "file": "ja_shop.png",
+   "lang": "ja",
+   "category": "shop",
+   "expected": [
+    "いらっしゃいませ",
+    "どれにしますか",
+    "ブキ",
+    "ヨロイ",
+    "220G",
+    "やめる"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "ja_home_menu_light",
+   "file": "ja_home_menu_light.png",
+   "lang": "ja",
+   "category": "menu",
+   "expected": [
+    "ぼうけんのしょ",
+    "しんき",
+    "データ",
+    "せってい",
+    "もどる"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "ja_small_text",
+   "file": "ja_small_text.png",
+   "lang": "ja",
+   "category": "dialogue",
+   "expected": [
+    "もくてきち",
+    "みなとまち",
+    "どうぐ",
+    "しゅっぱつ"
+   ],
+   "minItems": 1,
+   "notes": ""
+  },
+  {
+   "id": "ja_scanline_dialogue",
+   "file": "ja_scanline_dialogue.png",
+   "lang": "ja",
+   "category": "dialogue",
+   "expected": [
+    "しずか",
+    "もり",
+    "たび",
+    "きろく",
+    "のこそう"
+   ],
+   "minItems": 2,
+   "notes": ""
+  },
+  {
+   "id": "ja_mixed_latin",
+   "file": "ja_mixed_latin.png",
+   "lang": "ja",
+   "category": "mixed",
+   "expected": [
+    "STAGE",
+    "SCORE",
+    "TIME",
+    "BEST",
+    "PRESS",
+    "START",
+    "001250"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "ja_grammar_tekudasai",
+   "file": "ja_grammar_tekudasai.png",
+   "lang": "ja",
+   "category": "grammar",
+   "expected": [
+    "この",
+    "ほん",
+    "よんで",
+    "ください",
+    "ページ"
+   ],
+   "minItems": 1,
+   "notes": ""
+  },
+  {
+   "id": "zh_menu",
+   "file": "zh_menu.png",
+   "lang": "zh",
+   "category": "menu",
+   "expected": [
+    "主菜单",
+    "开始游戏",
+    "继续游戏",
+    "设置",
+    "退出游戏"
+   ],
+   "minItems": 4,
+   "notes": ""
+  },
+  {
+   "id": "zh_save_menu",
+   "file": "zh_save_menu.png",
+   "lang": "zh",
+   "category": "menu",
+   "expected": [
+    "艾琳娜",
+    "数据",
+    "能量",
+    "时间",
+    "声音",
+    "退出"
+   ],
+   "minItems": 4,
+   "notes": ""
+  },
+  {
+   "id": "zh_dialogue",
+   "file": "zh_dialogue.png",
+   "lang": "zh",
+   "category": "dialogue",
+   "expected": [
+    "小林",
+    "等等",
+    "别跑",
+    "那么快",
+    "继续"
+   ],
+   "minItems": 2,
+   "notes": ""
+  },
+  {
+   "id": "zh_status",
+   "file": "zh_status.png",
+   "lang": "zh",
+   "category": "status",
+   "expected": [
+    "角色",
+    "艾琳娜",
+    "等级",
+    "生命",
+    "能量",
+    "攻击",
+    "防御",
+    "速度"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "zh_confirm",
+   "file": "zh_confirm.png",
+   "lang": "zh",
+   "category": "confirm",
+   "expected": [
+    "保存",
+    "游戏",
+    "是",
+    "否"
+   ],
+   "minItems": 2,
+   "notes": ""
+  },
+  {
+   "id": "zh_shop",
+   "file": "zh_shop.png",
+   "lang": "zh",
+   "category": "shop",
+   "expected": [
+    "欢迎光临",
+    "武器",
+    "防具",
+    "道具",
+    "30G",
+    "离开"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "zh_health_tip",
+   "file": "zh_health_tip.png",
+   "lang": "zh",
+   "category": "notice",
+   "expected": [
+    "游戏提示",
+    "保护视力",
+    "合理安排时间",
+    "享受健康生活"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "zh_grammar_neng",
+   "file": "zh_grammar_neng.png",
+   "lang": "zh",
+   "category": "grammar",
+   "expected": [
+    "我能帮你",
+    "不能去",
+    "上课",
+    "处理",
+    "请"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "zh_narration",
+   "file": "zh_narration.png",
+   "lang": "zh",
+   "category": "dialogue",
+   "expected": [
+    "保护",
+    "研究",
+    "小组",
+    "来到",
+    "星球"
+   ],
+   "minItems": 2,
+   "notes": ""
+  },
+  {
+   "id": "zh_objectives",
+   "file": "zh_objectives.png",
+   "lang": "zh",
+   "category": "list",
+   "expected": [
+    "目标",
+    "寻找",
+    "钥匙",
+    "打开",
+    "收集",
+    "金币",
+    "返回"
+   ],
+   "minItems": 3,
+   "notes": ""
+  },
+  {
+   "id": "zh_hant_menu",
+   "file": "zh_hant_menu.png",
+   "lang": "zh-Hant",
+   "category": "menu",
+   "expected": [
+    "主選單",
+    "開始遊戲",
+    "繼續遊戲",
+    "設定",
+    "結束遊戲"
+   ],
+   "minItems": 4,
+   "notes": ""
+  },
+  {
+   "id": "zh_hant_confirm",
+   "file": "zh_hant_confirm.png",
+   "lang": "zh-Hant",
+   "category": "confirm",
+   "expected": [
+    "儲存",
+    "遊戲",
+    "是",
+    "否"
+   ],
+   "minItems": 2,
+   "notes": ""
+  },
+  {
+   "id": "ja_title_footer",
+   "file": "ja_title_footer.png",
+   "lang": "ja",
+   "category": "title",
+   "expected": [
+    "はじめから",
+    "2001",
+    "RIGHTS",
+    "RESERVED"
+   ],
+   "minItems": 3,
+   "notes": "title logo, subtitle and Latin-only copyright footer (kept by source-script filter)"
+  }
+ ]
+}

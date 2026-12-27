@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Huabi Lens | Tap the word. Keep the story.</title>
+  <meta name="description" content="Huabi Lens is a free, open-source Android app for reading Japanese, Korean and Chinese: tap-to-lookup, screen translation, books, grammar guides, daily news and your own .gba games.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f7f2e6">
+  <meta name="author" content="Huabi Lens contributors">
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="canonical" id="canonical-link" href="./">
+
+  <!-- Open Graph and Twitter cards. script.js fills in absolute URLs at runtime. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Huabi Lens">
+  <meta property="og:title" content="Huabi Lens | Tap the word. Keep the story.">
+  <meta property="og:description" content="A free Android lens for Japanese, Korean and Chinese: tap to look up words, capture the screen to translate, read books and play your own .gba games.">
+  <meta property="og:image" content="assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Huabi Lens on warm graph paper: real app screens for home, OCR models and the grammar guide.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Huabi Lens | Tap the word. Keep the story.">
+  <meta name="twitter:description" content="Free, open-source Android app for reading Japanese, Korean and Chinese: tap-to-lookup, screen translation, books, grammar guides and a built-in GBA handheld.">
+  <meta name="twitter:image" content="assets/og-card.png">
+  <meta name="twitter:image:alt" content="Huabi Lens. Tap the word. Keep the story.">
+
+  <link rel="preload" href="assets/fonts/zen-maru-gothic-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Huabi Lens, back to top">
+        <img src="assets/favicon.svg" width="36" height="36" alt="">
+        <span class="brand-name">Huabi Lens</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#emulator">Handheld</a></li>
+          <li><a href="#screens">Screens</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+
+      <a class="btn btn-primary btn-small header-cta" href="#install" data-link="download">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></svg>
+        <span class="cta-long">Download latest APK</span><span class="cta-short">Get the APK</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow-pill"><span class="led" aria-hidden="true"></span><span class="nowrap">Free &amp; open source&nbsp;&middot;</span><span class="nowrap">Android 10+&nbsp;&middot;</span><span class="nowrap">Japanese, Korean &amp; Chinese</span></p>
+          <h1 id="hero-title">Tap the word. <span class="hl hl-yellow">Keep the story.</span></h1>
+          <p class="hero-lead">A small, hand-built reading companion for the Japanese, Korean and Chinese games, manga and books you already love. One tap reads the line, explains the words and puts you back in the scene.</p>
+
+          <div class="hero-ctas">
+            <a class="btn btn-primary btn-large" href="#install" data-link="download">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></svg>
+              Download latest APK
+            </a>
+            <a class="btn btn-ghost btn-large" href="#screens">See real screens</a>
+          </div>
+
+          <ul class="trust-list" role="list">
+            <li><span class="trust-mark" aria-hidden="true">✓</span>No account, ever</li>
+            <li><span class="trust-mark" aria-hidden="true">✓</span>On-device by default</li>
+            <li><span class="trust-mark" aria-hidden="true">✓</span>Free software, GPL-3.0</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual">
+
+
+
+          <figure class="hero-phone hero-phone-back">
+            <img src="assets/screenshots/ocr.png" width="1080" height="2238" alt="Huabi Lens OCR models and profiles screen with the reader catalog and starter profiles.">
+          </figure>
+
+          <figure class="hero-phone hero-phone-main">
+            <span class="real-tag"><span class="real-dot" aria-hidden="true"></span>Real app screen</span>
+            <img src="assets/screenshots/home.png" width="1080" height="2238" alt="Huabi Lens home screen: Original Chinese (Traditional) to English, game screen capture controls and the Read and Immerse menu.">
+          </figure>
+
+          <ul class="stickers" role="list" aria-label="Highlights">
+            <li class="sticker sticker-play">Play anything</li>
+            <li class="sticker sticker-tap">Tap to look up</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MAKER'S NOTE ============ -->
+    <section class="maker-strip" aria-labelledby="maker-title">
+      <div class="container maker-grid">
+        <article class="maker-note">
+          <span class="tape" aria-hidden="true"></span>
+          <p class="maker-kicker">A note from the maker</p>
+          <h2 id="maker-title">I kept losing the thread to the dictionary.</h2>
+          <p>Every time a game threw a kanji I didn't know, I would pause, switch apps, draw it, read the gloss, and come back to a looped soundtrack and a line I had already lost the feel of.</p>
+          <p>Huabi Lens is the tool I wanted on my own phone: one tap freezes the scene, reads the line, and puts the words back in my hand. It runs on the device, asks for no account, and stays quiet once I am back in the story.</p>
+          <p>It is not magic. Pixel fonts can still fool OCR, the bigger language packs are a one-time download, and you bring your own games and books. It is made by hand for people who would rather wrestle a little less with the text and spend more time inside it.</p>
+        </article>
+        <aside class="maker-honest" aria-labelledby="honest-title">
+          <p class="maker-kicker">No fine print surprises</p>
+          <h2 id="honest-title">What it does <span class="hl hl-yellow">and doesn't</span></h2>
+          <ul class="honest-list" role="list">
+            <li><b>Honest OCR</b><span>Clean dialogue reads well. Fancy pixel logos and tiny furigana may need a second tap or another reader.</span></li>
+            <li><b>Your library, not ours</b><span>No games, ROMs, BIOS files or books are bundled. Load your own files.</span></li>
+            <li><b>Local first</b><span>Offline packs live on your phone. Online services stay off until you choose to add one.</span></li>
+            <li><b>Free as in freedom</b><span>GPL-3.0 source code, published in the open. Fork it, read it, send fixes.</span></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ FEATURES ============ -->
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow-pill"><span class="led led-pink" aria-hidden="true"></span>What's actually inside</p>
+          <h2 id="features-title">Small tools for the moment <span class="hl hl-teal">you get stuck.</span></h2>
+          <p class="lead">No dashboard, no streak guilt, no daily lessons to ignore. Just the handful of things you reach for between two lines of a story.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="window feature-card">
+            <div class="window-bar bar-rose">
+              <h3 class="bar-title">Tap to look up</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <div class="feature-head">
+                <span class="icon-tile tile-rose" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="M10.5 7.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span>
+                <p class="feature-line">Reading, meaning, kanji and grammar in a single tap.</p>
+              </div>
+              <div class="feature-demo demo-lookup" aria-hidden="true">
+                <span class="demo-word" lang="ja">木漏れ日</span>
+                <span class="demo-reading" lang="ja">こもれび</span>
+                <span class="demo-gloss">sunlight through leaves</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="window feature-card">
+            <div class="window-bar bar-green">
+              <h3 class="bar-title">Capture &amp; translate</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <div class="feature-head">
+                <span class="icon-tile tile-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><path d="M8 12h8M12 8.5v7"/></svg></span>
+                <p class="feature-line">One-shot capture, continuous Auto mode, or just the box you draw.</p>
+              </div>
+              <div class="feature-demo demo-flow" aria-hidden="true">
+                <span class="flow-pill flow-green">Screen</span>
+                <span class="flow-arrow">→</span>
+                <span class="flow-pill flow-rose">OCR</span>
+                <span class="flow-arrow">→</span>
+                <span class="flow-pill flow-ochre">Words</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="window feature-card">
+            <div class="window-bar bar-plum">
+              <h3 class="bar-title">Reader library</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <div class="feature-head">
+                <span class="icon-tile tile-plum" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6.5C10.4 5.2 8.4 4.5 6 4.5H3.5v13H6c2.4 0 4.4.7 6 2 1.6-1.3 3.6-2 6-2h2.5v-13H18c-2.4 0-4.4.7-6 2z"/><path d="M12 6.5v13"/></svg></span>
+                <p class="feature-line">EPUB, PDF, CBZ, text and image folders.</p>
+              </div>
+              <div class="feature-demo chips" role="list" aria-label="Supported book formats">
+                <span class="chip" role="listitem">EPUB</span>
+                <span class="chip" role="listitem">PDF</span>
+                <span class="chip" role="listitem">CBZ</span>
+                <span class="chip" role="listitem">Text</span>
+                <span class="chip" role="listitem">Images</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="window feature-card">
+            <div class="window-bar bar-amber">
+              <h3 class="bar-title">Word log &amp; cards</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <div class="feature-head">
+                <span class="icon-tile tile-amber" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="13" height="15" rx="2"/><path d="M8 9h5M8 12.5h5M8 16h3"/><path d="M17 8h2a1.5 1.5 0 0 1 1.5 1.5v8a2 2 0 0 1-2 2H8"/></svg></span>
+                <p class="feature-line">Keep tapped words in a log, then send them to your flashcard deck.</p>
+              </div>
+              <ul class="feature-demo demo-log" aria-hidden="true">
+                <li><b lang="ja">ひと休み</b><span>learning</span></li>
+                <li><b lang="ja">木漏れ日</b><span>saved</span></li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="window feature-card">
+            <div class="window-bar bar-ochre">
+              <h3 class="bar-title">Japanese</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <div class="feature-head">
+                <span class="icon-tile tile-ochre" aria-hidden="true"><span class="glyph-icon" lang="ja">あ</span></span>
+                <p class="feature-line">588 grammar points, furigana and kanji help.</p>
+              </div>
+              <div class="feature-demo chips" role="list" aria-label="Japanese tools">
+                <span class="chip" role="listitem">588 grammar points</span>
+                <span class="chip" role="listitem">Furigana</span>
+                <span class="chip" role="listitem">Kanji</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="window feature-card">
+            <div class="window-bar bar-rose">
+              <h3 class="bar-title">Chinese</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <div class="feature-head">
+                <span class="icon-tile tile-rose" aria-hidden="true"><span class="glyph-icon zh" lang="zh-Hans">文</span></span>
+                <p class="feature-line">Simplified and Traditional, pinyin, HSK 1-6.</p>
+              </div>
+              <div class="feature-demo chips" role="list" aria-label="Chinese tools">
+                <span class="chip" role="listitem">HSK 1-6</span>
+                <span class="chip" role="listitem">Pinyin</span>
+                <span class="chip" role="listitem">Both scripts</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="window feature-card">
+            <div class="window-bar bar-green">
+              <h3 class="bar-title">Daily news</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <div class="feature-head">
+                <span class="icon-tile tile-green" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7 9.5h5.5M7 13h10M7 16.2h7"/></svg></span>
+                <p class="feature-line">Graded stories you can cache and read on a commute.</p>
+              </div>
+              <div class="feature-demo chips" role="list" aria-label="News tools">
+                <span class="chip" role="listitem">Furigana</span>
+                <span class="chip" role="listitem">Pinyin</span>
+                <span class="chip" role="listitem">Offline</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="window feature-card">
+            <div class="window-bar bar-plum">
+              <h3 class="bar-title">Camera &amp; images</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <div class="feature-head">
+                <span class="icon-tile tile-plum" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 9.5A1.5 1.5 0 0 1 5 8h2.2l1.4-2.3h6.8L16.8 8H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="13.3" r="3.4"/></svg></span>
+                <p class="feature-line">Translate signs, menus, photos and screenshots.</p>
+              </div>
+              <div class="feature-demo chips" role="list" aria-label="Import sources">
+                <span class="chip" role="listitem">Camera</span>
+                <span class="chip" role="listitem">Photos</span>
+                <span class="chip" role="listitem">Screenshots</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ EMULATOR / PLAY ANYTHING ============ -->
+    <section class="section section-tight" id="emulator" aria-labelledby="emulator-title">
+      <div class="container">
+        <div class="band band-emulator">
+          <div class="emu-grid">
+            <div class="emu-copy">
+              <p class="eyebrow-pill eyebrow-onband"><span class="led led-teal" aria-hidden="true"></span>Built-in GBA handheld + screen lens</p>
+              <h2 id="emulator-title">Pause the game. <span class="hl hl-teal">Not the story.</span></h2>
+              <p class="band-lead">Load your own <code>.gba</code> games into the built-in handheld, or float the lens over another game, emulator or book. The lookup stays out of the way until you need it.</p>
+
+              <ul class="emu-features" role="list">
+                <li>
+                  <span class="emu-dot emu-dot-yellow" aria-hidden="true"></span>
+                  <div><b>Tap to peek</b><span>The game freezes, the line is scanned, and the lookup strip shows the word, meaning, kanji and translation.</span></div>
+                </li>
+                <li>
+                  <span class="emu-dot emu-dot-pink" aria-hidden="true"></span>
+                  <div><b>Expand the reader</b><span>Word, Sentence, Kanji and Grammar tabs, furigana and pinyin, plus a dialogue log of everything you scanned.</span></div>
+                </li>
+                <li>
+                  <span class="emu-dot emu-dot-teal" aria-hidden="true"></span>
+                  <div><b>Saves, cheats and skins</b><span>Auto-resume, four manual slots, GameShark/CodeBreaker codes and four console skins.</span></div>
+                </li>
+                <li>
+                  <span class="emu-dot emu-dot-orange" aria-hidden="true"></span>
+                  <div><b>Auto language</b><span>Spots Japanese, Chinese, Korean or English from the screen, and skips English copyright footers on title screens.</span></div>
+                </li>
+              </ul>
+
+              <p class="emu-legal"><strong>Player only.</strong> No games, ROMs or BIOS files are included. Add your own <code>.gba</code> files, and only use ones you own.</p>
+            </div>
+
+            <div class="emu-stage">
+              <div class="handheld" role="img" aria-label="Illustration of the built-in Huabi Lens handheld. A warm grey-green console shell shows an original pixel-art twilight scene with the Japanese line meaning let us take a short rest here. Below it, a Lookup panel shows the scanned line, its reading, an English translation and word chips. The control deck has shoulder buttons, a D-pad, Select and Start, A and B buttons, and Look up, Saves and Cheats buttons.">
+                <div class="hh" aria-hidden="true">
+                  <div class="hh-top">
+                    <span class="hh-round"><svg viewBox="0 0 24 24"><path d="M14 5.5 7.5 12 14 18.5"/></svg></span>
+                    <span class="hh-ico"><svg viewBox="0 0 24 24"><path d="M7 8.5h10a4 4 0 0 1 3.9 3.2l.7 4a2.4 2.4 0 0 1-4.3 1.8l-1-1.2H8.7l-1 1.2a2.4 2.4 0 0 1-4.3-1.8l.7-4A4 4 0 0 1 7 8.5z"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 13.5h.01"/></svg></span>
+                    <div class="hh-title"><b>Paper Town</b><small><i></i>Paused &middot; reading</small></div>
+                    <span class="hh-round hh-round-soft"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.5 4.4M5 4.5v5h5"/></svg></span>
+                    <span class="hh-round hh-round-soft"><svg viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h14"/></svg></span>
+                  </div>
+
+                  <div class="hh-lcd">
+                    <img src="assets/screenshots/scene.png" width="960" height="640" alt="">
+                  </div>
+
+                  <div class="hh-lookup">
+                    <div class="hh-bar">
+                      <span class="hh-bar-title"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Lookup</span>
+                      <span class="hh-resume">Resume</span>
+                    </div>
+                    <div class="hh-card">
+                      <div class="hh-card-head"><span>On screen</span><span class="hh-copy">Copy</span></div>
+                      <p class="hh-jp" lang="ja">ここで ひと休み していこう。</p>
+                      <p class="hh-read" lang="ja">ここで ひとやすみ していこう。</p>
+                    </div>
+                    <div class="hh-card">
+                      <div class="hh-card-head"><span>Translation</span><span class="hh-copy">Copy</span></div>
+                      <p class="hh-en">Let's take a short rest here.</p>
+                    </div>
+                    <div class="hh-words">
+                      <span class="hh-words-title">Words</span>
+                      <ul>
+                        <li><b lang="ja">ここで</b><span>here</span></li>
+                        <li><b lang="ja">ひと休み</b><span>a short rest</span></li>
+                        <li><b lang="ja">していこう</b><span>let's do</span></li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div class="hh-deck">
+                    <div class="hh-shoulders">
+                      <span class="hh-shoulder">L</span>
+                      <span class="hh-pill hh-pill-tag">Pause to read</span>
+                      <span class="hh-shoulder">R</span>
+                    </div>
+                    <div class="hh-row">
+                      <div class="hh-pad">
+                        <i class="pad-up"></i><i class="pad-left"></i><i class="pad-mid"></i><i class="pad-right"></i><i class="pad-down"></i>
+                      </div>
+                      <div class="hh-mid">
+                        <div class="hh-sys"><span>Select</span><span>Start</span></div>
+                        <div class="hh-ab"><span class="hh-b">B</span><span class="hh-a">A</span></div>
+                      </div>
+                      <div class="hh-tools">
+                        <span class="hh-tool hh-tool-go"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Look up</span>
+                        <span class="hh-tool">Saves</span>
+                        <span class="hh-tool">Cheats</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <figure class="emu-real">
+                <div class="emu-real-frame">
+                  <img src="assets/screenshots/gba-library.png" width="1080" height="2238" alt="Real Huabi Lens GBA library screen with an Add a .gba game button and a No games yet empty state.">
+                </div>
+                <figcaption><span class="real-dot" aria-hidden="true"></span>Real app screen: empty GBA library</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREENS ============ -->
+    <section class="section" id="screens" aria-labelledby="screens-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow-pill"><span class="led led-pink" aria-hidden="true"></span>Real app screens</p>
+          <h2 id="screens-title">No renders. <span class="hl hl-pink">Just the app on a phone.</span></h2>
+          <p class="lead">Taken on an ordinary phone from the current build, unretouched. You can see the empty library, the starter OCR readers and the paper-and-ink windows exactly as they come.</p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="shot">
+            <div class="shot-frame">
+              <img src="assets/screenshots/home.png" width="1080" height="2238" alt="Huabi Lens home screen with the Original and Translation cards, Game screen capture controls and the Read and Immerse menu.">
+            </div>
+            <figcaption><b>Home</b>Everything in one place, styled like a desk from 1994.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-frame">
+              <img src="assets/screenshots/ocr.png" width="1080" height="2238" alt="Huabi Lens OCR models and profiles screen with the reader catalog, starter profiles and active profile summary.">
+            </div>
+            <figcaption><b>OCR models</b>Pick a reader, or save your own mix for games and books.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-frame">
+              <img src="assets/screenshots/grammar.png" width="1080" height="2238" alt="Huabi Lens Chinese grammar guide with HSK tabs and an open grammar point showing formation, notes and example sentences.">
+            </div>
+            <figcaption><b>Grammar guide</b>Search, tap and see formation plus examples.</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-frame">
+              <img src="assets/screenshots/gba-library.png" width="1080" height="2238" alt="Huabi Lens GBA emulator library screen with Add a .gba game and a No games yet empty state.">
+            </div>
+            <figcaption><b>GBA library</b>Ships empty: add your own .gba files.</figcaption>
+          </figure>
+        </div>
+
+        <div class="gallery-wide">
+          <figure class="wide-shot">
+            <div class="wide-frame">
+              <img src="assets/screenshots/home-read.png" width="1080" height="932" alt="Huabi Lens Read and Immerse card with Reading library, Daily news and New to kana rows.">
+            </div>
+            <figcaption><b>Read &amp; immerse</b>Library, daily news and a gentle start with kana.</figcaption>
+          </figure>
+          <figure class="wide-shot">
+            <div class="wide-frame">
+              <img src="assets/screenshots/tools.png" width="1080" height="1170" alt="Huabi Lens Tools card listing GBA emulator, OCR models and profiles, Camera, Import file, Dictionary and History.">
+            </div>
+            <figcaption><b>Tools</b>Emulator, OCR, camera, import and dictionary in one place.</figcaption>
+          </figure>
+          <figure class="wide-shot">
+            <div class="wide-frame">
+              <img src="assets/screenshots/library.png" width="1080" height="1048" alt="Huabi Lens Reading library screen with Import book and Import folder buttons and a list of supported formats.">
+            </div>
+            <figcaption><b>Reading library</b>EPUB, PDF, plain text, image folders and CBZ manga.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ INSTALL ============ -->
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow-pill"><span class="led led-teal" aria-hidden="true"></span>Install on Android</p>
+          <h2 id="install-title">Sideload it over <span class="hl hl-yellow">a coffee break.</span></h2>
+          <p class="lead">Huabi Lens is a direct APK from GitHub releases, not a store listing. No account, no payment, no trial timer; and because it is signed with a development key, updates are a fresh install over the old one.</p>
+        </div>
+
+        <div class="install-layout">
+          <ol class="install-steps" role="list">
+            <li class="window install-step">
+              <div class="window-bar bar-green">
+                <span class="step-num" aria-hidden="true">1</span>
+                <h3 class="bar-title">Download the APK</h3>
+                <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+              <div class="win-body">
+                <p>Tap <strong>Download latest APK</strong> and open the file on your phone. <span data-releases-mention><strong>View releases</strong> lists older builds.</span></p>
+                <div class="install-cta">
+                  <a class="btn btn-primary" href="#install" data-link="download">
+                    <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></svg>
+                    Download latest APK
+                  </a>
+                  <a class="btn btn-ghost" href="#install" data-link="releases" hidden>View releases</a>
+                </div>
+                <p class="download-note" data-download-note hidden>Direct download links are not available at this address yet. Please use the project's GitHub Pages site to download Huabi Lens.</p>
+                <noscript><p class="download-note">JavaScript is turned off, so the download button cannot look up the release page automatically. Turn JavaScript on, or find the latest release from the project's GitHub page.</p></noscript>
+              </div>
+            </li>
+
+            <li class="window install-step">
+              <div class="window-bar bar-rose">
+                <span class="step-num" aria-hidden="true">2</span>
+                <h3 class="bar-title">Allow installs from unknown apps</h3>
+                <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+              <div class="win-body">
+                <p>When Android asks, allow your browser or file manager to install unknown apps. You can also find it under <strong>Settings &rarr; Apps &rarr; Special app access &rarr; Install unknown apps</strong>.</p>
+              </div>
+            </li>
+
+            <li class="window install-step">
+              <div class="window-bar bar-amber">
+                <span class="step-num" aria-hidden="true">3</span>
+                <h3 class="bar-title">Open the file and install</h3>
+                <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+              <div class="win-body">
+                <p>Tap the downloaded <code>.apk</code> and choose <strong>Install</strong>. If Play Protect mentions apps from outside the store, install anyway when you trust the file.</p>
+              </div>
+            </li>
+
+            <li class="window install-step">
+              <div class="window-bar bar-ochre">
+                <span class="step-num" aria-hidden="true">4</span>
+                <h3 class="bar-title">First-run setup</h3>
+                <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+              <div class="win-body">
+                <p>Pick your languages and offline packs, and grant only the permissions you need. You can change everything later in Settings.</p>
+                <p class="inline-note"><span class="led led-ochre" aria-hidden="true"></span>To update, install the newest APK over the old version.</p>
+              </div>
+            </li>
+          </ol>
+
+          <aside class="install-aside" aria-label="Requirements and permissions">
+            <div class="window">
+              <div class="window-bar bar-plum">
+                <h3 class="bar-title">Before you install</h3>
+                <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+              <div class="win-body">
+                <dl class="spec-list">
+                  <div class="spec-row"><dt>Android</dt><dd>10 or newer (API 29+)</dd></div>
+                  <div class="spec-row"><dt>Processor</dt><dd>arm64-v8a and armeabi-v7a</dd></div>
+                  <div class="spec-row"><dt>Offline</dt><dd>Lookups, reading, grammar and the handheld work once packs are on your phone.</dd></div>
+                  <div class="spec-row"><dt>Emulator</dt><dd>No games or ROMs included. Add your own <code>.gba</code> files.</dd></div>
+                </dl>
+
+                <details class="fold">
+                  <summary>Optional permissions, explained</summary>
+                  <ul class="perm-list" role="list">
+                    <li><strong>Display over other apps</strong><span>Floats the lens button and look-up cards over other apps.</span></li>
+                    <li><strong>Screen capture</strong><span>Lets Huabi Lens read the screen. Android asks each time capture starts.</span></li>
+                    <li><strong>Notifications</strong><span>Shows capture, download and update progress.</span></li>
+                    <li><strong>Camera</strong><span>Only for the camera translation tool, while you use it.</span></li>
+                    <li><strong>Accessibility</strong><span>Optional, for accessibility hotkeys and screen reading.</span></li>
+                  </ul>
+                  <p>You can skip any of these during setup and switch them on later.</p>
+                </details>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PRIVACY / LEGAL ============ -->
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow-pill"><span class="led" aria-hidden="true"></span>Privacy, licence &amp; the fine print</p>
+          <h2 id="privacy-title">It stays on your phone. <span class="hl hl-teal">That's the idea.</span></h2>
+        </div>
+
+        <div class="privacy-grid">
+          <article class="window privacy-card">
+            <div class="window-bar bar-green">
+              <h3 class="bar-title">On-device by default</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <p>OCR, dictionaries, grammar hints and offline translation run on your phone. Optional online services stay off until you add one.</p>
+              <div class="chips" role="list" aria-label="On-device features">
+                <span class="chip" role="listitem">Offline OCR</span>
+                <span class="chip" role="listitem">Dictionaries</span>
+                <span class="chip" role="listitem">Offline translation</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="window privacy-card">
+            <div class="window-bar bar-rose">
+              <h3 class="bar-title">No account needed</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <p>No sign-up and no cloud. Books, games, saves, save states, word log and settings live on your device.</p>
+            </div>
+          </article>
+
+          <article class="window privacy-card">
+            <div class="window-bar bar-ochre">
+              <h3 class="bar-title">GPL-3.0 free software</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <p>Read the code, build it yourself, change it for your own language or send a fix back. It stays free under the same licence.</p>
+              <ul class="link-list" role="list">
+                <li><a href="assets/licenses/GPL-3.0.txt">Read the GPL-3.0 licence</a></li>
+                <li><a href="#install" data-link="source" hidden>View source code</a></li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="window privacy-card">
+            <div class="window-bar bar-plum">
+              <h3 class="bar-title">Online only by choice</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <p>News, packs and any online service you add contact only the sources you pick. No analytics or ad trackers.</p>
+            </div>
+          </article>
+
+          <article class="window privacy-card legal-card">
+            <div class="window-bar bar-amber">
+              <h3 class="bar-title">Independent app, clear boundaries</h3>
+              <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="win-body">
+              <div class="legal-copy">
+                <p><strong>Huabi Lens is an independent app.</strong> It is not affiliated with, endorsed by or sponsored by Nintendo or any console maker. Manga, books, images and game files you open are your responsibility.</p>
+                <p><strong>No games, ROMs or BIOS files are included.</strong> The handheld plays only <code>.gba</code> files you add from your device. Only use files you own or have permission to use.</p>
+              </div>
+              <details class="fold fold-dark">
+                <summary>Built with open source</summary>
+                <p>The built-in emulator uses <strong>LibretroDroid</strong> (GPL-3.0) and the <strong>mGBA</strong> libretro core (MPL-2.0). Dictionaries and language data include <strong>JMdict, KANJIDIC2 and JMnedict</strong> (EDRDG), <strong>CC-CEDICT</strong>, open-source Japanese grammar data (CC BY-SA 4.0), Wiktionary and Tatoeba. Korean: KOMORAN (Apache 2.0) and the Revised Romanization of Korean. Fonts: <strong>Zen Maru Gothic</strong> and <strong>LXGW WenKai</strong> (SIL OFL 1.1).</p>
+                <ul class="link-list" role="list">
+                  <li><a href="assets/licenses/THIRD-PARTY-NOTICES.txt">Third-party notices and credits</a></li>
+                </ul>
+              </details>
+            </div>
+          </article>
+        </div>
+
+        <p class="site-note"><span class="led" aria-hidden="true"></span>This page is self-contained: no cookies, no analytics, no third-party requests, and every font is served from this site.</p>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow-pill"><span class="led led-pink" aria-hidden="true"></span>Fair questions</p>
+          <h2 id="faq-title">The things people ask <span class="hl hl-yellow">before installing.</span></h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary><span class="faq-q">Is Huabi Lens really free?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-a"><p>Yes. It is free and open source under the GNU GPL v3.0. There is no account, no subscription and no paywalled feature.</p></div>
+          </details>
+
+          <details class="faq-item">
+            <summary><span class="faq-q">Does it need an internet connection?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-a"><p>Not for everyday reading once the offline packs you want are installed. Lookups, grammar, the reader and the handheld work on your phone. You need a connection to download the APK and packs, refresh daily news, or use an online service you add.</p></div>
+          </details>
+
+          <details class="faq-item">
+            <summary><span class="faq-q">Does the emulator include games or ROMs?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-a"><p>No. The built-in GBA handheld is a player for your own <code>.gba</code> files. No games, ROMs or BIOS files are included or provided here. Only use game files you own and have the right to use.</p></div>
+          </details>
+
+          <details class="faq-item">
+            <summary><span class="faq-q">Does it support Traditional Chinese?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-a"><p>Yes. Simplified and Traditional Chinese are both fully supported, including pinyin and ruby readings, dictionary lookup, the grammar parser and the HSK 1 to HSK 6 grammar guide. You can also set the app interface to Traditional Chinese.</p></div>
+          </details>
+
+          <details class="faq-item">
+            <summary><span class="faq-q">Where are my saves, books and word log kept?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-a"><p>On your device. Huabi Lens has no account and no cloud sync, so your library, saves, save states, word log and settings stay local. You can export words and sentences to Anki whenever you like.</p></div>
+          </details>
+
+          <details class="faq-item">
+            <summary><span class="faq-q">Which phones are supported?</span><span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="faq-a"><p>Android 10 or newer (API 29+), packaged for arm64-v8a and armeabi-v7a. Huabi Lens is designed phone-first and works on Android tablets too.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="Huabi Lens, back to top">
+            <img src="assets/favicon.svg" width="36" height="36" alt="">
+            <span class="brand-name">Huabi Lens</span>
+          </a>
+          <p>A hand-built reading companion for the Japanese, Korean and Chinese books, games and pages you already love. Free software, no account, made to be lived in.</p>
+          <div class="chips" role="list" aria-label="Highlights">
+            <span class="chip chip-dark" role="listitem">GPL-3.0</span>
+            <span class="chip chip-dark" role="listitem">No account</span>
+            <span class="chip chip-dark" role="listitem">On-device first</span>
+          </div>
+        </div>
+
+        <nav class="footer-col" aria-label="Explore">
+          <p class="footer-title">Explore</p>
+          <ul role="list">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#emulator">Handheld</a></li>
+            <li><a href="#screens">Real screens</a></li>
+            <li><a href="#install">Install</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-label="Get the app">
+          <p class="footer-title">Get the app</p>
+          <ul role="list">
+            <li><a href="#install" data-link="download">Download latest APK</a></li>
+            <li><a href="#install" data-link="releases" hidden>View releases</a></li>
+            <li><a href="#install" data-link="source" hidden>View source code</a></li>
+            <li><a href="#top" data-link="contact" hidden>Email us</a></li>
+            <li><a href="#privacy">Privacy &amp; open source</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-label="Trust and legal">
+          <p class="footer-title">Trust &amp; legal</p>
+          <ul role="list">
+            <li><a href="assets/licenses/GPL-3.0.txt">GPL-3.0 licence</a></li>
+            <li><a href="assets/licenses/THIRD-PARTY-NOTICES.txt">Third-party notices</a></li>
+            <li><a href="assets/fonts/OFL-ZenMaruGothic.txt">Zen Maru Gothic licence</a></li>
+            <li><a href="assets/fonts/OFL-LXGWWenKai.txt">LXGW WenKai licence</a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; <span data-year>2026</span> Huabi Lens contributors. Free software under GPL-3.0.</p>
+        <p>Independent app, not affiliated with Nintendo. No games, ROMs or BIOS files are included.</p>
+        <p>No cookies, no analytics, no third-party requests. <a class="back-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

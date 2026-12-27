@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lector de noticias diarias (Huabi Lens) -->
+
+    <!-- Encabezado del inicio y secciones -->
+    <string name="news_kicker">Noticias diarias</string>
+    <string name="news_reader_kicker">Lector de estudio</string>
+    <string name="news_title">Lector de noticias</string>
+    <string name="news_subtitle">Noticias diarias graduadas para leer, escuchar y aprender vocabulario</string>
+    <string name="news_back">Volver</string>
+    <string name="news_refresh">Actualizar</string>
+    <string name="news_syncing">Sincronizando fuentes</string>
+    <string name="news_not_synced">Aún sin sincronizar</string>
+    <string name="news_updated">Actualizado %1$s</string>
+    <string name="news_sources_ready">%1$d de %2$d fuentes listas</string>
+    <string name="news_tab_today">Hoy</string>
+    <string name="news_tab_saved">Guardadas</string>
+    <string name="news_tab_saved_count">Guardadas %1$d</string>
+    <string name="news_tab_history">Leídas</string>
+    <string name="news_tab_words">Palabras</string>
+    <string name="news_tab_words_count">Palabras %1$d</string>
+    <string name="news_tab_offline">Sin conexión</string>
+    <string name="news_filter_all">Todas</string>
+    <string name="news_date_filter_all">Todas las fechas</string>
+    <string name="news_load_more">Cargar más</string>
+    <string name="news_page_prev">Página anterior</string>
+    <string name="news_page_next">Página siguiente</string>
+    <string name="news_page_of">Página %1$d de %2$d</string>
+    <string name="news_showing_count">Mostrando %1$d de %2$d artículos</string>
+    <string name="news_search_hint">Busca en títulos, resúmenes y texto</string>
+    <string name="news_add_feed">Añadir fuente</string>
+    <string name="news_remove_feed">Quitar fuente</string>
+    <string name="news_add_feed_title">Añadir fuente RSS o Atom</string>
+    <string name="news_add_feed_hint">Pega la URL pública de la fuente. Las fuentes públicas necesitan https://; http:// solo funciona para una dirección local o de red local (LAN). Las fuentes personalizadas solo se descargan cuando abres Noticias o actualizas.</string>
+    <string name="news_add_feed_name">Nombre de la fuente</string>
+    <string name="news_add_feed_url">URL de la fuente</string>
+    <string name="news_add_feed_confirm">Añadir</string>
+    <string name="news_cancel">Cancelar</string>
+    <string name="news_feed_invalid">Escribe un nombre y una URL válida que empiece por https:// o http://.</string>
+    <string name="news_feed_https_only">Las fuentes públicas deben usar https://. Usa http:// solo para una dirección local o de red local (LAN).</string>
+    <string name="news_source_level_note">Fuente %2$s, nivel %1$s</string>
+
+    <!-- Aviso de red en el primer uso -->
+    <string name="news_notice_title">Cómo se cargan las noticias</string>
+    <string name="news_notice_body">Cuando abres esta sección, los titulares se descargan de fuentes públicas de noticias y el contenido de hoy se guarda en este dispositivo para que puedas leer sin conexión. Los artículos guardados, las palabras y tu progreso se quedan en este dispositivo. No necesitas una cuenta y no se sube nada.</string>
+    <string name="news_notice_dismiss">Entendido</string>
+
+    <!-- Fuente de hoy -->
+    <string name="news_daily_briefing">Resumen diario</string>
+    <string name="news_today_header">Hoy</string>
+    <string name="news_yesterday_header">Ayer</string>
+    <string name="news_stat_read_today">Leídas hoy %1$d</string>
+    <string name="news_stat_read_total">Leídas en total %1$d</string>
+    <string name="news_stat_saved">Guardadas %1$d</string>
+    <string name="news_stat_words">Palabras %1$d</string>
+    <string name="news_legend_estimate">Las etiquetas de nivel son estimaciones, no calificaciones oficiales del JLPT.</string>
+    <string name="news_loading_cache">Restaurando la fuente sin conexión</string>
+    <string name="news_continue_title">Seguir leyendo</string>
+    <string name="news_continue_progress">%1$d%% completado</string>
+    <string name="news_progress_continue">%1$d%% leído</string>
+    <string name="news_article_count">%1$d artículos</string>
+    <string name="news_level_estimate">Estimación %1$s</string>
+    <string name="news_level_source">Nivel de la fuente: %1$s</string>
+    <string name="news_read_min">~%1$d min</string>
+    <string name="news_words_count">%1$d palabras</string>
+    <string name="news_chars_count">%1$d caracteres</string>
+    <string name="news_saved_badge">Guardada</string>
+    <string name="news_read_badge">Leída</string>
+    <string name="news_save_short">Guardar</string>
+    <string name="news_unsave_short">Guardada</string>
+    <string name="news_read_more">Leer</string>
+    <string name="news_download">Descargar</string>
+    <string name="news_downloading">Descargando...</string>
+    <string name="news_download_offline">Descargar sin conexión</string>
+    <string name="news_offline_ready">Lista sin conexión</string>
+    <string name="news_offline_missing">Falta descargar</string>
+    <string name="news_thumbnail_desc">Miniatura del artículo</string>
+
+    <!-- Avisos sin conexión y errores -->
+    <string name="news_offline_title">Biblioteca sin conexión</string>
+    <string name="news_offline_notice">Estás sin conexión. Mostrando noticias guardadas y en caché.</string>
+    <string name="news_error_generic">No se pudieron cargar las noticias más recientes. Mostrando contenido guardado en caché.</string>
+    <string name="news_error_detail">Detalles: %1$s</string>
+    <string name="news_retry">Reintentar</string>
+    <string name="news_empty_title">Aún no hay artículos</string>
+    <string name="news_empty_body">Conéctate a internet y actualiza para cargar las noticias de hoy.</string>
+    <string name="news_empty_saved_title">No hay artículos guardados</string>
+    <string name="news_empty_saved_body">Toca Guardar en un artículo para conservarlo aquí y leerlo sin conexión.</string>
+    <string name="news_empty_history_title">Aún no has leído nada</string>
+    <string name="news_empty_history_body">Los artículos que abras aparecerán aquí con tu progreso.</string>
+    <string name="news_empty_words_title">No hay palabras guardadas</string>
+    <string name="news_empty_words_body">Toca una palabra mientras lees y guárdala para crear tu vocabulario de noticias.</string>
+    <string name="news_empty_search">No hay resultados para tu búsqueda</string>
+    <string name="news_empty_date">No hay artículos en esta fecha</string>
+    <string name="news_empty_date_body">Elige otra fecha o Todas las fechas para ver más noticias.</string>
+    <string name="news_saved_download_hint">Los artículos guardados marcados como Falta descargar solo tienen el titular. Toca Descargar para obtener el artículo completo y leerlo sin conexión.</string>
+
+    <!-- Encabezado y barra de herramientas del lector -->
+    <string name="news_article_loading">Cargando artículo</string>
+    <string name="news_analysis_loading">Preparando herramientas de lectura</string>
+    <string name="news_article_error">No se pudo cargar el artículo completo. %1$s</string>
+    <string name="news_article_no_body">Esta fuente solo comparte titulares y resúmenes. Abre el artículo original para leer la historia completa.</string>
+    <string name="news_open_source">Abrir artículo original</string>
+    <string name="news_open_source_hint">Se abre en tu navegador solo cuando lo tocas</string>
+    <string name="news_toolbar_save">Guardar artículo</string>
+    <string name="news_toolbar_unsave">Quitar marcador</string>
+    <string name="news_toolbar_font_down">Texto más pequeño</string>
+    <string name="news_toolbar_font_up">Texto más grande</string>
+    <string name="news_toolbar_readings_on">Lecturas activadas</string>
+    <string name="news_toolbar_readings_off">Lecturas desactivadas</string>
+    <string name="news_toolbar_spacing_on">Espaciado entre palabras activado</string>
+    <string name="news_toolbar_spacing_off">Espaciado entre palabras desactivado</string>
+    <string name="news_toolbar_translate">Traducir todas las oraciones</string>
+    <string name="news_toolbar_vocab">Palabras del artículo</string>
+    <string name="news_toolbar_speak">Leer en voz alta</string>
+    <string name="news_toolbar_pause">Pausar lectura</string>
+    <string name="news_toolbar_resume">Reanudar lectura</string>
+    <string name="news_toolbar_stop">Detener lectura</string>
+
+    <!-- Chips de oración: reproducir desde aquí y traducir -->
+    <string name="news_sentence_play_desc">Reproducir desde la oración %1$d</string>
+    <string name="news_sentence_translate_desc">Traducir la oración %1$d</string>
+
+    <!-- Traducción -->
+    <string name="news_translating">Traduciendo...</string>
+    <string name="news_translation_failed">La traducción no está disponible en este dispositivo.</string>
+    <string name="news_translation_hint">Toca el botón T después de una oración para traducirla, o activa Traducir en la barra de herramientas para todo el artículo.</string>
+
+    <!-- Tarjeta desplegable de gramática (al final del artículo) -->
+    <string name="news_grammar_title">Gramática en este artículo</string>
+    <string name="news_grammar_summary">%1$d puntos en este artículo</string>
+    <string name="news_grammar_hint">Toca un patrón para ver su significado y un ejemplo.</string>
+
+    <!-- Ficha de palabra -->
+    <string name="news_word_title">Palabra</string>
+    <string name="news_word_loading">Buscando en el diccionario...</string>
+    <string name="news_word_not_found">No se encontró una entrada de diccionario para esta palabra.</string>
+    <string name="news_word_lookup_failed">La búsqueda en el diccionario no está disponible. Comprueba que el paquete de idioma esté instalado.</string>
+    <string name="news_word_conjugation">De %1$s</string>
+    <string name="news_word_sentence">Oración</string>
+    <string name="news_word_grammar">Gramática en esta oración</string>
+    <string name="news_word_save">Guardar palabra</string>
+    <string name="news_word_saved">Palabra guardada</string>
+    <string name="news_word_close">Cerrar</string>
+
+    <!-- Hoja de vocabulario y palabras guardadas -->
+    <string name="news_vocab_title">Palabras del artículo</string>
+    <string name="news_vocab_article_tab">Este artículo</string>
+    <string name="news_vocab_saved_tab">Palabras guardadas (%1$d)</string>
+    <string name="news_vocab_empty">No se encontraron palabras candidatas.</string>
+    <string name="news_vocab_save">Guardar</string>
+    <string name="news_vocab_saved">Guardada</string>
+    <string name="news_vocab_remove">Quitar</string>
+    <string name="news_vocab_count">x%1$d</string>
+    <string name="news_vocab_in_text">En el texto: %1$s</string>
+    <string name="news_word_from_article">De: %1$s</string>
+
+    <!-- Lectura en voz alta -->
+    <string name="news_speech_unavailable">La reproducción de voz no está disponible en este dispositivo.</string>
+    <string name="news_speech_error">La reproducción se detuvo de forma inesperada.</string>
+
+    <!-- Administrador sin conexión -->
+    <string name="news_offline_intro">Las fuentes y los artículos se guardan en este dispositivo. Los artículos descargados se pueden leer sin conexión hasta que los elimines.</string>
+    <string name="news_offline_stat_feeds">Fuentes en caché: %1$d (%2$s)</string>
+    <string name="news_offline_stat_articles">Artículos descargados: %1$d (%2$s)</string>
+    <string name="news_offline_stat_saved">Guardados sin conexión: %1$d de %2$d</string>
+    <string name="news_offline_stat_words">Palabras guardadas: %1$d</string>
+    <string name="news_offline_stat_total">Total almacenado: %1$s</string>
+    <string name="news_offline_download_saved">Descargar guardados (%1$d)</string>
+    <string name="news_offline_clear_temp">Limpiar caché temporal</string>
+    <string name="news_offline_clear_downloads">Limpiar artículos descargados</string>
+    <string name="news_offline_clear_feeds">Limpiar caché de fuentes</string>
+    <string name="news_offline_refresh_info">Actualizar información de almacenamiento</string>
+    <string name="news_offline_saved_list">Artículos guardados</string>
+    <string name="news_offline_empty_body">Guarda un artículo y descárgalo para leerlo sin conexión.</string>
+    <string name="news_offline_nothing_to_download">Todos los artículos guardados ya están disponibles sin conexión.</string>
+    <string name="news_offline_report_done">Se descargaron %1$d artículos para leer sin conexión.</string>
+    <string name="news_offline_report_partial">Se descargaron %1$d de %2$d artículos. %3$d fallaron; revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="news_date_more">Más fechas…</string>
+    <string name="news_date_picker_title">Elige una fecha</string>
+    <string name="news_date_picker_hint">%1$d días con artículos que coinciden</string>
+    <string name="news_showing_range">Mostrando %1$d-%2$d de %3$d</string>
+    <string name="news_toolbar_download_short">Sin conexión</string>
+    <string name="news_toolbar_label_readings">Lecturas</string>
+    <string name="news_toolbar_label_spacing">Espacios</string>
+    <string name="news_toolbar_label_translate">Traducir</string>
+    <string name="news_toolbar_label_words">Palabras</string>
+    <string name="news_toolbar_label_speak">Leer en voz alta</string>
+    <string name="news_toolbar_label_pause">Pausar</string>
+    <string name="news_toolbar_label_resume">Reanudar</string>
+    <string name="news_toolbar_label_stop">Detener</string>
+    <string name="news_article_image_desc">Imagen del artículo</string>
+</resources>

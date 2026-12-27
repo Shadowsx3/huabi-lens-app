@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen beginner help and plain-language gesture legend additions. -->
+<resources>
+    <!-- Floating-icon gesture legend on Home: plain descriptions for the
+         default bindings (tap = tap-to-lookup, drag = magnifier lens). Other
+         bindings keep the localized title from IconAction. -->
+    <string name="home_gesture_action_tap">Show word meanings on screen</string>
+    <string name="home_gesture_action_drag">Slide over words to see their meanings</string>
+
+    <!-- "Start reading" beginner help sheet on Home. -->
+    <string name="home_help_window_title">Start reading</string>
+    <string name="home_help_heading">New to kana? Start here</string>
+    <string name="home_help_summary">Kana first, furigana, and importing a first book</string>
+    <string name="home_help_step_1_title">Start with kana</string>
+    <string name="home_help_step_1_body">Hiragana and katakana come first. Short sentences are easier at the start: pick something simple, like a children\'s manga, a picture book or a short graded story.</string>
+    <string name="home_help_step_2_title">Use furigana (readings)</string>
+    <string name="home_help_step_2_body">Furigana are the small kana printed above kanji. In the reader, turn on the Furigana (readings) button so you can read kanji you do not know yet. Tap any word to see its reading and meaning.</string>
+    <string name="home_help_step_3_title">Where to get a first book</string>
+    <string name="home_help_step_3_body">Open Reading library, tap Import book and choose an EPUB, PDF, CBZ or text file from your phone. Your books stay on this device.</string>
+    <string name="home_help_open_reader">Open Reading library</string>
+    <string name="home_help_close">Got it</string>
+</resources>

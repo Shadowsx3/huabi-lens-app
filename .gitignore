@@ -1,0 +1,30 @@
+# Local build config (may contain SDK paths or API keys)
+local.properties
+
+# Build outputs and caches
+build/
+**/build/
+.gradle/
+.kotlin/
+**/.cxx/
+*.iml
+.idea/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# Rust build artifacts (rebuilt by Gradle cargo tasks)
+/rust/huabi-core/target/
+
+# Release outputs: APKs are distributed via GitHub Releases, never committed
+*.apk
+releases/mapping-*.txt
+
+# Local data, corpora and scratch
+/data/
+/ocr-debug/
+/ocr-seeds/
+/ocr-golden-reports/
+/ocr-grouping/
+/seg-runs/

@@ -1,0 +1,27 @@
+[package]
+name = "huabi-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Native grammar pattern matcher for Huabi Lens (JNI cdylib + pure-Rust rlib)"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+name = "huabi_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Pinned exactly: the Kotlin bridge and the JNI symbol table depend on these
+# crate APIs; bump deliberately and re-run the Rust + grammar parity tests.
+jni = "=0.21.1"
+regex = "=1.13.2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+# NOTE: panics must stay unwindable: every JNI entry point wraps its work in
+# `catch_unwind` so a panic becomes an empty result / Java exception instead
+# of aborting the app. Do not set `panic = "abort"` here.
+strip = "symbols"

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Retro-migrated reference and settings screens. -->
+    <string name="retro_word_log_stats_title">Reading stats</string>
+    <string name="retro_dictionary_results_title">Results</string>
+    <!-- Grammar guide expand/collapse state for screen readers. -->
+    <string name="grammar_guide_expanded">Expanded</string>
+    <string name="grammar_guide_collapsed">Collapsed</string>
+    <!-- Word log loading state while the snapshot is being read. -->
+    <string name="word_log_loading">Loading your word log…</string>
+</resources>

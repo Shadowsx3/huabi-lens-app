@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gestión de la biblioteca de lectura -->
+    <string name="library_search_hint">Buscar por título, autor, etiqueta u origen</string>
+    <string name="library_search_cd">Buscar en la biblioteca</string>
+    <string name="library_search_clear">Borrar búsqueda</string>
+    <string name="library_filters">Filtros</string>
+    <string name="library_filters_count">Filtros (%1$d)</string>
+    <string name="library_organize">Organizar</string>
+    <string name="library_clear_filters">Borrar filtros</string>
+    <string name="library_folder_all">Todas</string>
+    <string name="library_folder_unfiled">Sin carpeta</string>
+    <string name="library_folder_chip_count">%1$s (%2$d)</string>
+    <string name="library_filter_format">Formato</string>
+    <string name="library_filter_status">Estado</string>
+    <string name="library_filter_sort">Ordenar por</string>
+    <string name="library_filter_tag">Etiqueta</string>
+    <string name="library_format_all">Todos los formatos</string>
+    <string name="library_status_any">Cualquier estado</string>
+    <string name="library_status_not_started">Sin empezar</string>
+    <string name="library_status_reading">Leyendo</string>
+    <string name="library_status_finished">Terminados</string>
+    <string name="library_sort_recent">Recientes</string>
+    <string name="library_sort_title">Título A-Z</string>
+    <string name="library_sort_author">Autor</string>
+    <string name="library_sort_progress">Avance</string>
+    <string name="library_tag_all">Todas las etiquetas</string>
+    <string name="library_no_results_title">Ningún libro coincide</string>
+    <string name="library_no_results_body">Prueba otra búsqueda o borra los filtros.</string>
+    <string name="library_all_books_filtered">Todos los libros (%1$d de %2$d)</string>
+    <string name="library_actions">Acciones</string>
+    <string name="library_actions_cd">Opciones de %1$s</string>
+    <string name="library_actions_title">Opciones del libro</string>
+    <string name="library_rename">Editar título</string>
+    <string name="library_edit_tags">Etiquetas</string>
+    <string name="library_move_folder">Mover a carpeta</string>
+    <string name="library_remove_action">Quitar de la biblioteca</string>
+    <string name="library_cancel">Cancelar</string>
+    <string name="library_close">Cerrar</string>
+    <string name="library_save">Guardar</string>
+
+    <string name="library_rename_title">Editar título</string>
+    <string name="library_rename_hint">Título del libro</string>
+    <string name="library_rename_original">Título original: %1$s</string>
+    <string name="library_rename_reset">Usar título original</string>
+    <string name="library_rename_body">El nuevo título se usa en la búsqueda, Seguir leyendo y la lista de la biblioteca.</string>
+
+    <string name="library_tags_title">Etiquetas de %1$s</string>
+    <string name="library_tags_empty">Aún no hay etiquetas.</string>
+    <string name="library_tags_input_hint">Nueva etiqueta, por ejemplo manga</string>
+    <string name="library_tags_add">Agregar</string>
+    <string name="library_tags_remove">Quitar</string>
+    <string name="library_tags_suggestions">Etiquetas existentes</string>
+    <string name="library_tags_limit">Puedes agregar hasta %1$d etiquetas por libro.</string>
+
+    <string name="library_move_title">Mover a carpeta</string>
+    <string name="library_move_hint_empty">Aún no hay carpetas. Crea una en Carpetas y etiquetas.</string>
+    <string name="library_move_current">Carpeta actual: %1$s</string>
+
+    <string name="library_manage_title">Carpetas y etiquetas</string>
+    <string name="library_manage_folders">Carpetas</string>
+    <string name="library_manage_new_folder_hint">Nombre de la carpeta nueva</string>
+    <string name="library_manage_create">Crear</string>
+    <string name="library_manage_no_folders">Aún no hay carpetas. Crea una arriba para agrupar tus libros.</string>
+    <string name="library_manage_folder_count">%1$d libro(s)</string>
+    <string name="library_manage_rename">Renombrar</string>
+    <string name="library_manage_delete">Eliminar</string>
+    <string name="library_manage_delete_confirm_title">¿Eliminar la carpeta %1$s?</string>
+    <string name="library_manage_delete_confirm_body">Los libros dentro no se eliminan. Pasan a Sin carpeta.</string>
+    <string name="library_manage_delete_confirm">Eliminar carpeta</string>
+    <string name="library_manage_edit_name_hint">Nombre de la carpeta</string>
+    <string name="library_manage_save_name">Guardar nombre</string>
+    <string name="library_manage_tags_note">Las etiquetas se agregan y se quitan desde el menú Acciones de cada libro.</string>
+
+    <string name="library_error_empty_folder_name">Escribe un nombre para la carpeta.</string>
+    <string name="library_error_folder_name_long">El nombre de la carpeta es demasiado largo (máximo %1$d caracteres).</string>
+    <string name="library_error_folder_duplicate">Ya existe una carpeta con ese nombre.</string>
+    <string name="library_error_folder_limit">Llegaste al límite de carpetas.</string>
+    <string name="library_error_folder_missing">No se encontró la carpeta.</string>
+    <string name="library_save_failed">No se pudieron guardar los cambios de la biblioteca.</string>
+
+    <string name="library_in_folder">Carpeta: %1$s</string>
+    <string name="library_tag_chip">#%1$s</string>
+</resources>

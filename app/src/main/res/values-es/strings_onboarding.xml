@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nuevos textos de onboarding (lenguaje claro de primer uso) y la ventana
+     retro de progreso / error que aparece mientras se descarga el paquete
+     de destino predeterminado. -->
+<resources>
+    <string name="onboarding_gesture_hint">Toca una palabra para ver qué significa. Mantén pulsado el icono flotante para abrir el menú.</string>
+
+    <string name="onboarding_welcome_learn_body_plain">Toca cualquier palabra para ver su significado y su lectura. Ten a mano el furigana (el kana pequeño sobre los kanji), guarda palabras y oraciones para repasar después y avanza a tu ritmo.</string>
+
+    <string name="onboarding_install_default_title">Descargar</string>
+    <string name="onboarding_install_percent">%1$d%%</string>
+    <string name="onboarding_install_cancel">Cancelar</string>
+    <string name="onboarding_install_error_hint">Revisa tu conexión e inténtalo de nuevo, o elige otro idioma.</string>
+    <string name="onboarding_install_retry">Reintentar</string>
+    <string name="onboarding_install_choose_language">Elegir un idioma</string>
+    <string name="onboarding_install_not_now">Ahora no</string>
+</resources>

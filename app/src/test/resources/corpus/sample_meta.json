@@ -1,0 +1,28 @@
+{
+  "regression_seeds": [
+    "tatoeba-5650422-9235208",
+    "kftt-train-093038",
+    "kftt-train-135850",
+    "tatoeba-75392-328327",
+    "kftt-train-274406",
+    "tatoeba-10175931-8805057",
+    "tatoeba-4773-1349",
+    "tatoeba-74089-329631"
+  ],
+  "seed": 20261226,
+  "tatoeba_by_bucket": {
+    "1-10": 1666,
+    "11-20": 1666,
+    "21-35": 1666,
+    "36-60": 1666,
+    "61-100": 664,
+    "101-max": 142
+  },
+  "tatoeba": 10005,
+  "kftt": 4537,
+  "total": 14542,
+  "note": "Deterministic sample for Gradle/JVM tests. Full corpus stays in data/corpus/sentences.tsv.gz.",
+  "file": "sample.tsv.gz",
+  "bytes": 1349431,
+  "sha256": "460ca1894dd4ab4748acf3c54b90833ffe540357f49c7916ecf97b120b2040b8"
+}

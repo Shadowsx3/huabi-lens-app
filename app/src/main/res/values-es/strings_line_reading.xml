@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ocr_line_reading_open">Leer por líneas</string>
+    <string name="ocr_line_reading_title">Lectura línea por línea</string>
+</resources>

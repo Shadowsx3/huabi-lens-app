@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Etiquetas de las definiciones integradas de números y contadores
+     (véase NumericCounterLookup). El texto de la acepción lo genera
+     NumericCounterLookup en el idioma de destino; estas cadenas son las
+     etiquetas de categoría que aparecen encima de cada acepción. -->
+<resources>
+    <string name="numeric_pos_number">Número</string>
+    <string name="numeric_pos_numeral">Numeral</string>
+    <string name="numeric_pos_counter">Clasificador</string>
+</resources>

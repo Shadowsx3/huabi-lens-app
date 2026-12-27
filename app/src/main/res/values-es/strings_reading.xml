@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_reading_section">Leer y sumergirse</string>
+    <string name="home_reader_title">Biblioteca de lectura</string>
+    <string name="home_reader_summary">Manga, CBZ, EPUB, PDF y libros de texto con consulta al tocar, furigana, marcadores y OCR opcional en imágenes.</string>
+    <string name="home_news_title">Noticias diarias</string>
+    <string name="home_news_summary">Noticias graduadas que se actualizan solas con furigana, traducción, consulta y lectura en voz alta.</string>
+    <string name="home_tour_reading_title">Lee lo que quieras</string>
+    <string name="home_tour_reading_body">La Biblioteca de lectura abre manga y CBZ, EPUB, PDF y texto plano con tipografía cómoda, consulta de palabras al tocar y OCR opcional en páginas de imágenes. Noticias diarias descarga artículos graduados automáticamente con furigana, traducción, vocabulario y lectura en voz alta.</string>
+</resources>

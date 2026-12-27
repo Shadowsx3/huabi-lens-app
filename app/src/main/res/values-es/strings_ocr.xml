@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Modelo de OCR por uso (Configuración de captura y superposición) -->
+    <string name="settings_ocr_by_use_title">Modelo por uso</string>
+    <string name="settings_ocr_by_use_footer">Elige qué motor de OCR usa cada parte de la app. Deja un uso en la selección estándar para seguir el motor de arriba. La lectura de manga en japonés usa Meiki de forma predeterminada si su modelo está instalado.</string>
+    <string name="settings_ocr_context_game_scan">Escaneo de juegos</string>
+    <string name="settings_ocr_context_reading">Lectura y manga</string>
+    <string name="settings_ocr_context_image_import">Importar imagen</string>
+    <string name="settings_ocr_context_camera">Cámara</string>
+    <string name="settings_ocr_context_news_audio">Noticias y audio</string>
+    <string name="settings_ocr_context_standard_value">Estándar (%1$s)</string>
+    <string name="settings_ocr_context_reading_default">Meiki (recomendado para lectura)</string>
+    <string name="settings_ocr_context_picker_title">Modelo de OCR para %1$s</string>
+    <string name="settings_ocr_context_use_standard">Usar selección estándar (%1$s)</string>
+    <string name="settings_ocr_delete_context_note">Este motor también está seleccionado para uno o más usos en Modelo por uso y cambiará a la selección estándar.</string>
+</resources>

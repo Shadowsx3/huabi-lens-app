@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Retro support / settings screens (shared chrome and labels). -->
+    <string name="retro_support_back">Back</string>
+    <string name="retro_keep_running_settings_title">Recommended settings</string>
+    <string name="retro_keep_running_help_title">Still having trouble?</string>
+    <string name="retro_thanks_upstream_button">View the GNU GPL v3 license</string>
+    <string name="retro_appearance_window_title">Theme &amp; accent</string>
+</resources>

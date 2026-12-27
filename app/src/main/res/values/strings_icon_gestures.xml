@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Floating icon gesture picker: plain-language instructions and one-line
+         explanations for every action, so changing Tap, Hold or Drag is clear. -->
+    <string name="icon_gestures_title">Floating icon gestures</string>
+    <string name="icon_gestures_intro">Choose what each touch on the floating icon does. Changes apply right away, with no Save button.</string>
+    <string name="icon_gestures_how_drag">Touch the icon and slide without lifting your finger.</string>
+    <string name="icon_gestures_how_hold">Press the icon and keep your finger on it.</string>
+    <string name="icon_gestures_how_tap">One quick tap on the icon.</string>
+    <string name="icon_gestures_reset">Reset to defaults</string>
+    <string name="icon_gestures_reset_done">Floating icon gestures reset to defaults.</string>
+    <string name="icon_gestures_quick_menu_missing">No gesture opens the quick menu</string>
+    <string name="icon_gestures_quick_menu_missing_body">You can still open Settings here, but the floating icon will not open the quick menu. Bind \"Open the quick menu\" to Hold or Tap.</string>
+    <string name="icon_gestures_leave_anyway">Leave anyway</string>
+    <string name="icon_gestures_keep_editing">Keep editing</string>
+    <string name="icon_gestures_no_reading_note">Furigana and pinyin switch actions appear when the game language uses readings.</string>
+
+    <string name="icon_action_lookup_words_desc">Moves the lens over the screen so words show their meanings.</string>
+    <string name="icon_action_pull_out_window_desc">Turns the floating icon into a movable results window.</string>
+    <string name="icon_action_show_translations_desc">Shows translations while you keep holding, then hides them when you let go.</string>
+    <string name="icon_action_open_quick_menu_desc">Shows capture, auto translate, language, region and more in one menu.</string>
+    <string name="icon_action_capture_screen_desc">Takes a one-shot capture of the game screen right away.</string>
+    <string name="icon_action_toggle_auto_translate_desc">Starts or stops continuous translation over the game.</string>
+    <string name="icon_action_swap_furigana_desc">Switches between translated text and furigana readings.</string>
+    <string name="icon_action_swap_pinyin_desc">Switches between translated text and pinyin readings.</string>
+    <string name="icon_action_change_game_language_desc">Changes the game language, or opens the language picker when more than two are ready.</string>
+    <string name="icon_action_tap_to_lookup_desc">Boxes the words on screen; tap a word to see its meaning.</string>
+
+    <string name="home_gesture_change_hint">Tap to change what Tap, Hold and Drag do</string>
+    <string name="home_gesture_change_action">Change floating icon actions</string>
+</resources>

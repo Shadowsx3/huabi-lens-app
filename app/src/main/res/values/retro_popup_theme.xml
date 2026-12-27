@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Warm console popup theme overlays: the handmade handheld palette from the
+     GBA retro game shell (oat paper, moss panels, ink outlines, matcha and
+     apricot accents) used by the overlay word card, the full word entry,
+     capture results and the in-app word dialog. Applied over the light or dark
+     base theme at runtime; the user's accent overlay stays in place for
+     accent-coloured controls. -->
+<resources>
+    <style name="ThemeOverlay.PT.Retro.Popup.Dark" parent="">
+        <item name="ptBg">#FF0C120E</item>
+        <item name="ptSurface">#FF17231A</item>
+        <item name="ptCard">#FF1E2D22</item>
+        <item name="ptElevated">#FF24372A</item>
+        <item name="ptDivider">#FF3D5A46</item>
+        <item name="ptOutline">#FF070C08</item>
+        <item name="ptText">#FFF3F1E2</item>
+        <item name="ptTextMuted">#FFB4C0B4</item>
+        <item name="ptTextHint">#FF93A396</item>
+        <item name="ptTextDim">#FF5F7365</item>
+        <item name="ptTextTranslation">#FFF0D488</item>
+        <item name="ptDanger">#FFF6A0A0</item>
+        <item name="ptWarning">#FFE9B77A</item>
+    </style>
+
+    <style name="ThemeOverlay.PT.Retro.Popup.Light" parent="">
+        <item name="ptBg">#FFF1E9D5</item>
+        <item name="ptSurface">#FFFAF6EC</item>
+        <item name="ptCard">#FFFFFDF7</item>
+        <item name="ptElevated">#FFFFFDF7</item>
+        <item name="ptDivider">#332B2A24</item>
+        <item name="ptOutline">#FF2B2A24</item>
+        <item name="ptText">#FF2B2A24</item>
+        <item name="ptTextMuted">#FF555246</item>
+        <item name="ptTextHint">#FF6F6B5C</item>
+        <item name="ptTextDim">#FF9B9480</item>
+        <item name="ptTextTranslation">#FF6E4A08</item>
+        <item name="ptDanger">#FFA83A44</item>
+        <item name="ptWarning">#FF9A5A17</item>
+    </style>
+</resources>

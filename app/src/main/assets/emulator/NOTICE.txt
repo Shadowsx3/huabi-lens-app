@@ -1,0 +1,18 @@
+Built-in GBA emulator third-party notices
+
+The GBA emulator screen uses the following open-source components. No game ROMs
+or BIOS files are included; users add their own .gba files.
+
+LibretroDroid 0.14.0
+Copyright (C) 2019-2024 Filippo Scognamiglio and contributors
+License: GNU General Public License v3.0
+Source: https://github.com/Swordfish90/LibretroDroid
+
+mGBA libretro core (built from mGBA)
+Copyright (C) 2013-2026 Vicki Pfau and contributors
+License: Mozilla Public License 2.0 (with inih under BSD-3-Clause and blip_buf
+under LGPL-2.1 inside the core)
+Source: https://github.com/mgba-emu/mgba
+
+The full license texts are available from the projects above. Huabi Lens itself
+is distributed under the GNU General Public License v3.0.
