@@ -198,6 +198,14 @@
     <string name="reader_lookup_translating_sentence">Traduciendo la oración…</string>
     <string name="reader_lookup_translation_unavailable">La traducción de la oración no está disponible ahora.</string>
     <string name="reader_lookup_sentence_grammar">Gramática en esta oración</string>
+    <string name="reader_lookup_sentence_apply">Traducir</string>
+    <string name="reader_lookup_sentence_cancel">Cancelar</string>
+    <string name="reader_lookup_sentence_reset">Restablecer</string>
+    <string name="reader_lookup_sentence_use_context">Usar todo el contexto</string>
+    <string name="reader_lookup_sentence_context">Más contexto</string>
+    <string name="reader_lookup_sentence_edit_hint">Edita dónde empieza o termina la oración. Agrega líneas cercanas para obtener una traducción más clara.</string>
+    <string name="reader_lookup_sentence_edit_title">Ajustar oración</string>
+    <string name="reader_lookup_sentence_adjust">Ajustar</string>
     <string name="reader_lookup_word_class">Clase de palabra: %1$s</string>
     <string name="reader_lookup_possible_forms">Forma de diccionario posible: %1$s</string>
     <string name="reader_lookup_not_standard_form">%1$s no parece una forma estándar de %2$s. Puede ser un corte de OCR, una errata o dos palabras juntas.</string>

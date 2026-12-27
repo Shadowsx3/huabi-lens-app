@@ -197,6 +197,14 @@
     <string name="reader_lookup_translating_sentence">Translating sentence…</string>
     <string name="reader_lookup_translation_unavailable">Sentence translation is unavailable right now.</string>
     <string name="reader_lookup_sentence_grammar">Grammar in this sentence</string>
+    <string name="reader_lookup_sentence_apply">Translate</string>
+    <string name="reader_lookup_sentence_cancel">Cancel</string>
+    <string name="reader_lookup_sentence_reset">Reset</string>
+    <string name="reader_lookup_sentence_use_context">Use full context</string>
+    <string name="reader_lookup_sentence_context">More context</string>
+    <string name="reader_lookup_sentence_edit_hint">Edit where the sentence starts or ends. Add nearby lines to get a clearer translation.</string>
+    <string name="reader_lookup_sentence_edit_title">Adjust sentence</string>
+    <string name="reader_lookup_sentence_adjust">Adjust</string>
     <string name="reader_lookup_word_class">Word class: %1$s</string>
     <string name="reader_lookup_possible_forms">Possible dictionary form: %1$s</string>
     <string name="reader_lookup_not_standard_form">%1$s does not look like a standard form of %2$s. It may be an OCR split, a typo, or two words joined.</string>

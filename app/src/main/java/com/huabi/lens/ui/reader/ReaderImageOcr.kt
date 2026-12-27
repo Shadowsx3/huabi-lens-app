@@ -81,13 +81,15 @@ object OcrManagerTextEngine : ReaderOcrTextEngine {
 
         val rawLines = ArrayList<ReaderOcrLineInput>()
         val lines = try {
-            rawResult.groups.flatMap { group -> group.lines }
+            rawResult.groups.flatMapIndexed { groupIndex, group ->
+                group.lines.map { groupIndex to it }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
             emptyList()
         }
-        for (line in lines) {
+        for ((groupIndex, line) in lines) {
             if (line.text.isBlank()) continue
             val bounds = line.bounds
             val chars = line.symbols.map { symbol ->
@@ -110,6 +112,7 @@ object OcrManagerTextEngine : ReaderOcrTextEngine {
                     bottom = bounds.bottom.toFloat(),
                     vertical = line.orientation == TextOrientation.VERTICAL,
                     chars = chars,
+                    groupIndex = groupIndex,
                 ),
             )
         }

@@ -636,8 +636,9 @@ private fun ReaderDocContent(
             (textOverlays.lookupState !is ReaderLookupUiState.Idle || textOverlays.sentence != null)) ||
             (kind == ReaderContentKind.IMAGE &&
                 (imageOverlays.lookupState !is ReaderLookupUiState.Idle || imageOverlays.ocrText != null))
-    val keepChromeForStudy = settings.sentenceModeEnabled ||
-        ttsState.status != ReaderTtsStatus.IDLE || readingCardOpen
+    val keepChromeForStudy =
+        (kind == ReaderContentKind.TEXT && settings.sentenceModeEnabled) ||
+            ttsState.status != ReaderTtsStatus.IDLE || readingCardOpen
     LaunchedEffect(chromeVisible, showSettings, page, keepChromeForStudy) {
         if (!keepChromeForStudy && ReaderChromePolicy.shouldAutoHide(chromeVisible, showSettings)) {
             delay(ReaderChromePolicy.AUTO_HIDE_MS)
@@ -787,15 +788,19 @@ private fun ReaderDocContent(
     val sentenceBarVisible = kind == ReaderContentKind.TEXT &&
         settings.sentenceModeEnabled && sentences.isNotEmpty()
     val chromeNoticeVisible = !(ttsNoticeText ?: translationNotice).isNullOrBlank()
+    val isImageBook = kind == ReaderContentKind.IMAGE
     val overlayTopPadding = if (chromeVisible) {
-        (ReaderLayout.textChromeInsetDp + 6).dp +
-            (if (sentenceBarVisible) 56.dp else 0.dp) +
-            (if (chromeNoticeVisible) 26.dp else 0.dp)
+        (if (isImageBook) ReaderLayout.imageChromeInsetDp + 6 else ReaderLayout.textChromeInsetDp + 6).dp +
+            (if (!isImageBook && sentenceBarVisible) 56.dp else 0.dp) +
+            (if (!isImageBook && chromeNoticeVisible) 26.dp else 0.dp)
     } else {
         8.dp
     }
-    val overlayBottomPadding =
-        if (chromeVisible) ReaderLayout.overlayBottomClearanceDp.dp else 8.dp
+    val overlayBottomPadding = if (chromeVisible) {
+        (if (isImageBook) ReaderLayout.imageOverlayBottomClearanceDp else ReaderLayout.overlayBottomClearanceDp).dp
+    } else {
+        8.dp
+    }
 
     Box(
         modifier = modifier
@@ -953,88 +958,91 @@ private fun ReaderDocContent(
                     )
                 }
                 if (!(showSettings && !isWide)) {
-                ReaderAudioRow(
-                    status = ttsStatus,
-                    speedLabel = ReaderAudioSpeeds.label(settings.ttsSpeed),
-                    fullMode = settings.ttsFullMode,
-                    isTextBook = kind == ReaderContentKind.TEXT,
-                    sentenceMode = settings.sentenceModeEnabled,
-                    translating = currentTranslationKey != null && translatingKey == currentTranslationKey,
-                    translationVisible = settings.sentenceTranslationVisible,
-                    canTranslate = currentSentenceText.isNotEmpty(),
-                    onPlayPause = playPauseAudio,
-                    onStop = stopAudio,
-                    onCycleSpeed = cycleAudioSpeed,
-                    onToggleAudioMode = toggleAudioMode,
-                    onToggleSentenceMode = toggleSentenceMode,
-                    onOpenWords = { showVocab = true },
-                    onTranslate = translateCurrent,
-                    onToggleTranslationVisible = {
-                        updateSettings(settings.copy(sentenceTranslationVisible = !settings.sentenceTranslationVisible))
-                    },
-                )
-                if (kind == ReaderContentKind.TEXT && settings.sentenceModeEnabled && sentences.isNotEmpty()) {
-                    ReaderSentenceBar(
-                        sentenceNumber = safeSentence + 1,
-                        sentenceCount = sentences.size,
-                        canPrev = !ReaderSentenceNav.atStart(safeSentence, sentences.size),
-                        canNext = !ReaderSentenceNav.atEnd(safeSentence, sentences.size),
-                        onPrev = { selectedSentence = ReaderSentenceNav.prev(safeSentence, sentences.size) },
-                        onNext = { selectedSentence = ReaderSentenceNav.next(safeSentence, sentences.size) },
-                    )
-                }
-                val combinedNotice = ttsNoticeText ?: translationNotice
-                if (!combinedNotice.isNullOrBlank()) {
-                    Text(
-                        text = combinedNotice,
-                        color = retro.textMuted,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ReaderProgressBar(
-                        progress = ReaderNav.progressFraction(page, total),
-                        modifier = Modifier.weight(1f),
-                        height = 7.dp,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = pageLabel,
-                        color = retro.textMuted,
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                    )
-                    if (kind == ReaderContentKind.TEXT &&
-                        ReaderBookLanguage.supportsReadingHints(sourceLangId)
-                    ) {
-                        Spacer(Modifier.width(8.dp))
-                        ReaderChipButton(
-                            text = stringResource(
-                                if (ReaderBookLanguage.usesPinyin(sourceLangId)) {
-                                    R.string.reader_pinyin
-                                } else {
-                                    R.string.reader_furigana
-                                },
-                            ),
-                            onClick = {
-                                updateSettings(
-                                    settings.copy(
-                                        furiganaVisible = !settings.furiganaVisible,
-                                        furiganaPreferenceSet = true,
-                                    ),
-                                )
+                    if (kind == ReaderContentKind.TEXT) {
+                        ReaderAudioRow(
+                            status = ttsStatus,
+                            speedLabel = ReaderAudioSpeeds.label(settings.ttsSpeed),
+                            fullMode = settings.ttsFullMode,
+                            isTextBook = true,
+                            sentenceMode = settings.sentenceModeEnabled,
+                            translating = currentTranslationKey != null && translatingKey == currentTranslationKey,
+                            translationVisible = settings.sentenceTranslationVisible,
+                            canTranslate = currentSentenceText.isNotEmpty(),
+                            onPlayPause = playPauseAudio,
+                            onStop = stopAudio,
+                            onCycleSpeed = cycleAudioSpeed,
+                            onToggleAudioMode = toggleAudioMode,
+                            onToggleSentenceMode = toggleSentenceMode,
+                            onOpenWords = { showVocab = true },
+                            onTranslate = translateCurrent,
+                            onToggleTranslationVisible = {
+                                updateSettings(settings.copy(sentenceTranslationVisible = !settings.sentenceTranslationVisible))
                             },
-                            selected = settings.furiganaVisible,
                         )
+                        if (settings.sentenceModeEnabled && sentences.isNotEmpty()) {
+                            ReaderSentenceBar(
+                                sentenceNumber = safeSentence + 1,
+                                sentenceCount = sentences.size,
+                                canPrev = !ReaderSentenceNav.atStart(safeSentence, sentences.size),
+                                canNext = !ReaderSentenceNav.atEnd(safeSentence, sentences.size),
+                                onPrev = { selectedSentence = ReaderSentenceNav.prev(safeSentence, sentences.size) },
+                                onNext = { selectedSentence = ReaderSentenceNav.next(safeSentence, sentences.size) },
+                            )
+                        }
+                        val combinedNotice = ttsNoticeText ?: translationNotice
+                        if (!combinedNotice.isNullOrBlank()) {
+                            Text(
+                                text = combinedNotice,
+                                color = retro.textMuted,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ReaderProgressBar(
+                                progress = ReaderNav.progressFraction(page, total),
+                                modifier = Modifier.weight(1f),
+                                height = 7.dp,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = pageLabel,
+                                color = retro.textMuted,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                            )
+                            if (ReaderBookLanguage.supportsReadingHints(sourceLangId)) {
+                                Spacer(Modifier.width(8.dp))
+                                ReaderChipButton(
+                                    text = stringResource(
+                                        if (ReaderBookLanguage.usesPinyin(sourceLangId)) {
+                                            R.string.reader_pinyin
+                                        } else {
+                                            R.string.reader_furigana
+                                        },
+                                    ),
+                                    onClick = {
+                                        updateSettings(
+                                            settings.copy(
+                                                furiganaVisible = !settings.furiganaVisible,
+                                                furiganaPreferenceSet = true,
+                                            ),
+                                        )
+                                    },
+                                    selected = settings.furiganaVisible,
+                                )
+                            }
+                        }
                     }
+                    // Image, manga and PDF pages: the top chrome is just the
+                    // slim title row. Audio controls are not part of image
+                    // reading and used to eat a large part of the page.
                 }
             }
         }
@@ -1051,63 +1059,124 @@ private fun ReaderDocContent(
                     .windowInsetsPadding(WindowInsets.systemBars)
                     .padding(6.dp),
             ) {
-                ReaderWindow(
-                    titleBarColor = retro.panelSoft,
-                    modifier = Modifier.fillMaxWidth(),
-                    titleBar = {
-                        Text(
-                            text = "${page + 1} / $total",
-                            color = retro.text,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Spacer(Modifier.weight(1f))
-                        ReaderChipButton(
-                            text = stringResource(R.string.reader_jump),
-                            onClick = { showJump = true },
-                            fill = retro.panel,
-                            textColor = retro.text,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        ReaderChipButton(
-                            text = if (isBookmarked) {
-                                stringResource(R.string.reader_bookmark_added)
-                            } else {
-                                stringResource(R.string.reader_bookmark_add)
-                            },
-                            onClick = toggleBookmark,
-                            fill = if (isBookmarked) retro.accent else retro.panel,
-                            textColor = if (isBookmarked) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
-                        )
-                    },
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                if (kind == ReaderContentKind.IMAGE) {
+                    val jumpLabel = stringResource(R.string.reader_jump)
+                    ReaderWindow(
+                        titleBarColor = retro.panelSoft,
+                        modifier = Modifier.fillMaxWidth(),
+                        showTitleBar = false,
+                        titleBar = {},
                     ) {
-                        ReaderActionButton(
-                            text = stringResource(R.string.reader_prev),
-                            onClick = {
-                                navigateToPage(ReaderNav.pageForTurn(page, total, PageTurn.PREV, step))
-                            },
-                            enabled = canPrev,
-                            compact = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        ReaderActionButton(
-                            text = stringResource(R.string.reader_next),
-                            onClick = {
-                                navigateToPage(ReaderNav.pageForTurn(page, total, PageTurn.NEXT, step))
-                            },
-                            enabled = canNext,
-                            compact = true,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            ReaderChipButton(
+                                text = stringResource(R.string.reader_prev),
+                                onClick = {
+                                    navigateToPage(ReaderNav.pageForTurn(page, total, PageTurn.PREV, step))
+                                },
+                                enabled = canPrev,
+                                fill = retro.panelSoft,
+                                textColor = retro.text,
+                                modifier = Modifier.weight(1f),
+                            )
+                            ReaderChipButton(
+                                text = "${page + 1} / $total",
+                                onClick = { showJump = true },
+                                fill = retro.panelSoft,
+                                textColor = retro.text,
+                                modifier = Modifier.semantics { contentDescription = jumpLabel },
+                            )
+                            ReaderChipButton(
+                                text = stringResource(R.string.reader_next),
+                                onClick = {
+                                    navigateToPage(ReaderNav.pageForTurn(page, total, PageTurn.NEXT, step))
+                                },
+                                enabled = canNext,
+                                fill = retro.panelSoft,
+                                textColor = retro.text,
+                                modifier = Modifier.weight(1f),
+                            )
+                            ReaderChipButton(
+                                text = if (isBookmarked) {
+                                    stringResource(R.string.reader_bookmark_added)
+                                } else {
+                                    stringResource(R.string.reader_bookmark_add)
+                                },
+                                onClick = toggleBookmark,
+                                selected = isBookmarked,
+                                fill = if (isBookmarked) retro.accent else retro.panelSoft,
+                                textColor = if (isBookmarked) {
+                                    com.huabi.lens.ui.retro.onFillInk(retro.accent)
+                                } else {
+                                    retro.text
+                                },
+                            )
+                        }
+                    }
+                } else {
+                    ReaderWindow(
+                        titleBarColor = retro.panelSoft,
+                        modifier = Modifier.fillMaxWidth(),
+                        titleBar = {
+                            Text(
+                                text = "${page + 1} / $total",
+                                color = retro.text,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.weight(1f))
+                            ReaderChipButton(
+                                text = stringResource(R.string.reader_jump),
+                                onClick = { showJump = true },
+                                fill = retro.panel,
+                                textColor = retro.text,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            ReaderChipButton(
+                                text = if (isBookmarked) {
+                                    stringResource(R.string.reader_bookmark_added)
+                                } else {
+                                    stringResource(R.string.reader_bookmark_add)
+                                },
+                                onClick = toggleBookmark,
+                                fill = if (isBookmarked) retro.accent else retro.panel,
+                                textColor = if (isBookmarked) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
+                            )
+                        },
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            ReaderActionButton(
+                                text = stringResource(R.string.reader_prev),
+                                onClick = {
+                                    navigateToPage(ReaderNav.pageForTurn(page, total, PageTurn.PREV, step))
+                                },
+                                enabled = canPrev,
+                                compact = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            ReaderActionButton(
+                                text = stringResource(R.string.reader_next),
+                                onClick = {
+                                    navigateToPage(ReaderNav.pageForTurn(page, total, PageTurn.NEXT, step))
+                                },
+                                enabled = canNext,
+                                compact = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }

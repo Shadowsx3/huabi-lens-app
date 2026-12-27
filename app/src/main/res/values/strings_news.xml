@@ -5,6 +5,9 @@
     <!-- Home header and sections -->
     <string name="news_kicker">Daily news</string>
     <string name="news_reader_kicker">Study reader</string>
+    <string name="news_tools_text_size">Text size</string>
+    <string name="news_tools_title">Reading tools</string>
+    <string name="news_tools_open">Reading tools</string>
     <string name="news_title">News reader</string>
     <string name="news_subtitle">Graded daily news for reading, listening and vocabulary</string>
     <string name="news_back">Back</string>
@@ -102,7 +105,6 @@
     <string name="news_article_error">Could not load the full article. %1$s</string>
     <string name="news_article_no_body">This feed shares headlines and summaries only. Open the source article to read the full story.</string>
     <string name="news_open_source">Open source article</string>
-    <string name="news_open_source_hint">Opens in your browser only when you tap it</string>
     <string name="news_toolbar_save">Save article</string>
     <string name="news_toolbar_unsave">Remove bookmark</string>
     <string name="news_toolbar_font_down">Smaller text</string>
@@ -125,12 +127,12 @@
     <!-- Translation -->
     <string name="news_translating">Translating...</string>
     <string name="news_translation_failed">Translation unavailable on this device.</string>
-    <string name="news_translation_hint">Tap the T button after a sentence to translate it, or turn on Translate in the toolbar for the whole article.</string>
 
     <!-- Grammar section (one collapsible card at the end of the article) -->
     <string name="news_grammar_title">Grammar in this article</string>
     <string name="news_grammar_summary">%1$d points in this article</string>
-    <string name="news_grammar_hint">Tap a pattern to see its meaning and an example.</string>
+    <string name="news_grammar_hint">Tap a pattern to see where it is used in this article.</string>
+    <string name="news_grammar_used_in">Used in this article</string>
 
     <!-- Word card -->
     <string name="news_word_title">Word</string>

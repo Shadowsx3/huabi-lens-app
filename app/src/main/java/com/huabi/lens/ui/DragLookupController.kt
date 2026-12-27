@@ -434,12 +434,6 @@ class DragLookupController(
         private const val HIT_EXPAND_X_PX_3 = 80
         private const val HIT_EXPAND_Y_PX_3 = 30
 
-        /** Sentence-ending punctuation for extracting sentences from group text. */
-        private val SENTENCE_END_PUNCTUATION = setOf(
-            '.', '!', '?', '\u2026',   // Latin / general (… = \u2026)
-            '\u3002', '\uFF01', '\uFF1F' // 。！？ CJK fullwidth
-        )
-
         /**
          * Finds the token at [fingerX] in [lineText]. Uses [symbols] (per-
          * character bounds from ML Kit) when available — correct for non-
@@ -1654,6 +1648,17 @@ class DragLookupController(
         val matchedSurface = at.surface
         val matchedIdx = at.charOffset
         val matchedToken = at.token
+        // Cut the sentence from the OCR group BEFORE grammar matching so
+        // grammar and the Sentence tab describe the same sentence the word
+        // is actually in (never another menu row in the same group).
+        val groupText = hitLine.groupText.ifBlank { hitLine.text }
+        val groupLines = ocrLines.orEmpty().filter { it.groupIndex == hitLine.groupIndex }
+        val sentence = OcrSentenceCutter.cut(
+            groupText = groupText,
+            hitLine = hitLine,
+            wordIdxInLine = matchedIdx,
+            groupLines = groupLines,
+        )
         // Phrase-aware, word-first: the popup's identity is the dragged
         // word; the longest dictionary expression CONTAINING it rides along
         // as the lens's phrase section — the same split the tap surfaces
@@ -1722,7 +1727,7 @@ class DragLookupController(
         ) {
             withContext(Dispatchers.IO) {
                 com.huabi.lens.grammar.GrammarDatabase.matchForLanguage(
-                    context, hitLine.groupText.ifBlank { hitLine.text }, 3, grammarSource,
+                    context, sentence, 3, grammarSource,
                 )
             }
         } else emptyList()
@@ -1830,8 +1835,6 @@ class DragLookupController(
         // Sentence + cache prefetch — idempotent on dwell, so safe to run
         // here. The release-only side effects (lastWord, currentEntry,
         // sendLineToMainApp) live in onDragEnd, NOT here.
-        val groupText = hitLine.groupText
-        val sentence = extractSentence(groupText, hitLine.text, matchedSurface, matchedIdx)
         // The cut leaves the rest of the screen behind, and a sentence
         // translated by itself (its card, its Sentence page) reads worse
         // for it: the text around it goes with the sentence from here.
@@ -2282,44 +2285,6 @@ class DragLookupController(
             if (bestLine != null) return bestLine
         }
         return null
-    }
-
-    /**
-     * Extracts the sentence containing [word] from the combined [groupText].
-     * Splits on sentence-ending punctuation (.!?…。！？) and finds the sentence
-     * that contains the word at its position within [lineText] at [wordIdxInLine].
-     */
-    private fun extractSentence(
-        groupText: String,
-        lineText: String,
-        word: String,
-        wordIdxInLine: Int
-    ): String {
-        // Find where the line text appears in the group text
-        val lineStart = groupText.indexOf(lineText)
-        if (lineStart < 0) return groupText  // fallback: return full group
-
-        // Absolute position of the word in the group text
-        val wordPos = lineStart + wordIdxInLine
-
-        // Find sentence boundaries by scanning for sentence-ending punctuation
-        var sentenceStart = 0
-        for (i in wordPos - 1 downTo 0) {
-            if (groupText[i] in SENTENCE_END_PUNCTUATION) {
-                sentenceStart = i + 1
-                break
-            }
-        }
-
-        var sentenceEnd = groupText.length
-        for (i in wordPos until groupText.length) {
-            if (groupText[i] in SENTENCE_END_PUNCTUATION) {
-                sentenceEnd = i + 1  // include the punctuation
-                break
-            }
-        }
-
-        return groupText.substring(sentenceStart, sentenceEnd).trim()
     }
 
     /**

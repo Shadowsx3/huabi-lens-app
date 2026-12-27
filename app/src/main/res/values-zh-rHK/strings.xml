@@ -3017,6 +3017,14 @@
     <string name="reader_lookup_translating_sentence">正在翻譯句子…</string>
     <string name="reader_lookup_translation_unavailable">暫時無法提供句子翻譯。</string>
     <string name="reader_lookup_sentence_grammar">本句中的語法</string>
+    <string name="reader_lookup_sentence_apply">翻譯</string>
+    <string name="reader_lookup_sentence_cancel">取消</string>
+    <string name="reader_lookup_sentence_reset">重設</string>
+    <string name="reader_lookup_sentence_use_context">使用完整上下文</string>
+    <string name="reader_lookup_sentence_context">更多上下文</string>
+    <string name="reader_lookup_sentence_edit_hint">編輯句子的起點或終點。加入鄰近的行，讓翻譯更清楚。</string>
+    <string name="reader_lookup_sentence_edit_title">調整句子</string>
+    <string name="reader_lookup_sentence_adjust">調整</string>
     <string name="reader_lookup_word_class">詞語類別：%1$s</string>
     <string name="reader_lookup_possible_forms">可能的詞典形：%1$s</string>
     <string name="reader_lookup_not_standard_form">%1$s 看起來不像 %2$s 的標準形式。可能是 OCR 拆分、錯字或兩個詞語連在一起。</string>
@@ -3041,6 +3049,9 @@
     <!-- NEWS (165 keys) -->
     <string name="news_kicker">每日新聞</string>
     <string name="news_reader_kicker">學習閱讀器</string>
+    <string name="news_tools_text_size">字級</string>
+    <string name="news_tools_title">閱讀工具</string>
+    <string name="news_tools_open">閱讀工具</string>
     <string name="news_title">新聞閱讀器</string>
     <string name="news_subtitle">適合閱讀、聽力和詞彙累積的分級每日新聞</string>
     <string name="news_back">返回</string>
@@ -3130,7 +3141,6 @@
     <string name="news_article_error">無法載入完整文章。%1$s</string>
     <string name="news_article_no_body">此訂閱來源僅提供標題和摘要。請開啟來源文章閱讀完整內容。</string>
     <string name="news_open_source">開啟來源文章</string>
-    <string name="news_open_source_hint">僅在你點按時才會在瀏覽器中開啟</string>
     <string name="news_toolbar_save">儲存文章</string>
     <string name="news_toolbar_unsave">移除書籤</string>
     <string name="news_toolbar_font_down">縮小文字</string>
@@ -3149,10 +3159,10 @@
     <string name="news_sentence_translate_desc">翻譯第 %1$d 句</string>
     <string name="news_translating">正在翻譯…</string>
     <string name="news_translation_failed">此裝置無法提供翻譯。</string>
-    <string name="news_translation_hint">點按句子後的 T 按鈕即可翻譯該句，或在工具列中開啟「翻譯」以翻譯整篇文章。</string>
     <string name="news_grammar_title">本文中的語法</string>
     <string name="news_grammar_summary">本文包含 %1$d 個語法點</string>
-    <string name="news_grammar_hint">點按句型即可查看其意義和例句。</string>
+    <string name="news_grammar_hint">點按句型即可查看它在本文中的用法。</string>
+    <string name="news_grammar_used_in">本文中的用法</string>
     <string name="news_word_title">詞語</string>
     <string name="news_word_loading">正在查詢…</string>
     <string name="news_word_not_found">找不到此詞語的詞典條目。</string>

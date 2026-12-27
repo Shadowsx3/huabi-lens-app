@@ -33,6 +33,8 @@ data class ReaderLookupCardModel(
     /** Derivation chain, e.g. "Dictionary Form → て Form". */
     val derivations: String? = null,
     val sentence: String? = null,
+    /** Wider OCR block/paragraph this sentence was cut from, for extending. */
+    val sentenceContext: String? = null,
     val sentenceTranslation: String? = null,
     val sentenceTranslationLoading: Boolean = false,
     val sentenceTranslationUnavailable: Boolean = false,
@@ -77,6 +79,7 @@ object ReaderLookupModels {
         characters: List<ReaderCharacterLine> = emptyList(),
         sentenceGrammarLines: List<String> = emptyList(),
         sentence: String? = null,
+        sentenceContext: String? = null,
         sentenceTranslation: String? = null,
         sentenceTranslationLoading: Boolean = false,
         sentenceTranslationUnavailable: Boolean = false,
@@ -99,6 +102,7 @@ object ReaderLookupModels {
         val cleanSentenceGrammar = sentenceGrammarLines.map { it.trim() }
             .filter { it.isNotEmpty() }.distinct().take(MAX_SENTENCE_GRAMMAR)
         val cleanSentence = sentence?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanContext = sentenceContext?.trim()?.takeIf { it.isNotEmpty() && it != cleanSentence }
         val cleanTranslation = sentenceTranslation?.trim()?.takeIf { it.isNotEmpty() }
         return ReaderLookupCardModel(
             word = cleanWord,
@@ -110,6 +114,7 @@ object ReaderLookupModels {
             sentenceGrammarLines = cleanSentenceGrammar,
             sentence = cleanSentence,
             sentenceTranslation = cleanTranslation,
+            sentenceContext = cleanContext,
             sentenceTranslationLoading = sentenceTranslationLoading && cleanSentence != null && cleanTranslation == null,
             sentenceTranslationUnavailable = sentenceTranslationUnavailable && cleanSentence != null && cleanTranslation == null,
             formProgression = formProgression?.trim()?.takeIf { it.isNotEmpty() },

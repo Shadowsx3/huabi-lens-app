@@ -137,8 +137,9 @@ data class ReaderUiState(
     val analysisLoading: Boolean = true,
     val document: ReaderDocument? = null,
     val fontSizeStep: Int = 1,
-    val showReadings: Boolean = true,
-    /** Optional gaps between word boxes; off by default so Japanese reads continuously. */
+    /** Set per article language when the reader opens: on for Japanese and Chinese, off otherwise. */
+    val showReadings: Boolean = false,
+    /** Word spacing follows the language: on for Korean and spaced scripts, off for Japanese and Chinese. */
     val wordSpacing: Boolean = false,
     val showAllTranslations: Boolean = false,
     val translations: Map<Int, SentenceTranslationUi> = emptyMap(),
@@ -534,8 +535,8 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
             loadingArticle = !article.hasBody,
             analysisLoading = true,
             fontSizeStep = readerSettings.fontSizeStep,
-            showReadings = readerSettings.showReadings,
-            wordSpacing = readerSettings.wordSpacing,
+            showReadings = readerSettings.showReadingsFor(article.language),
+            wordSpacing = readerSettings.wordSpacingFor(article.language),
             offlineReady = article.saved && article.hasBody,
         )
         viewModelScope.launch {
@@ -638,19 +639,19 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
         _reader.update { it?.copy(fontSizeStep = next) }
     }
 
-    /** Toggle furigana/pinyin; the choice is remembered for later articles and restarts. */
+    /** Toggle furigana/pinyin; the choice is remembered per language across articles and restarts. */
     fun toggleReadings() {
         val current = _reader.value ?: return
         val next = !current.showReadings
-        readerSettings.showReadings = next
+        readerSettings.setShowReadings(current.article.language, next)
         _reader.update { it?.copy(showReadings = next) }
     }
 
-    /** Toggle optional spacing between word boxes; remembered like [toggleReadings]. */
+    /** Toggle spacing between word boxes; remembered per language like [toggleReadings]. */
     fun toggleWordSpacing() {
         val current = _reader.value ?: return
         val next = !current.wordSpacing
-        readerSettings.wordSpacing = next
+        readerSettings.setWordSpacing(current.article.language, next)
         _reader.update { it?.copy(wordSpacing = next) }
     }
 

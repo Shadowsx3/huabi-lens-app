@@ -51,6 +51,7 @@ fun ReaderWindow(
     titleBarColor: Color,
     modifier: Modifier = Modifier,
     weightContent: Boolean = false,
+    showTitleBar: Boolean = true,
     titleBar: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -63,21 +64,23 @@ fun ReaderWindow(
             .background(retro.panel)
             .border(2.dp, retro.ink, shape),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(titleBarColor)
-                .retroScanlines(retro.scanline)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = titleBar,
-        )
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(retro.ink),
-        )
+        if (showTitleBar) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(titleBarColor)
+                    .retroScanlines(retro.scanline)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = titleBar,
+            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(retro.ink),
+            )
+        }
         Column(
             modifier = if (weightContent) {
                 Modifier

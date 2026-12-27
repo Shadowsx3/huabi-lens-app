@@ -1622,6 +1622,12 @@ class GbaEmulatorActivity : AppCompatActivity() {
 
     private fun openFullEntry(id: Int) {
         val word = ui.panel.words.firstOrNull { it.id == id } ?: return
+        // The explicit "Open full entry" action always opens the rich word
+        // detail sheet (the same page used by the Reader): forms, source
+        // grammar, definitions and Anki. Tapping a word in the On Screen line
+        // or a chip only focuses it on the peek card. Fall back to the
+        // dictionary search screen only when the sheet cannot open.
+        if (showWordDialog(word)) return
         if ((resolvedLanguage == SourceLangId.ZH || resolvedLanguage == SourceLangId.ZH_HANT) &&
             !LanguagePackStore.isInstalled(this, SourceLangId.ZH)
         ) {

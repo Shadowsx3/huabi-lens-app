@@ -103,7 +103,7 @@ class NewsRepository(
                     name = cleanName,
                     url = trimmedUrl,
                     language = canonicalLanguage,
-                    level = if (NewsLanguages.isKorean(canonicalLanguage)) "B1" else "N3",
+                    level = NewsTextAnalyzer.defaultLevelFor(canonicalLanguage),
                 )
                 state.copy(customSources = state.customSources + source) to source
             }
@@ -134,7 +134,7 @@ class NewsRepository(
         val now = clock()
         NewsFeedResult(
             sourceId = source.id,
-            articles = cached.articles.map { snapshot.applyTo(it) },
+            articles = cached.articles.map { snapshot.applyTo(normalizeArticleLevel(it, source.language)) },
             fromCache = true,
             stale = now < cached.fetchedAt || now - cached.fetchedAt > listTtlMs,
             fetchedAt = cached.fetchedAt,
@@ -155,7 +155,7 @@ class NewsRepository(
             val snapshot = readStateSnapshot()
             return@withContext NewsFeedResult(
                 sourceId = source.id,
-                articles = cached.articles.map { snapshot.applyTo(it) },
+                articles = cached.articles.map { snapshot.applyTo(normalizeArticleLevel(it, source.language)) },
                 fromCache = true,
                 stale = false,
                 fetchedAt = cached.fetchedAt,
@@ -183,7 +183,7 @@ class NewsRepository(
             val snapshot = readStateSnapshot()
             NewsFeedResult(
                 sourceId = source.id,
-                articles = parsed.map { snapshot.applyTo(it) },
+                articles = parsed.map { snapshot.applyTo(normalizeArticleLevel(it, source.language)) },
                 fromCache = false,
                 stale = false,
                 fetchedAt = now,
@@ -196,7 +196,7 @@ class NewsRepository(
                 val snapshot = readStateSnapshot()
                 NewsFeedResult(
                     sourceId = source.id,
-                    articles = cached.articles.map { snapshot.applyTo(it) },
+                    articles = cached.articles.map { snapshot.applyTo(normalizeArticleLevel(it, source.language)) },
                     fromCache = true,
                     stale = true,
                     fetchedAt = cached.fetchedAt,
@@ -319,6 +319,27 @@ class NewsRepository(
             ?: NewsSources.defaults.firstOrNull { it.id == article.sourceId }
         if (source != null) return source.kind == NewsSourceKind.NHK_EASY
         return article.id.matches(EASY_ARTICLE_ID)
+    }
+
+    /**
+     * Keep Chinese articles on the HSK scale. Older caches and saved items
+     * stored JLPT N-bands; those are mapped to the Chinese default instead of
+     * being shown beside HSK grammar labels.
+     */
+    private fun normalizeArticleLevel(article: NewsArticle, sourceLanguage: String? = null): NewsArticle {
+        val language = article.language.ifBlank { sourceLanguage.orEmpty() }
+        if (!NewsLanguages.isChinese(language)) return article
+        if (article.level.trim().uppercase().startsWith("HSK")) return article
+        return article.copy(
+            level = NewsTextAnalyzer.defaultLevelFor(language),
+            levelIsEstimate = false,
+        )
+    }
+
+    private fun normalizeSourceLevel(source: NewsSource): NewsSource {
+        if (!NewsLanguages.isChinese(source.language)) return source
+        if (source.level.trim().uppercase().startsWith("HSK")) return source
+        return source.copy(level = NewsTextAnalyzer.defaultLevelFor(source.language))
     }
 
     private fun mergeArticle(cached: NewsArticle, base: NewsArticle): NewsArticle = cached.copy(
@@ -694,12 +715,14 @@ class NewsRepository(
         val bookmarks = LinkedHashMap<String, NewsArticle>()
         for (item in map["bookmarks"]?.jsonList().orEmpty()) {
             val article = NewsCodec.articleFromMap(item.jsonMap()) ?: continue
-            bookmarks[article.id] = article.copy(saved = true, savedAt = article.savedAt ?: 0L)
+            val normalized = normalizeArticleLevel(article)
+            bookmarks[normalized.id] = normalized.copy(saved = true, savedAt = normalized.savedAt ?: 0L)
         }
         val history = LinkedHashMap<String, NewsArticle>()
         for (item in map["history"]?.jsonList().orEmpty()) {
             val article = NewsCodec.articleFromMap(item.jsonMap()) ?: continue
-            history[article.id] = article.copy(read = true, readAt = article.readAt ?: 0L)
+            val normalized = normalizeArticleLevel(article)
+            history[normalized.id] = normalized.copy(read = true, readAt = normalized.readAt ?: 0L)
         }
         val words = LinkedHashMap<String, SavedWord>()
         for (item in map["words"]?.jsonList().orEmpty()) {
@@ -713,6 +736,7 @@ class NewsRepository(
         }
         val customSources = map["customSources"]?.jsonList().orEmpty()
             .mapNotNull { NewsCodec.sourceFromMap(it.jsonMap())?.copy(builtIn = false) }
+            .map { normalizeSourceLevel(it) }
         return RepoState(
             bookmarks = bookmarks,
             history = history,

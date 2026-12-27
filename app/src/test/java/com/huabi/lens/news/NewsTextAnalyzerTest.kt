@@ -453,4 +453,44 @@ class NewsTextAnalyzerTest {
         assertEquals("", NewsTextAnalyzer.visibleReading("新しい", null))
         assertEquals("jīn", NewsTextAnalyzer.visibleReading("今", "jīn"))
     }
+
+    @Test
+    fun chineseLevelEstimateUsesHskBandsNeverJlptBands() {
+        val easy = NewsTextAnalyzer.estimateLevel(
+            "今天天气很好。我们一起去公园。",
+            language = "zh",
+        )
+        assertTrue("Chinese estimate must use HSK: ${easy.level}", easy.level.startsWith("HSK "))
+        assertFalse(easy.level.startsWith("N"))
+        assertTrue(easy.reasons.any { it == "chinese=true" })
+
+        val newsText = "政府今天发布经济政策，企业和社会各界表示支持。".repeat(30)
+        val hard = NewsTextAnalyzer.estimateLevel(newsText, language = "zh-Hant")
+        assertTrue("Traditional Chinese estimate must use HSK: ${hard.level}", hard.level.startsWith("HSK "))
+        val hskRanks = listOf("HSK 1", "HSK 2", "HSK 3", "HSK 4", "HSK 5", "HSK 6")
+        assertTrue(
+            "long formal news should rank above an easy text (${hard.level} vs ${easy.level})",
+            hskRanks.indexOf(hard.level) > hskRanks.indexOf(easy.level),
+        )
+
+        // An explicit HSK source level is preserved; a legacy N-band is ignored.
+        val fromSource = NewsTextAnalyzer.estimateLevel("   ", sourceLevel = "HSK 5", language = "zh")
+        assertEquals("HSK 5", fromSource.level)
+        assertFalse(fromSource.isEstimate)
+        val legacy = NewsTextAnalyzer.estimateLevel("   ", sourceLevel = "N3", language = "zh")
+        assertEquals("HSK 4", legacy.level)
+
+        // Clamp follows the HSK scale when requested.
+        val clamped = NewsTextAnalyzer.estimateLevel(
+            newsText,
+            sourceLevel = "HSK 3",
+            clampToSource = true,
+            language = "zh",
+        )
+        assertEquals("HSK 3", clamped.level)
+        assertEquals("HSK 4", NewsTextAnalyzer.defaultLevelFor("zh"))
+        assertEquals("HSK 4", NewsTextAnalyzer.defaultLevelFor("zh-Hant"))
+        assertEquals("N3", NewsTextAnalyzer.defaultLevelFor("ja"))
+        assertEquals("B1", NewsTextAnalyzer.defaultLevelFor("ko"))
+    }
 }

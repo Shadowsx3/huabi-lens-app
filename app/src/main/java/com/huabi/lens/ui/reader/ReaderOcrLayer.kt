@@ -12,6 +12,8 @@ data class ReaderOcrRect(
     val width: Float get() = (right - left).coerceAtLeast(0f)
     val height: Float get() = (bottom - top).coerceAtLeast(0f)
     val area: Float get() = width * height
+    val centerX: Float get() = (left + right) / 2f
+    val centerY: Float get() = (top + bottom) / 2f
 
     fun contains(x: Float, y: Float): Boolean =
         x >= left && x <= right && y >= top && y <= bottom
@@ -32,6 +34,8 @@ data class ReaderOcrLineBox(
     val rect: ReaderOcrRect,
     val vertical: Boolean,
     val words: List<ReaderOcrWordBox>,
+    /** OCR group (paragraph/bubble) this line belongs to; -1 when unknown. */
+    val groupIndex: Int = -1,
 )
 
 /** OCR result for one page, in the coordinate space of the OCR input bitmap. */
@@ -55,6 +59,7 @@ data class RawOcrLine(
     val right: Float,
     val bottom: Float,
     val vertical: Boolean = false,
+    val groupIndex: Int = -1,
 )
 
 /**
@@ -131,6 +136,7 @@ object ReaderOcrLayer {
                     rect = lineRect,
                     vertical = raw.vertical,
                     words = words,
+                    groupIndex = raw.groupIndex,
                 ),
             )
         }

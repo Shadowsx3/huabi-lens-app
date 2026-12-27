@@ -97,11 +97,6 @@ data class ConsoleUiProfile(
     val hasStartSelect: Boolean
         get() = true
 
-    /** NDS-style clamshell: two shoulder keys only, so Start/Select ride
-     *  between them and the bottom row is freed for taller screens. */
-    val startSelectInShoulderRow: Boolean
-        get() = dualScreen && shoulders.size <= 2 && !hasAnalog
-
     /** True for the four-button diamonds (SNES, PS1, PSP, N3DS). */
     val hasX: Boolean
         get() = faceLayout != ConsoleFaceLayout.AB
@@ -313,18 +308,15 @@ fun consoleDeckHeight(profile: ConsoleUiProfile, compact: Boolean): Dp {
     val bottomMargin = if (compact) 6.dp else 9.dp
     val shoulder = if (compact) 46.dp else 54.dp
     val afterShoulders = if (compact) 5.dp else 7.dp
-    val quick = if (compact) 50.dp else 58.dp
-    val afterQuick = if (compact) 5.dp else 8.dp
-    val pad = if (compact) 132.dp else 148.dp
+    val pad = if (compact) 148.dp else 160.dp
     val afterPad = if (compact) 4.dp else 7.dp
     val pill = if (compact) 46.dp else 52.dp
     val analog = if (compact) 62.dp else 76.dp
-    val bottomRow = when {
-        profile.hasAnalog -> maxOf(pill, analog)
-        profile.startSelectInShoulderRow -> 0.dp
-        else -> pill
-    }
-    var total = topMargin + bottomMargin + quick + afterQuick + pad + afterPad + bottomRow
+    // The quick keys live in the middle of the pad row now; Look up is in
+    // the shoulder row (or under the quick grid on shoulder-less consoles),
+    // so the deck is only: margins + optional shoulder row + pad row + bottom row.
+    val bottomRow = if (profile.hasAnalog) maxOf(pill, analog) else pill
+    var total = topMargin + bottomMargin + pad + afterPad + bottomRow
     if (profile.shoulders.isNotEmpty()) total += shoulder + afterShoulders
     return total
 }

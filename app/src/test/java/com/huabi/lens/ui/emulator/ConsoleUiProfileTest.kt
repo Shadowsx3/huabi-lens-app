@@ -365,8 +365,8 @@ class ConsoleUiProfileTest {
     @Test
     fun `deck height reserve matches the GBA reference and grows for bigger decks`() {
         val gba = profile(ConsoleSystem.GBA)
-        assertEquals(300.dp, consoleDeckHeight(gba, compact = true))
-        assertEquals(352.dp, consoleDeckHeight(gba, compact = false))
+        assertEquals(261.dp, consoleDeckHeight(gba, compact = true))
+        assertEquals(298.dp, consoleDeckHeight(gba, compact = false))
         val gb = profile(ConsoleSystem.GB)
         val nes = profile(ConsoleSystem.NES)
         // No shoulder row: deck is shorter than GBA.
@@ -378,16 +378,16 @@ class ConsoleUiProfileTest {
         assertTrue(consoleDeckHeight(ps1, true) > consoleDeckHeight(gba, true))
         assertEquals(consoleDeckHeight(ps1, true), consoleDeckHeight(n3ds, true))
         assertEquals(consoleDeckHeight(ps1, false), consoleDeckHeight(n3ds, false))
-        // NDS folds Start/Select into its shoulder row, so its deck is shorter.
+        // NDS now shares the no-analog deck height with GBA.
         val nds = profile(ConsoleSystem.NDS)
-        assertEquals(254.dp, consoleDeckHeight(nds, compact = true))
-        assertEquals(300.dp, consoleDeckHeight(nds, compact = false))
-        assertTrue(consoleDeckHeight(nds, true) < consoleDeckHeight(gba, true))
+        assertEquals(261.dp, consoleDeckHeight(nds, compact = true))
+        assertEquals(298.dp, consoleDeckHeight(nds, compact = false))
+        assertEquals(consoleDeckHeight(gba, true), consoleDeckHeight(nds, true))
         // Every profile needs a sensible amount of deck space in both sizes.
         ConsoleSystem.entries.forEach { system ->
             val compact = consoleDeckHeight(profile(system), compact = true)
             val roomy = consoleDeckHeight(profile(system), compact = false)
-            assertTrue(system.name, compact > 200.dp && compact < 360.dp)
+            assertTrue(system.name, compact > 180.dp && compact < 360.dp)
             assertTrue(system.name, roomy > compact && roomy < 420.dp)
         }
     }

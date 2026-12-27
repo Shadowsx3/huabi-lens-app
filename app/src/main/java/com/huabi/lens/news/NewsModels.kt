@@ -117,22 +117,70 @@ object NewsSources {
         builtIn = true,
     )
 
+    const val ZH_NYT_ID = "zh_nyt"
+    const val ZH_BBC_ID = "zh_bbc"
+    const val ZH_NYT_RSS_URL = "https://cn.nytimes.com/rss/"
+    const val ZH_NYT_HOME_URL = "https://cn.nytimes.com/"
+    const val ZH_BBC_RSS_URL = "https://feeds.bbci.co.uk/zhongwen/trad/rss.xml"
+    const val ZH_BBC_HOME_URL = "https://www.bbc.com/zhongwen/trad"
+
+    // Chinese learners get Chinese-language feeds, never the Japanese NHK
+    // pair. The simplified and traditional streams stay separate too:
+    // NYT Chinese publishes in Simplified Chinese and BBC Chinese in
+    // Traditional Chinese, matching the two Chinese source languages.
+    val ZH_NYT = NewsSource(
+        id = ZH_NYT_ID,
+        name = "纽约时报中文网",
+        url = ZH_NYT_RSS_URL,
+        language = "zh",
+        level = "HSK 4",
+        levelNote = "HSK 4-6",
+        kind = NewsSourceKind.RSS,
+        homepageUrl = ZH_NYT_HOME_URL,
+        attribution = "纽约时报中文网",
+        builtIn = true,
+    )
+
+    val ZH_BBC = NewsSource(
+        id = ZH_BBC_ID,
+        name = "BBC News 中文",
+        url = ZH_BBC_RSS_URL,
+        language = "zh-Hant",
+        level = "HSK 4",
+        levelNote = "HSK 4-6",
+        kind = NewsSourceKind.RSS,
+        homepageUrl = ZH_BBC_HOME_URL,
+        attribution = "BBC News 中文",
+        builtIn = true,
+    )
+
     /** Default feeds shown on a fresh install, in display order. */
     val defaults: List<NewsSource> = listOf(NHK_EASY, NHK_NEWS)
 
     /** Built-in feeds for Korean learners, in display order. */
     val koreanDefaults: List<NewsSource> = listOf(KO_NOCUT, KO_BBC)
 
+    /** Built-in feeds for Simplified and Traditional Chinese learners. */
+    val chineseSimplifiedDefaults: List<NewsSource> = listOf(ZH_NYT)
+    val chineseTraditionalDefaults: List<NewsSource> = listOf(ZH_BBC)
+    val chineseDefaults: List<NewsSource> = listOf(ZH_NYT, ZH_BBC)
+
     /**
      * Built-in feeds for the learner's current source language. Korean
-     * learners get the Korean feeds; every other language keeps [defaults].
+     * learners get the Korean feeds, Chinese learners get the Chinese feed
+     * for their script (never Japanese NHK feeds), and every other language
+     * keeps [defaults].
      */
-    fun defaultsFor(sourceLang: SourceLangId?): List<NewsSource> =
-        if (sourceLang == SourceLangId.KO) koreanDefaults else defaults
+    fun defaultsFor(sourceLang: SourceLangId?): List<NewsSource> = when (sourceLang) {
+        SourceLangId.KO -> koreanDefaults
+        SourceLangId.ZH -> chineseSimplifiedDefaults
+        SourceLangId.ZH_HANT -> chineseTraditionalDefaults
+        else -> defaults
+    }
 
-    /** String-tag overload ("ko", "ko-KR", "ja", ...) of [defaultsFor]. */
+    /** String-tag overload ("ko", "ko-KR", "ja", "zh-Hant", ...) of [defaultsFor]. */
     fun defaultsFor(sourceLang: String): List<NewsSource> =
-        if (NewsLanguages.sourceLangId(sourceLang) == SourceLangId.KO) koreanDefaults else defaults
+        defaultsFor(NewsLanguages.sourceLangId(sourceLang))
 
     /**
      * URL of an NHK News Web Easy article page from its news id
@@ -151,9 +199,13 @@ object NewsSources {
         language: String = "ja",
         level: String = "N3",
     ): NewsSource {
-        // Korean is rated on the CEFR band: the JLPT default ("N3") would
-        // show a Japanese test label on a Korean feed card.
-        val resolvedLevel = if (level == "N3" && NewsLanguages.isKorean(language)) "B1" else level
+        // Korean uses CEFR and Chinese uses HSK: the JLPT default ("N3")
+        // must never show a Japanese test label on a Korean or Chinese card.
+        val resolvedLevel = when {
+            NewsLanguages.isChinese(language) && !level.trim().uppercase().startsWith("HSK") -> "HSK 4"
+            level == "N3" && NewsLanguages.isKorean(language) -> "B1"
+            else -> level
+        }
         return NewsSource(
             id = id,
             name = name.trim().ifBlank { "RSS feed" },

@@ -152,11 +152,11 @@ internal fun ReaderPdfScrollBody(
     val currentOnToggleChrome by rememberUpdatedState(onToggleChrome)
     val retro = LocalRetroStyle.current
     val topPad by animateDpAsState(
-        targetValue = if (chromeVisible) ReaderLayout.textChromeInsetDp.dp else 10.dp,
+        targetValue = if (chromeVisible) ReaderLayout.imageChromeInsetDp.dp else 10.dp,
         label = "pdfScrollTopPad",
     )
     val bottomPad by animateDpAsState(
-        targetValue = if (chromeVisible) 176.dp else 18.dp,
+        targetValue = if (chromeVisible) ReaderLayout.imageOverlayBottomClearanceDp.dp else 18.dp,
         label = "pdfScrollBottomPad",
     )
 

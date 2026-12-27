@@ -183,10 +183,13 @@ object NewsTextAnalyzer {
 
     private val LEVELS = listOf("N5", "N4", "N3", "N2", "N1")
 
+    // Chinese uses HSK 1-6, never JLPT N-bands: there is no JLPT for Chinese.
     // Chinese has no kana and nearly every character is a Han character, so
     // the Japanese kanji-density and kanji-list signals say nothing about
-    // difficulty there. Chinese grading uses sentence/article length plus a
-    // small formal-vs-easy vocabulary signal instead.
+    // difficulty there. HSK grading uses sentence/article length plus a small
+    // formal-vs-easy vocabulary signal instead.
+    private val CHINESE_LEVELS = listOf("HSK 1", "HSK 2", "HSK 3", "HSK 4", "HSK 5", "HSK 6")
+    private const val CHINESE_DEFAULT_LEVEL = "HSK 4"
     private val CHINESE_FORMAL_WORDS = listOf(
         "政府", "经济", "政策", "实施", "推进", "企业", "社会", "影响", "问题", "进行", "表示", "认为",
         "目前", "未来", "计划", "项目", "合作", "国际", "市场", "技术", "发展", "研究", "调查", "报告",
@@ -236,7 +239,9 @@ object NewsTextAnalyzer {
         if (NewsLanguages.isKorean(language)) {
             return estimateKoreanLevel(clean, sourceLevel, clampToSource)
         }
-        val chinese = NewsLanguages.isChinese(language)
+        if (NewsLanguages.isChinese(language)) {
+            return estimateChineseLevel(clean, sourceLevel, clampToSource)
+        }
         val normalizedSource = sourceLevel?.trim()?.uppercase()?.takeIf { it in LEVELS }
         if (clean.isEmpty()) {
             return if (normalizedSource != null) {
@@ -260,12 +265,10 @@ object NewsTextAnalyzer {
                 avgLen > 38f -> score += 1f
                 avgLen < 20f -> score -= 1f
             }
-            if (!chinese) {
-                when {
-                    kanjiRatio > 0.42f -> score += 2f
-                    kanjiRatio > 0.31f -> score += 1f
-                    kanjiRatio < 0.18f -> score -= 1f
-                }
+            when {
+                kanjiRatio > 0.42f -> score += 2f
+                kanjiRatio > 0.31f -> score += 1f
+                kanjiRatio < 0.18f -> score -= 1f
             }
             // Article length (characters): a long, detailed story is harder
             // than a short brief in the same style. Thresholds are on total
@@ -280,28 +283,14 @@ object NewsTextAnalyzer {
             }
             score += lengthScore
         }
-        var advancedKanji = 0
-        var advancedWords = 0
-        var easyWords = 0
-        var chineseFormal = 0
-        var chineseEasy = 0
-        if (chinese) {
-            // Japanese kanji lists and grammar levels do not describe Chinese
-            // text; use neutral Chinese formal/easy words instead.
-            chineseFormal = CHINESE_FORMAL_WORDS.count { clean.contains(it) }
-            if (chineseFormal >= 3) score += 2f else if (chineseFormal >= 1) score += 1f
-            chineseEasy = CHINESE_EASY_WORDS.count { clean.contains(it) }
-            if (chineseEasy >= 2) score -= 1f
-        } else {
-            advancedKanji = content.count { it in ADVANCED_KANJI }
-            if (advancedKanji >= 4) score += 2f else if (advancedKanji >= 1) score += 1f
-            advancedWords = ADVANCED_WORDS.count { clean.contains(it) }
-            if (advancedWords >= 2) score += 2f else if (advancedWords >= 1) score += 1f
-            easyWords = EASY_WORDS.count { clean.contains(it) }
-            if (easyWords >= 3) score -= 1f
-        }
-        val hardGrammar = if (chinese) 0 else grammarLevels.count { it == "N1" || it == "N2" }
-        val easyGrammar = if (chinese) 0 else grammarLevels.count { it == "N5" || it == "N4" }
+        val advancedKanji = content.count { it in ADVANCED_KANJI }
+        if (advancedKanji >= 4) score += 2f else if (advancedKanji >= 1) score += 1f
+        val advancedWords = ADVANCED_WORDS.count { clean.contains(it) }
+        if (advancedWords >= 2) score += 2f else if (advancedWords >= 1) score += 1f
+        val easyWords = EASY_WORDS.count { clean.contains(it) }
+        if (easyWords >= 3) score -= 1f
+        val hardGrammar = grammarLevels.count { it == "N1" || it == "N2" }
+        val easyGrammar = grammarLevels.count { it == "N5" || it == "N4" }
         if (hardGrammar > 0) score += 2f else if (easyGrammar > 0) score -= 1f
 
         var level = when {
@@ -338,18 +327,114 @@ object NewsTextAnalyzer {
             "grammar=hard:$hardGrammar,easy:$easyGrammar",
             "score=%.1f".format(score),
         )
-        val chineseReasons = if (chinese) {
-            listOf("chinese=true", "chinese_formal=$chineseFormal", "chinese_easy=$chineseEasy")
-        } else {
-            emptyList()
-        }
         val clampReasons = if (clampToSource && normalizedSource != null && level != heuristicLevel) {
             listOf("heuristic_level=$heuristicLevel", "source_ceiling=$normalizedSource")
         } else {
             emptyList()
         }
-        val reasons = baseReasons + chineseReasons + clampReasons
+        val reasons = baseReasons + clampReasons
         return LevelEstimate(level = level, label = level, isEstimate = true, confidence = confidence, reasons = reasons)
+    }
+
+    /**
+     * Chinese difficulty estimate on the HSK 1-6 scale. Chinese news never
+     * shows JLPT N-bands. Sentence length, article length and a small
+     * formal-vs-easy vocabulary signal set the band; a legacy N-band source
+     * value is ignored rather than carried over.
+     */
+    private fun estimateChineseLevel(
+        clean: String,
+        sourceLevel: String?,
+        clampToSource: Boolean,
+    ): LevelEstimate {
+        val normalizedSource = normalizeHskLevel(sourceLevel)
+        if (clean.isEmpty()) {
+            return if (normalizedSource != null) {
+                LevelEstimate(normalizedSource, normalizedSource, isEstimate = false, confidence = 0.9f, reasons = listOf("source_level"))
+            } else {
+                LevelEstimate(CHINESE_DEFAULT_LEVEL, CHINESE_DEFAULT_LEVEL, isEstimate = false, confidence = 0f, reasons = listOf("empty"))
+            }
+        }
+        val content = clean.filter { !it.isWhitespace() }
+        val total = content.length
+        val sentences = splitSentences(clean, "zh").size.coerceAtLeast(1)
+        val avgLen = total.toFloat() / sentences
+        var score = 0.0f
+        var lengthScore = 0.0f
+        if (total >= 12) {
+            // Chinese sentences pack more meaning per character than
+            // Japanese kana-heavy sentences; only very short fragments are
+            // penalised as beginner style.
+            when {
+                avgLen > 55f -> score += 2f
+                avgLen > 38f -> score += 1f
+                avgLen < 12f -> score -= 1f
+            }
+            lengthScore = when {
+                total >= 1200 -> 2.5f
+                total >= 700 -> 2.0f
+                total >= 400 -> 1.5f
+                total >= 200 -> 1.0f
+                total >= 150 -> 0.5f
+                total <= 80 -> -0.5f
+                else -> 0f
+            }
+            score += lengthScore
+        }
+        val formalWords = CHINESE_FORMAL_WORDS.count { clean.contains(it) }
+        if (formalWords >= 3) score += 2f else if (formalWords >= 1) score += 1f
+        val easyWords = CHINESE_EASY_WORDS.count { clean.contains(it) }
+        if (easyWords >= 3) score -= 1f
+
+        var level = when {
+            total < 8 -> normalizedSource ?: CHINESE_DEFAULT_LEVEL
+            score >= 4.0f -> "HSK 6"
+            score >= 2.2f -> "HSK 5"
+            score >= 0.4f -> "HSK 4"
+            score >= -1.8f -> "HSK 3"
+            score >= -3.2f -> "HSK 2"
+            else -> "HSK 1"
+        }
+        val heuristicLevel = level
+        if (clampToSource && normalizedSource != null) {
+            val sourceRank = CHINESE_LEVELS.indexOf(normalizedSource)
+            val estimatedRank = CHINESE_LEVELS.indexOf(level)
+            if (sourceRank >= 0 && estimatedRank > sourceRank) level = normalizedSource
+        }
+        val confidence = (0.5f + min(0.4f, kotlin.math.abs(score) * 0.07f)).coerceIn(0.5f, 0.9f)
+        val reasons = listOf(
+            "chars=$total",
+            "sentences=$sentences",
+            "avg_sentence=%.1f".format(avgLen),
+            "length=%.1f".format(lengthScore),
+            "chinese=true",
+            "chinese_formal=$formalWords",
+            "chinese_easy=$easyWords",
+            "score=%.1f".format(score),
+        ) + if (clampToSource && normalizedSource != null && level != heuristicLevel) {
+            listOf("heuristic_level=$heuristicLevel", "source_ceiling=$normalizedSource")
+        } else {
+            emptyList()
+        }
+        return LevelEstimate(level = level, label = level, isEstimate = true, confidence = confidence, reasons = reasons)
+    }
+
+    /** Accepts "HSK 4", "hsk4" and similar spellings and returns the canonical band. */
+    private fun normalizeHskLevel(raw: String?): String? {
+        val compact = raw?.trim()?.uppercase()?.replace('_', ' ')?.replace(Regex("\\s+"), " ") ?: return null
+        val spaced = when {
+            compact.startsWith("HSK ") -> compact
+            compact.startsWith("HSK") -> "HSK " + compact.removePrefix("HSK").trim()
+            else -> return null
+        }
+        return spaced.takeIf { it in CHINESE_LEVELS }
+    }
+
+    /** Default level label for a custom or built-in feed in [language]. */
+    fun defaultLevelFor(language: String?): String = when {
+        NewsLanguages.isKorean(language) -> KOREAN_DEFAULT_LEVEL
+        NewsLanguages.isChinese(language) -> CHINESE_DEFAULT_LEVEL
+        else -> "N3"
     }
 
     /**

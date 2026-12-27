@@ -28,6 +28,8 @@ data class ReaderOcrLineInput(
     val bottom: Float,
     val vertical: Boolean = false,
     val chars: List<ReaderOcrCharInput> = emptyList(),
+    /** LayoutAnalyzer OCR group this line came from (-1 for legacy callers). */
+    val groupIndex: Int = -1,
 )
 
 /**
@@ -151,6 +153,7 @@ object ReaderOcrPageBuilder {
                     rect = lineRect,
                     vertical = raw.vertical,
                     words = words,
+                    groupIndex = raw.groupIndex,
                 ),
             )
         }

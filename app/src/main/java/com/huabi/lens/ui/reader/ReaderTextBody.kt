@@ -25,6 +25,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -277,9 +278,16 @@ private fun ReaderTextPage(
         overlays.lookupJob?.cancel()
         overlays.sentence = null
         val sentence = rawSentence?.trim()?.takeIf { it.isNotEmpty() && it != span.surface.trim() }
+        // The paragraph around the sentence is offered in the sentence
+        // adjust dialog so the learner can extend it with one tap.
+        val paragraphContext = if (sentence == null) null else {
+            paragraphs.firstOrNull { it.contains(sentence) }
+                ?: paragraphs.firstOrNull { it.contains(span.surface) }
+        }?.replace(Regex("\\s*\\n+\\s*"), " ")?.trim()
+            ?.takeIf { it.isNotEmpty() && it != sentence }
         overlays.lookupState = ReaderLookupUiState.Loading(span.surface, span.reading)
         overlays.lookupJob = scope.launch {
-            val model = try {
+            val resolved = try {
                 ReaderLookupMapper.resolve(appCtx, span, sentence, sourceLangId = effectiveLangId)
             } catch (e: CancellationException) {
                 throw e
@@ -293,6 +301,11 @@ private fun ReaderTextPage(
                         sentenceTranslationLoading = true,
                     )
                 }
+            }
+            val model = if (sentence != null) {
+                resolved.copy(sentenceContext = paragraphContext)
+            } else {
+                resolved
             }
             overlays.lookupState = ReaderLookupUiState.Result(model)
             if (sentence != null) {
@@ -331,6 +344,37 @@ private fun ReaderTextPage(
             }
         }
     }
+
+    val onEditSentence: (String) -> Unit = { raw ->
+        val current = overlays.lookupState as? ReaderLookupUiState.Result
+        if (current != null) {
+            val clean = raw.trim()
+            if (clean.isNotEmpty() && clean != current.model.sentence) {
+                val model = beginSentenceEdit(current.model, clean)
+                overlays.lookupState = ReaderLookupUiState.Result(model)
+                overlays.lookupJob?.cancel()
+                overlays.lookupJob = scope.launch {
+                    val updated = finishSentenceEdit(
+                        appCtx = appCtx,
+                        model = model,
+                        newSentence = clean,
+                        sentenceHook = sentenceHook,
+                        targetLang = targetLang,
+                        effectiveLangId = effectiveLangId,
+                    )
+                    val latest = overlays.lookupState
+                    if (latest is ReaderLookupUiState.Result &&
+                        latest.model.word == model.word &&
+                        latest.model.sentence == clean
+                    ) {
+                        overlays.lookupState = ReaderLookupUiState.Result(updated)
+                    }
+                }
+            }
+        }
+    }
+
+    SideEffect { overlays.sentenceEditHandler = onEditSentence }
 
     val onSentence: (String) -> Unit = { rawSentence ->
         val sentence = rawSentence.trim()

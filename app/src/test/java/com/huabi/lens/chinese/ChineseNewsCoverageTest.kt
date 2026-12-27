@@ -132,6 +132,7 @@ class ChineseNewsCoverageTest {
         val repo = NewsRepository(fetcher = fetcher, cacheDir = dir, clock = { now })
         val source = repo.addCustomSource("中文新聞", feedUrl, "zh-TW")
         assertEquals("zh-Hant", source.language)
+        assertEquals("HSK 4", source.level)
         // Adding the same URL again returns the existing source unchanged.
         assertEquals(source, repo.addCustomSource("again", feedUrl, "zh"))
         assertEquals(listOf(source), repo.snapshot().customSources)
@@ -176,7 +177,7 @@ class ChineseNewsCoverageTest {
     fun `chinese grading ignores japanese kanji-density and ranks formal longer news higher`() {
         val easyText = "今天天气很好。我们去公园玩。"
         val easy = NewsTextAnalyzer.estimateLevel(easyText, language = "zh")
-        assertTrue("easy Chinese should be N4/N5 but was ${easy.level}", easy.level == "N4" || easy.level == "N5")
+        assertTrue("easy Chinese should be HSK 1-2 but was ${easy.level}", easy.level == "HSK 1" || easy.level == "HSK 2")
         assertTrue(easy.reasons.contains("chinese=true"))
         assertTrue(easy.reasons.any { it.startsWith("chinese_easy=") })
 
@@ -189,14 +190,15 @@ class ChineseNewsCoverageTest {
             grammarLevels = listOf("N1", "N2"),
             language = "zh-Hant",
         )
-        val ranks = listOf("N5", "N4", "N3", "N2", "N1")
+        val ranks = listOf("HSK 1", "HSK 2", "HSK 3", "HSK 4", "HSK 5", "HSK 6")
+        assertTrue("Chinese estimate must stay on the HSK scale: ${formal.level}", formal.level in ranks)
         assertTrue(
             "formal long Chinese (${formal.level}) should rank above easy Chinese (${easy.level})",
             ranks.indexOf(formal.level) > ranks.indexOf(easy.level),
         )
         assertTrue(formal.reasons.any { it.startsWith("chinese_formal=") })
         // Japanese grammar levels are not applied to Chinese text.
-        assertTrue(formal.reasons.any { it == "grammar=hard:0,easy:0" })
+        assertTrue(formal.reasons.none { it.startsWith("grammar=") })
 
         // Same text without a language still uses the Japanese heuristic (parity).
         val japanese = NewsTextAnalyzer.estimateLevel(easyText)

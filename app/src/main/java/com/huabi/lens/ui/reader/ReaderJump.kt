@@ -65,11 +65,21 @@ object ReaderLayout {
     const val textChromeInsetDp: Int = 196
 
     /**
+     * Compact top chrome height for image/manga/PDF pages: one slim title row
+     * and a hairline progress bar. Removing the audio controls for image
+     * pages gives the artwork most of the screen.
+     */
+    const val imageChromeInsetDp: Int = 74
+
+    /**
      * Bottom clearance for transient cards/chips while the bottom chrome is
      * visible, so hoisted overlays sit above the chrome controls instead of
      * covering them. Includes the chrome panel plus its outer inset.
      */
     const val overlayBottomClearanceDp: Int = 156
+
+    /** Bottom clearance for the single-row image/manga page bar. */
+    const val imageOverlayBottomClearanceDp: Int = 80
 
     /** Minimum usable height a transient card keeps when chrome clearance is
      *  tightened on short (landscape) screens. */

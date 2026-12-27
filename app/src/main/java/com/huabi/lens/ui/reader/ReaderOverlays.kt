@@ -37,6 +37,8 @@ class ReaderTextOverlayState {
     var sentence: ReaderSentenceUiState? by mutableStateOf(null)
     internal var lookupJob: Job? = null
     internal var sentenceJob: Job? = null
+    /** Replaces the open lookup card's sentence and retranslates it. */
+    internal var sentenceEditHandler: ((String) -> Unit)? = null
 
     fun closeLookup() {
         lookupJob?.cancel()
@@ -71,7 +73,9 @@ class ReaderImageOverlayState {
     var activeOcrWord: ReaderOcrWordBox? by mutableStateOf(null)
     var lookupState: ReaderLookupUiState by mutableStateOf(ReaderLookupUiState.Idle)
     internal var lookupJob: Job? = null
-    internal var ocrWordTap: ((ReaderWordSpan, String?) -> Unit)? = null
+    internal var ocrWordTap: ((ReaderWordSpan, String?, String?) -> Unit)? = null
+    /** Replaces the open lookup card's sentence and retranslates it. */
+    internal var sentenceEditHandler: ((String) -> Unit)? = null
 
     fun closeLookup() {
         lookupJob?.cancel()
@@ -100,6 +104,8 @@ internal fun ReaderLookupOverlay(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     sourceLangId: SourceLangId? = null,
+    onEditSentence: ((String) -> Unit)? = null,
+    preferSentenceTab: Boolean = false,
 ) {
     if (state !is ReaderLookupUiState.Result) {
         if (state is ReaderLookupUiState.Loading) {
@@ -173,6 +179,8 @@ internal fun ReaderLookupOverlay(
                 }
             }
         } else null,
+        onEditSentence = onEditSentence,
+        preferSentenceTab = preferSentenceTab,
         modifier = modifier,
     )
 }
@@ -199,6 +207,7 @@ internal fun BoxScope.ReaderTextOverlays(
             .align(Alignment.BottomCenter)
             .padding(8.dp),
         sourceLangId = sourceLangId,
+        onEditSentence = overlay.sentenceEditHandler,
     )
     overlay.sentence?.let { sentence ->
         ReaderSentenceCard(

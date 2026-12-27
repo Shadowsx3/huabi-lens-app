@@ -276,6 +276,7 @@ private fun NewsHeader(state: NewsUiState, onRefresh: () -> Unit) {
                         text = status,
                         color = retro.textMuted,
                         fontSize = 11.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
@@ -283,7 +284,8 @@ private fun NewsHeader(state: NewsUiState, onRefresh: () -> Unit) {
                         Text(
                             text = stringResource(R.string.news_sources_ready, state.syncedSourceCount(), state.sources.size),
                             color = retro.textHint,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -337,7 +339,6 @@ private fun SectionTabs(state: NewsUiState, onSection: (NewsSection) -> Unit) {
             label = stringResource(R.string.news_tab_offline),
             selected = state.section == NewsSection.OFFLINE,
             onClick = { onSection(NewsSection.OFFLINE) },
-            fill = if (state.section == NewsSection.OFFLINE) null else retro.titleYellow,
         )
     }
 }
@@ -1097,7 +1098,7 @@ private fun ArticleCard(
                             RetroPill(stringResource(R.string.news_saved_badge), fill = retro.titlePink, textColor = retro.titleInk)
                         }
                         if (article.saved && article.hasBody) {
-                            RetroPill(stringResource(R.string.news_offline_ready), fill = retro.titleYellow, textColor = retro.titleInk)
+                            RetroPill(stringResource(R.string.news_offline_ready), fill = retro.panelSoft, textColor = retro.textMuted)
                         }
                         if (article.read) {
                             RetroPill(stringResource(R.string.news_read_badge), fill = retro.panelSoft, textColor = retro.textMuted)
@@ -1151,8 +1152,8 @@ private fun ArticleCard(
 }
 
 private fun levelFill(level: String, retro: RetroStyle): Color = when (level.uppercase()) {
-    "N5", "N4" -> retro.titleTeal
-    "N3" -> retro.titleYellow
+    "N5", "N4", "HSK 1", "HSK 2" -> retro.titleTeal
+    "N3", "HSK 3", "HSK 4" -> retro.titleYellow
     else -> retro.titleBerry
 }
 
@@ -1589,7 +1590,7 @@ private fun OfflineSavedRow(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (article.hasBody) {
-                        RetroPill(stringResource(R.string.news_offline_ready), fill = retro.titleTeal, textColor = retro.titleInk)
+                        RetroPill(stringResource(R.string.news_offline_ready), fill = retro.panelSoft, textColor = retro.textMuted)
                     } else {
                         RetroPill(stringResource(R.string.news_offline_missing), fill = retro.titleOrange, textColor = retro.titleInk)
                     }

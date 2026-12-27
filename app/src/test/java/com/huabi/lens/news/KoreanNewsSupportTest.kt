@@ -87,9 +87,7 @@ class KoreanNewsSupportTest {
 
         assertEquals(NewsSources.defaults, NewsSources.defaultsFor(SourceLangId.JA))
         assertEquals(NewsSources.defaults, NewsSources.defaultsFor(SourceLangId.EN))
-        assertEquals(NewsSources.defaults, NewsSources.defaultsFor(SourceLangId.ZH))
         assertEquals(NewsSources.defaults, NewsSources.defaultsFor("ja"))
-        assertEquals(NewsSources.defaults, NewsSources.defaultsFor("zh-Hant"))
         assertEquals(NewsSources.defaults, NewsSources.defaultsFor(null as SourceLangId?))
 
         assertTrue(NewsLanguages.isKorean("ko"))
@@ -111,6 +109,9 @@ class KoreanNewsSupportTest {
         assertEquals("ko", korean.language)
         assertEquals("B1", korean.level)
         assertFalse(korean.builtIn)
+        // Chinese feeds use HSK, including a legacy N default.
+        assertEquals("HSK 4", NewsSources.customSource("c_zh", "News", "https://example.test/zh.xml", language = "zh").level)
+        assertEquals("HSK 4", NewsSources.customSource("c_zh2", "News", "https://example.test/zh2.xml", language = "zh-Hant", level = "N3").level)
         // Other languages keep the existing JLPT default for custom feeds.
         assertEquals("N3", NewsSources.customSource("c_ja", "News", "https://example.test/ja.xml").level)
         assertEquals("N2", NewsSources.customSource("c_ja2", "News", "https://example.test/ja2.xml", level = "N2").level)
@@ -134,6 +135,16 @@ class KoreanNewsSupportTest {
         assertEquals("B1", custom.level)
         assertEquals("Custom feed", custom.levelNote)
         assertEquals(listOf("ko_nocut", "ko_bbc", custom.id), koRepo.sources().map { it.id })
+
+        val zhRepo = NewsRepository(
+            fetcher = fetcher,
+            cacheDir = File(tempFolder.root, "zh_cache"),
+            builtInSources = NewsSources.defaultsFor(SourceLangId.ZH),
+            clock = { now },
+        )
+        val zhCustom = zhRepo.addCustomSource("中文订阅", "https://example.test/zh-feed.xml", "zh-Hans")
+        assertEquals("zh", zhCustom.language)
+        assertEquals("HSK 4", zhCustom.level)
 
         // Default repository construction keeps the Japanese pair.
         val jaRepo = NewsRepository(
@@ -374,5 +385,30 @@ class KoreanNewsSupportTest {
         val before = calls.size
         assertEquals("정부가 발표했습니다.", translator.translate("정부가 발표했습니다.", SourceLangId.KO, "ko"))
         assertEquals(before, calls.size)
+    }
+
+    @Test
+    fun chineseDefaultsUseChineseFeedsAndNeverMixWithJapanese() {
+        val simplified = NewsSources.defaultsFor(SourceLangId.ZH)
+        val traditional = NewsSources.defaultsFor(SourceLangId.ZH_HANT)
+        assertEquals(listOf(NewsSources.ZH_NYT), simplified)
+        assertEquals(listOf(NewsSources.ZH_BBC), traditional)
+        assertEquals(simplified, NewsSources.defaultsFor("zh"))
+        assertEquals(simplified, NewsSources.defaultsFor("zh-CN"))
+        assertEquals(traditional, NewsSources.defaultsFor("zh-Hant"))
+        assertEquals(traditional, NewsSources.defaultsFor("zh-TW"))
+        assertEquals(traditional, NewsSources.defaultsFor("zh_HK"))
+        for (source in simplified + traditional) {
+            assertTrue(NewsLanguages.isChinese(source.language))
+            assertTrue("Chinese feeds use HSK levels: ${source.level}", source.level.startsWith("HSK "))
+            assertTrue(source.language != "ja")
+            assertTrue(source.id !in setOf(NewsSources.NHK_EASY_ID, NewsSources.NHK_NEWS_ID, NewsSources.KO_NOCUT_ID, NewsSources.KO_BBC_ID))
+        }
+        assertTrue(simplified.all { it.language == "zh" })
+        assertTrue(traditional.all { it.language == "zh-Hant" })
+        // Japanese and Korean defaults stay clean too.
+        assertTrue(NewsSources.defaultsFor(SourceLangId.JA).all { it.language == "ja" })
+        assertTrue(NewsSources.defaultsFor(SourceLangId.KO).all { it.language == "ko" })
+        assertTrue((simplified + traditional).none { it.language == "ja" })
     }
 }

@@ -5,6 +5,9 @@
     <!-- Encabezado del inicio y secciones -->
     <string name="news_kicker">Noticias diarias</string>
     <string name="news_reader_kicker">Lector de estudio</string>
+    <string name="news_tools_text_size">Tamaño del texto</string>
+    <string name="news_tools_title">Herramientas de lectura</string>
+    <string name="news_tools_open">Herramientas de lectura</string>
     <string name="news_title">Lector de noticias</string>
     <string name="news_subtitle">Noticias diarias graduadas para leer, escuchar y aprender vocabulario</string>
     <string name="news_back">Volver</string>
@@ -102,7 +105,6 @@
     <string name="news_article_error">No se pudo cargar el artículo completo. %1$s</string>
     <string name="news_article_no_body">Esta fuente solo comparte titulares y resúmenes. Abre el artículo original para leer la historia completa.</string>
     <string name="news_open_source">Abrir artículo original</string>
-    <string name="news_open_source_hint">Se abre en tu navegador solo cuando lo tocas</string>
     <string name="news_toolbar_save">Guardar artículo</string>
     <string name="news_toolbar_unsave">Quitar marcador</string>
     <string name="news_toolbar_font_down">Texto más pequeño</string>
@@ -125,12 +127,12 @@
     <!-- Traducción -->
     <string name="news_translating">Traduciendo...</string>
     <string name="news_translation_failed">La traducción no está disponible en este dispositivo.</string>
-    <string name="news_translation_hint">Toca el botón T después de una oración para traducirla, o activa Traducir en la barra de herramientas para todo el artículo.</string>
 
     <!-- Tarjeta desplegable de gramática (al final del artículo) -->
     <string name="news_grammar_title">Gramática en este artículo</string>
     <string name="news_grammar_summary">%1$d puntos en este artículo</string>
-    <string name="news_grammar_hint">Toca un patrón para ver su significado y un ejemplo.</string>
+    <string name="news_grammar_hint">Toca un patrón para ver dónde se usa en este artículo.</string>
+    <string name="news_grammar_used_in">Usado en este artículo</string>
 
     <!-- Ficha de palabra -->
     <string name="news_word_title">Palabra</string>

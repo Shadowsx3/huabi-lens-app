@@ -298,12 +298,13 @@ fun ReaderImageBody(
         overlays.closeLookup()
     }
 
-    val onOcrWordTap: (ReaderWordSpan, String?) -> Unit = { span, rawSentence ->
+    val onOcrWordTap: (ReaderWordSpan, String?, String?) -> Unit = { span, rawSentence, rawContext ->
         overlays.lookupJob?.cancel()
         val sentence = rawSentence?.trim()?.takeIf { it.isNotEmpty() && it != span.surface.trim() }
+        val sentenceContext = rawContext?.trim()?.takeIf { it.isNotEmpty() && it != sentence }
         overlays.lookupState = ReaderLookupUiState.Loading(span.surface, span.reading)
         overlays.lookupJob = scope.launch {
-            val model = try {
+            val resolved = try {
                 ReaderLookupMapper.resolve(appCtx, span, sentence, sourceLangId = effectiveLangId)
             } catch (e: CancellationException) {
                 throw e
@@ -317,6 +318,11 @@ fun ReaderImageBody(
                         sentenceTranslationLoading = true,
                     )
                 }
+            }
+            val model = if (sentence != null) {
+                resolved.copy(sentenceContext = sentenceContext)
+            } else {
+                resolved
             }
             overlays.lookupState = ReaderLookupUiState.Result(model)
             if (sentence != null) {
@@ -358,12 +364,53 @@ fun ReaderImageBody(
 
     val onOcrBoxTap: (ReaderOcrWordBox) -> Unit = { box ->
         overlays.activeOcrWord = box
-        val sentence = overlays.ocrText?.let { raw ->
-            val idx = raw.indexOf(box.text)
-            if (idx >= 0) runCatching { ReaderSentence.sentenceAt(raw, idx) }.getOrNull() else null
-        }?.takeIf { it.isNotBlank() }
+        // The OCR text layer keeps groups (bubbles/paragraphs/menu rows) on
+        // its cached page lines. Cut the sentence from those lines so the
+        // lookup card gets the full sentence and its translation.
+        val cachedPage = listOf(page, page + 1)
+            .mapNotNull { index -> ocrCache.get(bookId, index) }
+            .firstOrNull { ocrPage ->
+                ocrPage.lines.any { line ->
+                    line.words.any { word -> word.rect == box.rect && word.text == box.text }
+                }
+            }
+        val ocrSentence = cachedPage?.let { ReaderOcrSentence.forBox(it, box) }
+        val sentence = ocrSentence?.sentence?.takeIf { it.isNotBlank() }
+            ?: overlays.ocrText?.let { raw ->
+                val idx = raw.indexOf(box.text)
+                if (idx >= 0) runCatching { ReaderSentence.sentenceAt(raw, idx) }.getOrNull() else null
+            }?.takeIf { it.isNotBlank() }
             ?: ocrParagraphs.firstOrNull { it.contains(box.text) }
-        onOcrWordTap(box.asReaderWordSpan(), sentence)
+        onOcrWordTap(box.asReaderWordSpan(), sentence, ocrSentence?.context)
+    }
+
+    val onEditSentence: (String) -> Unit = { raw ->
+        val current = overlays.lookupState as? ReaderLookupUiState.Result
+        if (current != null) {
+            val clean = raw.trim()
+            if (clean.isNotEmpty() && clean != current.model.sentence) {
+                val model = beginSentenceEdit(current.model, clean)
+                overlays.lookupState = ReaderLookupUiState.Result(model)
+                overlays.lookupJob?.cancel()
+                overlays.lookupJob = scope.launch {
+                    val updated = finishSentenceEdit(
+                        appCtx = appCtx,
+                        model = model,
+                        newSentence = clean,
+                        sentenceHook = sentenceHook,
+                        targetLang = targetLang,
+                        effectiveLangId = effectiveLangId,
+                    )
+                    val latest = overlays.lookupState
+                    if (latest is ReaderLookupUiState.Result &&
+                        latest.model.word == model.word &&
+                        latest.model.sentence == clean
+                    ) {
+                        overlays.lookupState = ReaderLookupUiState.Result(updated)
+                    }
+                }
+            }
+        }
     }
 
     val ready = loadState as? ImagePageLoad.Ready
@@ -503,6 +550,7 @@ fun ReaderImageBody(
         overlays.pageReady = ready != null
         overlays.lookupPageHandler = onLookupPage
         overlays.ocrWordTap = onOcrWordTap
+        overlays.sentenceEditHandler = onEditSentence
         overlays.ocrAwaiting = awaitingOcr
         if (overlays.ocrParagraphs != ocrParagraphs) overlays.ocrParagraphs = ocrParagraphs
     }
@@ -1023,8 +1071,8 @@ internal fun BoxScope.ReaderImageOverlays(
             paragraphs = overlay.ocrParagraphs,
             spans = overlay.ocrSpans,
             fontScale = settings.fontScale,
-            onWordTap = { span -> overlay.ocrWordTap?.invoke(span, null) },
-            onWordTapWithSentence = { span, sentence -> overlay.ocrWordTap?.invoke(span, sentence) },
+            onWordTap = { span -> overlay.ocrWordTap?.invoke(span, null, null) },
+            onWordTapWithSentence = { span, sentence -> overlay.ocrWordTap?.invoke(span, sentence, null) },
             onClose = { overlay.closeOcr() },
             modifier = Modifier
                 .fillMaxWidth()
@@ -1043,6 +1091,8 @@ internal fun BoxScope.ReaderImageOverlays(
             .align(Alignment.BottomCenter)
             .padding(8.dp),
         sourceLangId = sourceLangId,
+        onEditSentence = overlay.sentenceEditHandler,
+        preferSentenceTab = true,
     )
 }
 
