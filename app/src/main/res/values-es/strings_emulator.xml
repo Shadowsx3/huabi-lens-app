@@ -265,7 +265,7 @@
     <string name="gba_coach_4_title">Reanuda cuando quieras</string>
     <string name="gba_coach_4_body">Toca Reanudar para seguir jugando. El guardado automático guarda al salir; Guardados conserva cuatro partidas manuales con capturas.</string>
     <string name="gba_peek_forms_heading">FORMAS</string>
-    <string name="gba_peek_grammar_heading">GRAMÁTICA EN ESTA LÍNEA</string>
+    <string name="gba_peek_grammar_heading">GRAMÁTICA EN ESTA ORACIÓN</string>
     <string name="gba_clear_log_title">¿Borrar el registro?</string>
     <string name="gba_clear_log_message">Esto quita todas las líneas escaneadas y sus notas de esta sesión.</string>
     <string name="gba_clear_log_confirm">Borrar registro</string>
@@ -278,6 +278,18 @@
     <string name="gba_peek_sentence_position">Oración %1$d de %2$d</string>
     <string name="gba_peek_prev_sentence">Oración anterior</string>
     <string name="gba_peek_next_sentence">Oración siguiente</string>
+    <string name="gba_sentence_edit">Editar</string>
+    <string name="gba_sentence_edit_title">Editar oración</string>
+    <string name="gba_sentence_edit_hint">Corrige errores de OCR o ajusta la oración detectada y vuelve a traducirla.</string>
+    <string name="gba_sentence_edit_placeholder">Texto de la oración</string>
+    <string name="gba_sentence_edit_reset">Restablecer</string>
+    <string name="gba_sentence_edit_apply">Aplicar</string>
+    <string name="gba_sentence_edit_error_empty">La oración no puede estar vacía.</string>
+    <string name="gba_sentence_suggestions">Sugerencias</string>
+    <string name="gba_sentence_suggestions_hint">Toca una línea cercana para añadirla. Las sugerencias se actualizan mientras editas.</string>
+    <string name="gba_sentence_suggestion_before">Añadir antes</string>
+    <string name="gba_sentence_suggestion_after">Añadir después</string>
+    <string name="gba_sentence_suggestion_likely">Probable continuación</string>
     <string name="gba_log_short">Registro</string>
     <string name="cd_copy_source_text">Copiar texto de la pantalla</string>
     <string name="emulator_cheat_code_invalid">Ese no es un código de truco válido para esta consola. Revisa el formato y el ejemplo de abajo.</string>

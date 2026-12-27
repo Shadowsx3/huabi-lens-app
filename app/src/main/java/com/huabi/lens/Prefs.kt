@@ -936,10 +936,11 @@ class Prefs internal constructor(
         get() = sp.getBoolean(KEY_DEEPL_ENABLED, false)
         set(v) = sp.edit { putBoolean(KEY_DEEPL_ENABLED, v) }
 
-    /** User's explicit "use Lingva?" toggle. Default false: a fresh install
-     *  is offline by default and online translation is opt-in. */
+    /** User's explicit "use Lingva?" toggle. Default true: Lingva is the
+     *  default online translator, and when the device has no internet the
+     *  waterfall uses the offline translators for that session instead. */
     var lingvaEnabled: Boolean
-        get() = sp.getBoolean(KEY_LINGVA_ENABLED, false)
+        get() = sp.getBoolean(KEY_LINGVA_ENABLED, true)
         set(v) = sp.edit { putBoolean(KEY_LINGVA_ENABLED, v) }
 
     /** "Use Firefox Translations (Bergamot) offline?" toggle. Default true so the
@@ -1193,11 +1194,11 @@ class Prefs internal constructor(
         get() = sp.getBoolean("capture_onboarding_skipped", false)
         set(v) = sp.edit { putBoolean("capture_onboarding_skipped", v) }
 
-    /** Explicit opt-in for online translation services. Off by default so
-     *  fresh installs and ordinary use stay strictly on-device; enabling or
-     *  adding a service in Translation services turns it on. */
+    /** Online translation services are available by default (fresh installs
+     *  ship Lingva enabled), while other services still only run when the user
+     *  adds or enables them. A stored explicit false keeps services off. */
     var onlineTranslationOptIn: Boolean
-        get() = sp.getBoolean("online_translation_opt_in", false)
+        get() = sp.getBoolean("online_translation_opt_in", true)
         set(v) = sp.edit { putBoolean("online_translation_opt_in", v) }
 
     /** On-device OCR preprocessing profile key (see [OcrQualityProfile]). */

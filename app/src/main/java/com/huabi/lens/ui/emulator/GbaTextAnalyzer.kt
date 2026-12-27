@@ -1244,80 +1244,10 @@ object GbaTextAnalyzer {
         var cleaned = cleanOcrText(raw)
         if (cleaned.isEmpty()) return cleaned
         cleaned = cleaned.trim { it in EDGE_BULLETS || it.isWhitespace() }
-        var changed = true
-        while (changed && cleaned.isNotEmpty()) {
-            changed = false
-            val first = cleaned.first()
-            if (first in LEADING_ARROWS) {
-                cleaned = cleaned.drop(1).trimStart()
-                changed = true
-                continue
-            }
-            if (first == 'レ' || first == 'ト') {
-                val next = cleaned.getOrNull(1)
-                if (next != null && isHiraganaOrHan(next)) {
-                    cleaned = cleaned.drop(1).trimStart()
-                    changed = true
-                    continue
-                }
-            }
-            if (first == 'D' || first == 'd') {
-                val rest = cleaned.drop(1)
-                val after = rest.trimStart()
-                val next = after.firstOrNull()
-                val separated = rest.isEmpty() || rest.first().isWhitespace() ||
-                    rest.first() in ".:)-|]"
-                val cursor = next != null && if (separated) {
-                    isCjkChar(next)
-                } else {
-                    // Directly attached D before Japanese text ("Dはじめから").
-                    // Exclude katakana so labels like "Dボタン" survive.
-                    isHiraganaOrHan(next)
-                }
-                if (cursor) {
-                    cleaned = after
-                    changed = true
-                    continue
-                }
-            }
-        }
+        val drop = com.huabi.lens.ocr.core.OcrTextRepair.leadingCursorDropCount(cleaned)
+        if (drop > 0) cleaned = cleaned.drop(drop)
         cleaned = cleaned.trim { it in EDGE_BULLETS || it.isWhitespace() }
-        return repairOcrJapanese(cleaned)
-    }
-
-    /**
-     * Small, conservative repairs for high-frequency OCR slips seen on pixel
-     * fonts: a menu cursor misread as a leading kana (じ/し/レ) before a known
-     * word, and dakuten moved/added on こ in common words (おとごのこ ->
-     * おとこのこ, おんなのご -> おんなのこ). Without this, "おんなのご!" has no
-     * dictionary entry and machine translation invents nonsense ("shhhh").
-     */
-    private fun repairOcrJapanese(text: String): String {
-        if (text.isEmpty()) return text
-        var out = text
-        val known = listOf(
-            "おとこのこ", "おんなのこ", "おとごのこ", "おとこのご", "おんなのご",
-            "はじめから", "つづきから", "おわる", "つづける",
-        )
-        for (word in known) {
-            for (prefix in listOf("じ", "し", "レ", "ト")) {
-                val bad = prefix + word
-                if (out.startsWith(bad)) {
-                    val next = out.getOrNull(bad.length)
-                    if (next == null || next in "！!…。？?") {
-                        out = out.removePrefix(prefix)
-                        break
-                    }
-                }
-            }
-        }
-        return out
-            .replace("おとごのこ", "おとこのこ")
-            .replace("おとこのご", "おとこのこ")
-            .replace("おんなのご", "おんなのこ")
-            .replace("おなまえをどうそ", "おなまえをどうぞ")
-            .replace("ホームページだっこ", "ホームページごっこ")
-            .replace("ほーむぺーじだっこ", "ほーむぺーじごっこ")
+        return com.huabi.lens.ocr.core.OcrTextRepair.repairKnownJapanese(cleaned)
     }
 
     internal fun cleanGameItemForTest(raw: String): String = cleanGameItem(raw)
@@ -1652,42 +1582,24 @@ object GbaTextAnalyzer {
             }
             return Translation(null, failed = false)
         }
-        // Common menu prompts whose literal phrase confuses the small offline
-        // NMT model (name entry screens appear at the start of many RPGs).
-        if (target == "en") {
-            val key = clean.trimEnd { it in "！!？?…。、.," }.trim()
-            val override = COMMON_EN_LINE_OVERRIDES[key]
-            if (override != null) return Translation(formatDictionaryGloss(override, clean), failed = false)
+        // Shared short-line pass: checked dictionary gloss for standalone
+        // words and verified prompts before the tiny NMT model can hallucinate.
+        val checkedLine = try {
+            com.huabi.lens.language.ShortLineTranslation.tryTranslate(
+                ctx, clean, source, target,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
         }
-        // Short standalone menu/dialogue labels ("おとこのこ！", "おんなのこ！",
-        // "セーブ", "はじめまして！") translate far better from the installed
-        // dictionary than from a tiny phrase NMT model, which tends to
-        // romanize or hallucinate single words ("Otoko!", "nyako!"). Only a
-        // short punctuation-trimmed word with no spaces takes this route; real
-        // sentences still go to the sentence translator.
-        val shortWord = clean.trimEnd { it in "！!？?…。、.," }.trim()
-        if (shortWord.isNotEmpty() && shortWord.length <= 8 && shortWord.none { it.isWhitespace() } &&
-            (source == SourceLangId.JA || source == SourceLangId.ZH ||
-                source == SourceLangId.ZH_HANT || source == SourceLangId.KO)
-        ) {
-            val gloss = try {
-                dictionaryTranslation(ctx, shortWord, source)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Throwable) {
-                null
+        if (!checkedLine.isNullOrBlank()) {
+            val localized = if (target == "zh") {
+                localizeNewsTranslation(checkedLine, target, prefs.targetChineseVariant)
+            } else {
+                checkedLine
             }
-            if (!gloss.isNullOrBlank() &&
-                !com.huabi.lens.language.OfflineFallbackTranslators.isDegenerateTranslation(gloss)
-            ) {
-                val formatted = formatDictionaryGloss(gloss, clean)
-                val localized = if (target == "zh") {
-                    localizeNewsTranslation(formatted, target, prefs.targetChineseVariant)
-                } else {
-                    formatted
-                }
-                return Translation(localized, failed = false)
-            }
+            return Translation(localized, failed = false)
         }
         return try {
             val translated = withContext(Dispatchers.IO) {
@@ -1712,66 +1624,6 @@ object GbaTextAnalyzer {
         } catch (_: Throwable) {
             Translation(null, failed = true)
         }
-    }
-
-    /** Frequent standalone game prompts with a checked English rendering. */
-    private val COMMON_EN_LINE_OVERRIDES = mapOf(
-        "おなまえをどうぞ" to "Please enter your name",
-        "おなまえをどうぞ!" to "Please enter your name!",
-        "おなまえをどうぞ！" to "Please enter your name!",
-        "きみのなまえ" to "Your name",
-        "キミのなまえ" to "Your name",
-        "なまえをいれてください" to "Please enter a name",
-    )
-
-    /** Sentence-style presentation for a dictionary gloss used as a line
-     *  translation: capital first letter, keep !/? from the source line. */
-    private fun formatDictionaryGloss(gloss: String, sourceLine: String): String {
-        var out = gloss.trim()
-        if (out.isEmpty()) return out
-        if (out.first().isLowerCase()) out = out.replaceFirstChar { it.uppercaseChar() }
-        while (out.isNotEmpty() && out.last() in ".;；。") out = out.dropLast(1).trimEnd()
-        val suffix = when (sourceLine.trimEnd().lastOrNull()) {
-            '！', '!' -> "!"
-            '？', '?' -> "?"
-            else -> ""
-        }
-        if (suffix.isNotEmpty() && !out.endsWith(suffix)) out += suffix
-        return out
-    }
-
-    /** First concise dictionary gloss for a short single word, or null. */
-    private suspend fun dictionaryTranslation(
-        ctx: Context,
-        word: String,
-        source: SourceLangId,
-    ): String? {
-        if ((source == SourceLangId.ZH || source == SourceLangId.ZH_HANT) &&
-            !LanguagePackStore.isInstalled(ctx.applicationContext, SourceLangId.ZH)
-        ) return null
-        val engine = try {
-            SourceLanguageEngines.get(ctx.applicationContext, source)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Throwable) {
-            null
-        } ?: return null
-        val response = try {
-            withContext(Dispatchers.IO) { engine.lookup(word, null) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Throwable) {
-            null
-        } ?: return null
-        val gloss = response.entries.asSequence()
-            .flatMap { it.senses.asSequence() }
-            .flatMap { it.targetDefinitions.asSequence() }
-            .map { it.trim().trimEnd(';', '；', '.', '。') }
-            .firstOrNull { it.isNotEmpty() }
-            ?: return null
-        // Reject an unexpected source-script definition.
-        if (gloss.any { it in '\u3040'..'\u30ff' }) return null
-        return gloss
     }
 
     private fun com.huabi.lens.language.ChineseScriptVariant.Companion.isTraditionalTarget(

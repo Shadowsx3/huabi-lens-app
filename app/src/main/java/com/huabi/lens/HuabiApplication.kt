@@ -162,8 +162,13 @@ class HuabiApplication : Application() {
         // current network at once and must find the cooldown.
         val sharedPrefs = getSharedPreferences("huabi_prefs", Context.MODE_PRIVATE)
         OnlineServiceStore.init(this)
-        // Strictly on-device by default: online translation services are not
-        // even registered until the user opts in from Translation services.
+        // Online services (Lingva by default) are skipped for a pass while
+        // the device has no network; the waterfall then uses the offline
+        // translators for that session and returns to online automatically
+        // when connectivity is back.
+        TranslationBackendRegistry.onlineAvailable = {
+            com.huabi.lens.net.NetworkConnectivity.isAvailable(this)
+        }
         val onlineBackends = if (Prefs(this).onlineTranslationOptIn) {
             OnlineServiceStore.all().map {
                 OnlineBackendFactory.build(this, sharedPrefs, it)

@@ -53,6 +53,9 @@ internal class WordRowList<T>(
      *  true where the row is where the word is read, false for a list whose
      *  rows tap through to the word's own page. */
     private val full: Boolean = false,
+    /** Compact cells for secondary sections (Words / Other matches): head
+     *  and short gloss preview only; tapping opens the full page. */
+    private val compact: Boolean = false,
     /** Lens card: Definitions / Grammar tabs and paginated definitions. */
     private val tabs: Boolean = false,
     /** The page laid the rows out, or no layout will follow for them: the
@@ -354,6 +357,7 @@ internal class WordRowList<T>(
                 showCharsTab = entry.showCharsTab,
                 showConjTab = entry.showConjTab,
                 showSentenceTab = entry.showSentenceTab,
+                compact = compact,
             )
         }
         val backRow = back?.let { DefRow.More(BACK_ID, it) }
@@ -733,6 +737,8 @@ internal fun wordRowList(
     /** Whether the rows' definition links (and the character strip's
      *  references) are live; true for the dictionary search screen. */
     full: Boolean = false,
+    /** Compact cells for secondary sections (Words / Other matches). */
+    compact: Boolean = false,
     /** Lens-style Definitions / Grammar tabs. */
     tabs: Boolean = false,
 ) = WordRowList(
@@ -743,6 +749,7 @@ internal fun wordRowList(
         else cardDocTheme(ctx, WordRowList.GLOSS_SP * scale, twoColumnsWhenWide, cardColor)
     },
     full = full,
+    compact = compact,
     tabs = tabs,
     onLayout = onLayout,
 )

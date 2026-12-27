@@ -23,7 +23,7 @@ Huabi Lens is a free, open-source Android app for reading and playing in Japanes
 - **Camera and image import:** point the camera at text in the world, or share screenshots, images, PDFs and comic archives to Huabi Lens.
 - **Speech and audio:** device text-to-speech voices, optional online voices, optional pronunciation clips and optional game-audio capture for study cards.
 - **LAN companion page:** an optional, token-protected web page served on your own Wi-Fi for a second screen. No account and no outside service.
-- **Optional online services:** add your own online translation or voice provider, or a known-word sync server. Everything online stays off until you choose it.
+- **Smart online + offline translation:** Lingva online translation is enabled by default, with automatic offline fallback when there is no internet for the session. Other online translation or voice providers and the optional known-word sync server are opt-in.
 
 ## Screenshots
 
@@ -38,7 +38,7 @@ Huabi Lens is distributed as an APK from GitHub Releases. No store account or su
 3. Open the downloaded APK and tap **Install**.
 4. On first launch, choose your languages and the packs you want, and grant only the optional permissions you need.
 
-The current build is `4.5.0-huabi.1` (version code 30). Updates are manual: install the newer APK over the existing app. If Android reports a signing mismatch, uninstall the old app first (this clears its local data).
+The current build is `4.5.1-huabi.1` (version code 31). Updates are manual: install the newer APK over the existing app. If Android reports a signing mismatch, uninstall the old app first (this clears its local data).
 
 ## Requirements
 
@@ -142,7 +142,7 @@ cargo test --manifest-path rust/huabi-core/Cargo.toml
 Huabi Lens is built to work without an account, a cloud or a connection.
 
 - **On-device by default:** OCR, tokenization, dictionary lookup, grammar analysis and offline translation run on the phone. There are no analytics, advertising or crash-reporting SDKs, and no telemetry.
-- **Online translation is off by default:** online translation providers are disabled and not registered until you add and enable one. The same applies to optional online voices.
+- **Smart online + offline translation:** Lingva is enabled by default for online translation, and when the device has no internet the app automatically uses the offline translators for that session and returns to Lingva when connectivity comes back. Other online providers still require adding a key or enabling them; optional online voices remain opt-in.
 - **History is off by default:** translation history and captured-image history are opt-in. The word log, reader library, settings and saves are stored in app-private storage on the device.
 - **Network use is deliberate:** the app goes online only to download packs or models you request, refresh daily news, use an online service you configured, use the LAN companion page while you have started it, or load optional extras you ask for while viewing a word (such as additional example sentences or pronunciation recordings). Update checks are never automatic; updates are installed from Releases.
 - **Optional known-word sync:** only contacts the server URL you enter, and only after you configure it.

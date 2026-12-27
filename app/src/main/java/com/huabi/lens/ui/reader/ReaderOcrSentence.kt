@@ -43,20 +43,43 @@ object ReaderOcrSentence {
         }
         if (hitIndex < 0) return box.text.trim().takeIf { it.isNotEmpty() }?.let { Result(it) }
 
-        // Group lines into sentence blocks: same OCR group, or adjacent lines
-        // whose geometry and text flow continue the same sentence.
-        val blockOf = IntArray(lines.size)
-        var blockId = 0
-        for (i in 1 until lines.size) {
-            if (continuesBlock(lines[i - 1], lines[i])) {
-                blockOf[i] = blockId
+        // Group lines into sentence blocks: every line of the same OCR group
+        // belongs together (even when another group is interleaved in the
+        // list), and page-neighbouring lines whose geometry and text flow
+        // continue the same sentence join as well.
+        val parent = IntArray(lines.size) { it }
+        fun find(index: Int): Int {
+            var root = index
+            while (parent[root] != root) {
+                parent[root] = parent[parent[root]]
+                root = parent[root]
+            }
+            return root
+        }
+        fun union(a: Int, b: Int) {
+            val rootA = find(a)
+            val rootB = find(b)
+            if (rootA != rootB) parent[rootB] = rootA
+        }
+        val groupAnchor = HashMap<Int, Int>()
+        for (index in lines.indices) {
+            val group = lines[index].groupIndex
+            if (group < 0) continue
+            val anchor = groupAnchor[group]
+            if (anchor == null) {
+                groupAnchor[group] = index
             } else {
-                blockId++
-                blockOf[i] = blockId
+                union(anchor, index)
             }
         }
-        val blockLines = lines.filterIndexed { index, _ -> blockOf[index] == blockOf[hitIndex] }
-            .ifEmpty { listOf(lines[hitIndex]) }
+        for (i in 1 until lines.size) {
+            if (continuesBlock(lines[i - 1], lines[i])) union(i - 1, i)
+        }
+        val hitRoot = find(hitIndex)
+        val blockLines = readingOrder(
+            lines.filterIndexed { index, _ -> find(index) == hitRoot }
+                .ifEmpty { listOf(lines[hitIndex]) },
+        )
         val combined = groupText(blockLines)
         if (combined.isEmpty()) return null
         val ocrLines = blockLines.map { lineBoxToOcrLine(it, combined) }
@@ -74,17 +97,53 @@ object ReaderOcrSentence {
         return Result(sentence = sentence, context = context)
     }
 
+    /**
+     * Put one block's lines in reading order regardless of the order the OCR
+     * engine or a caller listed them: vertical columns read right-to-left
+     * (then top-to-bottom), horizontal lines top-to-bottom (then left-to-
+     * right). A block that genuinely mixes orientations keeps engine order
+     * because there is no single geometric axis that orders both.
+     */
+    private fun readingOrder(block: List<ReaderOcrLineBox>): List<ReaderOcrLineBox> {
+        if (block.size < 2) return block
+        val verticalCount = block.count { it.vertical }
+        return when (verticalCount) {
+            block.size -> block.sortedWith(
+                compareByDescending<ReaderOcrLineBox> { it.rect.centerX }
+                    .thenBy { it.rect.top }
+                    .thenBy { it.rect.left },
+            )
+            0 -> block.sortedWith(
+                compareBy<ReaderOcrLineBox> { it.rect.top }
+                    .thenBy { it.rect.left },
+            )
+            else -> block
+        }
+    }
+
     private fun continuesBlock(prev: ReaderOcrLineBox, next: ReaderOcrLineBox): Boolean {
         // Lines already grouped by OCR belong to one block; OcrSentenceCutter
         // later decides wrapped paragraph vs menu rows inside the group.
         if (prev.groupIndex >= 0 && prev.groupIndex == next.groupIndex) return true
         if (prev.vertical != next.vertical) return false
-        if (endsSentence(prev.text)) return false
-        return if (prev.vertical) {
-            verticalAdjacent(prev.rect, next.rect) && continuesText(prev.text, next.text)
-        } else {
-            horizontalAdjacent(prev.rect, next.rect) && continuesText(prev.text, next.text)
+        // Across two different OCR groups, trust only an explicit mid-sentence
+        // marker. A leading hiragana alone is too weak: two independent
+        // stacked bubbles can end without punctuation and start with hiragana.
+        val allowWeakStart = prev.groupIndex < 0 || next.groupIndex < 0
+        if (prev.vertical) {
+            val prevIsRight = prev.rect.centerX >= next.rect.centerX
+            val right = if (prevIsRight) prev else next
+            val left = if (prevIsRight) next else prev
+            if (endsSentence(right.text)) return false
+            return verticalAdjacent(right.rect, left.rect) &&
+                continuesText(right.text, left.text, allowWeakStart)
         }
+        val prevIsUpper = prev.rect.centerY <= next.rect.centerY
+        val upper = if (prevIsUpper) prev else next
+        val lower = if (prevIsUpper) next else prev
+        if (endsSentence(upper.text)) return false
+        return horizontalAdjacent(upper.rect, lower.rect) &&
+            continuesText(upper.text, lower.text, allowWeakStart)
     }
 
     private fun horizontalAdjacent(prev: ReaderOcrRect, next: ReaderOcrRect): Boolean {
@@ -117,12 +176,12 @@ object ReaderOcrSentence {
 
     private fun endsSentence(text: String): Boolean {
         var t = text.trimEnd()
-        while (t.isNotEmpty() && t.last() in "」』）)】]〕〉》”’\"'") t = t.dropLast(1)
+        while (t.isNotEmpty() && t.last() in "」』）)】]〕〉》］｝”’\"'") t = t.dropLast(1)
         if (t.isEmpty()) return false
         return t.last() in "。！？!?…．."
     }
 
-    private fun continuesText(prev: String, next: String): Boolean {
+    private fun continuesText(prev: String, next: String, allowWeakStart: Boolean): Boolean {
         val p = prev.trimEnd()
         val q = next.trimStart()
         if (p.isEmpty() || q.isEmpty()) return false
@@ -131,30 +190,43 @@ object ReaderOcrSentence {
         if (last in "「『（(【[〈《“") return true
         if (last in "のをにはがでとおへやてばしも") return true
         val first = q.first()
-        if (first in "。、，,.:;；」』）)】]〕〉》”’") return true
+        if (first in "。、，,.:;；」』）)】]〕〉》］｝”’") return true
         if (first in "っゃゅょぁぃぅぇぉッャュョァィゥェォー") return true
+        if (!allowWeakStart) return false
         // A line starting with hiragana is usually the continuation of a
-        // Japanese sentence (auxiliary, particle or okurigana).
+        // Japanese sentence (auxiliary, particle or okurigana). An English
+        // wrapped continuation line usually starts lowercase.
         if (first in '\u3040'..'\u309f') return true
+        if (first in 'a'..'z') return true
         return false
     }
 
     /** Combined text of one OCR group/block in reading order. */
     internal fun groupText(groupLines: List<ReaderOcrLineBox>): String {
         if (groupLines.isEmpty()) return ""
-        val unspaced = groupLines.any { line ->
-            line.text.any { ch ->
-                ch in '\u3040'..'\u30ff' || ch in '\u4e00'..'\u9fff' ||
-                    ch in '\u3000'..'\u303f' || ch in '\uff00'..'\uffef'
+        val out = StringBuilder()
+        for (line in groupLines) {
+            val part = line.text.trim()
+            if (part.isEmpty()) continue
+            if (out.isNotEmpty()) {
+                val last = out[out.length - 1]
+                val first = part[0]
+                // Japanese/Chinese joins lines directly; space-delimited
+                // languages (English, Korean) need one space at the break.
+                if (!isUnspacedCjk(last) && !isUnspacedCjk(first)) out.append(' ')
             }
+            out.append(part)
         }
-        val separator = if (unspaced) "" else " "
-        return groupLines.joinToString(separator) { it.text.trim() }
+        return out.toString()
     }
+
+    private fun isUnspacedCjk(ch: Char): Boolean =
+        ch in '\u3040'..'\u30ff' || ch in '\u4e00'..'\u9fff' ||
+            ch in '\u3000'..'\u303f' || ch in '\uff00'..'\uffef'
 
     private fun lineBoxToOcrLine(line: ReaderOcrLineBox, groupText: String): OcrManager.OcrLine =
         OcrManager.OcrLine(
-            text = line.text,
+            text = line.text.trim(),
             bounds = Rect(
                 line.rect.left.toInt(),
                 line.rect.top.toInt(),
@@ -169,7 +241,7 @@ object ReaderOcrSentence {
     /** Character offset of [box] inside its line, using the box's geometry
      *  to pick the right occurrence when a word repeats on the line. */
     private fun wordOffsetInLine(line: ReaderOcrLineBox, box: ReaderOcrWordBox): Int {
-        val text = line.text
+        val text = line.text.trim()
         val needle = box.text
         if (needle.isEmpty()) return 0
         val first = text.indexOf(needle)
@@ -179,9 +251,9 @@ object ReaderOcrSentence {
         val span = if (line.vertical) line.rect.height else line.rect.width
         if (span <= 0f) return first
         val fraction = if (line.vertical) {
-            ((box.rect.top - line.rect.top) / span).coerceIn(0f, 1f)
+            ((box.rect.centerY - line.rect.top) / span).coerceIn(0f, 1f)
         } else {
-            ((box.rect.left - line.rect.left) / span).coerceIn(0f, 1f)
+            ((box.rect.centerX - line.rect.left) / span).coerceIn(0f, 1f)
         }
         val expected = (fraction * text.length).toInt()
         return generateSequence(first) { prev ->

@@ -63,6 +63,32 @@ object TranslationBackendRegistry {
     @Volatile private var backends: List<TranslationBackend> = emptyList()
     @Volatile private var orderOverride: List<BackendId>? = null
 
+    /** Whether the device currently has a network for
+     *  [TranslationBackend.requiresInternet] backends. Production wires this
+     *  to [com.huabi.lens.net.NetworkConnectivity.isAvailable]; the default
+     *  true keeps pure-JVM tests online. When false, online tiers are skipped
+     *  for the pass (no request, no failure, no cooldown) and the offline
+     *  tiers serve instead; connectivity returning restores online use and
+     *  the cache's preferred-id reconcile drops offline-session entries. */
+    @Volatile var onlineAvailable: () -> Boolean = { true }
+
+    private fun isOnlineNow(): Boolean =
+        try { onlineAvailable.invoke() } catch (_: Throwable) { true }
+
+    /** Conservative output cleanup + degenerate guard for every backend,
+     *  online or offline, so a looping/hallucinated result never wins the
+     *  waterfall on any surface. Returns null when the reply is unusable. */
+    private fun checkedOutput(input: String, raw: String, rejectEmpty: Boolean): String? {
+        val cleaned = com.huabi.lens.language.ShortLineTranslation
+            .cleanNmtOutput(raw, capitalize = false)
+        val inputHasText = input.any { it.isLetterOrDigit() }
+        if (inputHasText && cleaned.isEmpty()) return if (rejectEmpty) null else cleaned
+        if (inputHasText && cleaned.isNotEmpty() &&
+            com.huabi.lens.language.OfflineFallbackTranslators.isDegenerateTranslation(cleaned)
+        ) return null
+        return cleaned
+    }
+
     /**
      * Receives each waterfall pass's online outcomes: one [OnlineAttempt]
      * per online service ([TranslationBackend.requiresInternet]) the pass
@@ -172,14 +198,17 @@ object TranslationBackendRegistry {
      *  usable backend for the pair not currently in a cooldown, i.e. the one
      *  the waterfall would engage first. Null when none is configured. Used by
      *  the short-text route's LLM bypass, which keys on WHO would serve. */
-    fun preferredBackend(source: String, target: String): TranslationBackend? =
-        orderedBackends()
+    fun preferredBackend(source: String, target: String): TranslationBackend? {
+        val online = isOnlineNow()
+        return orderedBackends()
             .firstOrNull { backend ->
                 if (backend.isDegradedFallback) return@firstOrNull false
+                if (backend.requiresInternet && !online) return@firstOrNull false
                 if (!backend.isUsable(source, target)) return@firstOrNull false
                 val cool = (backend as? Cooldownable)?.unavailableUntil()
                 cool == null || cool <= System.currentTimeMillis()
             }
+    }
 
     /** Run the waterfall: try each [orderedBackends] entry in order,
      *  skipping those whose [TranslationBackend.isUsable] is false, and
@@ -241,8 +270,13 @@ object TranslationBackendRegistry {
         var eventful = false
         val attempts = ArrayList<OnlineAttempt>(2)
         try {
+            val online = isOnlineNow()
             for (backend in ordered) {
                 if (!chosen && !backend.isUsable(source, target)) continue
+                if (!chosen && backend.requiresInternet && !online) {
+                    trail.add("${backend.displayName}[offline]")
+                    continue
+                }
                 // Cooldown skip: backends in a parsed/ladder cooldown stay out
                 // of rotation until retryAt elapses. The cache layer doesn't
                 // need a per-result signal — [preferredOnlineId] excludes
@@ -270,12 +304,17 @@ object TranslationBackendRegistry {
                     // The one fork a screen text makes: which of a
                     // backend's two calls is made. The pass around it (the
                     // order, the gates, what a failure does) is the same.
-                    val translated =
+                    val rawTranslated =
                         if (screenText != null && backend is ScreenTextTranslator) {
                             backend.translate(text, source, target, screenText)
                         } else {
                             backend.translate(text, source, target)
                         }
+                    val translated = checkedOutput(text, rawTranslated, rejectEmpty = chosen)
+                        ?: throw StructuralFailureException(
+                            "Degenerate translation from ${backend.id}",
+                            BackendFailure.BAD_RESPONSE,
+                        )
                     if (chosen) requireAnswered(text, translated)
                     (backend as? Cooldownable)?.recordSuccess(attemptStartedAt)
                     trail.add("${backend.displayName}[ok]")
@@ -533,8 +572,10 @@ object TranslationBackendRegistry {
     ): Completion {
         var firstTried: TranslationBackend? = null
         var firstFailure: Exception? = null
+        val online = isOnlineNow()
         for (backend in ordered) {
             val ask = asking(backend, chosen) ?: continue
+            if (!chosen && backend.requiresInternet && !online) continue
             val now = System.currentTimeMillis()
             val coolDown = listOfNotNull(
                 (backend as? Cooldownable)?.unavailableUntil(),
@@ -677,10 +718,15 @@ object TranslationBackendRegistry {
         val trail = ArrayList<String>(ordered.size)
         // Same eventful gate as [translate] — see the comment there.
         var eventful = false
+        val online = isOnlineNow()
 
         for (backend in ordered) {
             if (pendingIndices.isEmpty()) break
             if (!chosen && !backend.isUsable(source, target)) continue
+            if (!chosen && backend.requiresInternet && !online) {
+                trail.add("${backend.displayName}[offline]")
+                continue
+            }
             val coolDown = (backend as? Cooldownable)?.unavailableUntil()
             if (!chosen && coolDown != null && coolDown > System.currentTimeMillis()) {
                 Log.d(TAG, "Backend ${backend.id} skipped (cooldown ${coolDown - System.currentTimeMillis()}ms remaining)")
@@ -699,11 +745,18 @@ object TranslationBackendRegistry {
                 val batchStartedAt = System.currentTimeMillis()
                 val batchSentAt = SystemClock.elapsedRealtime()
                 try {
-                    val translated = backend.translateBatch(pendingTexts, source, target)
-                    if (translated.size != pendingTexts.size) {
+                    val rawTranslated = backend.translateBatch(pendingTexts, source, target)
+                    if (rawTranslated.size != pendingTexts.size) {
                         throw BatchParseException(
-                            "Backend ${backend.id} returned ${translated.size} translations for ${pendingTexts.size} inputs"
+                            "Backend ${backend.id} returned ${rawTranslated.size} translations for ${pendingTexts.size} inputs"
                         )
+                    }
+                    val translated = pendingTexts.mapIndexed { i, input ->
+                        checkedOutput(input, rawTranslated[i], rejectEmpty = chosen)
+                            ?: throw StructuralFailureException(
+                                "Degenerate translation from ${backend.id}",
+                                BackendFailure.BAD_RESPONSE,
+                            )
                     }
                     if (chosen) pendingTexts.forEachIndexed { i, t -> requireAnswered(t, translated[i]) }
                     (backend as? Cooldownable)?.recordSuccess(batchStartedAt)
@@ -785,10 +838,15 @@ object TranslationBackendRegistry {
                         async {
                             if (transientHit) null else {
                                 try {
-                                    backend.translate(t, source, target).also {
-                                        if (chosen) requireAnswered(t, it)
-                                        succeededSoFar.incrementAndGet()
-                                    }
+                                    val raw = backend.translate(t, source, target)
+                                    val checked = checkedOutput(t, raw, rejectEmpty = chosen)
+                                        ?: throw StructuralFailureException(
+                                            "Degenerate translation from ${backend.id}",
+                                            BackendFailure.BAD_RESPONSE,
+                                        )
+                                    if (chosen) requireAnswered(t, checked)
+                                    succeededSoFar.incrementAndGet()
+                                    checked
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {

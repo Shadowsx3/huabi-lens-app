@@ -514,7 +514,7 @@ internal object DefRowHtml {
         // Kanji / Hanzi tab (only when the word really has characters) or the
         // composition strip under the definitions on non-tabbed lists.
         val showChars = if (row.tabs) tabsOwner && row.showCharsTab && d.characters.isNotEmpty()
-            else d.characters.isNotEmpty()
+            else d.characters.isNotEmpty() && !row.compact
         if (row.trailing != DefRow.Trailing.SHOW && showChars) {
             sb.append("<div class=\"chars-part\">")
             if (tabsOwner) sb.append(tabTopRow(ctx, row))
@@ -532,9 +532,11 @@ internal object DefRowHtml {
             if (row.showSentenceTab) {
                 sb.append(sentenceTabHtml(ctx, row, d, sourceLang))
             }
-        } else if (!row.tabs) {
+        } else if (!row.tabs && !row.compact) {
             // Non-tabbed word lists keep their existing inline grammar block
             // for Japanese; other languages have none, so draw no empty pane.
+            // Compact word-page cells (Words / Other matches) stay short: the
+            // full grammar card belongs to the word's own page.
             if (sourceLang.equals("ja", ignoreCase = true)) {
                 sb.append(grammarTabHtml(ctx, row, d))
             }
@@ -1106,11 +1108,24 @@ internal object DefRowHtml {
         }
         // Every dictionary in ONE call: the order is its to draw, and a
         // dictionary's links are numbered over the call.
+        val compactData = if (row.compact) {
+            // A compact cell previews at most two built-in senses and one
+            // sense from the top imported dictionary group; the full page
+            // carries the rest.
+            d.copy(
+                senses = if (d.importedGroups.isEmpty()) d.senses.take(2)
+                    else d.senses.filterNot { it.imported }.take(2),
+                importedGroups = d.importedGroups
+                    .map { group -> group.copy(senses = group.senses.take(1)) }
+                    .take(1),
+            )
+        } else d
         sb.append(
             DefinitionsDocument.contentHtml(
-                none.copy(senses = d.senses, importedGroups = d.importedGroups), structured, localize,
+                none.copy(senses = compactData.senses, importedGroups = compactData.importedGroups),
+                structured, localize,
                 showMisc = true, renderMisc = { ctx.renderMiscText(it) },
-                collapse = DefinitionsDocument.ImportedCollapse(
+                collapse = if (row.compact) null else DefinitionsDocument.ImportedCollapse(
                     row.shutDictionaries,
                     arrow = VectorDrawableSvg.svg(ctx.resources, R.drawable.ic_chevron_right, "dict-a"),
                     ownTitle = ctx.getString(R.string.dictionary_title_builtin),

@@ -1973,6 +1973,7 @@ class WordDetailBinder(
                     speakHeadword(row.displayWord, row.reading, sourceLangId)
             },
             WordRowList.LARGE_SCALE,
+            compact = true,
         )
         sectionLists += list
         list.setRows(rows, sourceLangId.yomitanConsumingLang())

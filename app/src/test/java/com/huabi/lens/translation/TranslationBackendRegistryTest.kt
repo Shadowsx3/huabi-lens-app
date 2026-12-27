@@ -30,6 +30,7 @@ class TranslationBackendRegistryTest {
 
     @After fun tearDown() {
         TranslationBackendRegistry.close()
+        TranslationBackendRegistry.onlineAvailable = { true }
     }
 
     // ── A sentence's screen text ([ScreenTextTranslator]) ───────────────
@@ -252,6 +253,47 @@ class TranslationBackendRegistryTest {
 
         val ids = TranslationBackendRegistry.orderedBackends().map { it.id }
         assertEquals(listOf("a", "b"), ids)
+    }
+
+
+    @Test fun `offline skips every online tier and uses the offline tier without calling them`() = runBlocking {
+        val lingva = FakeOnlineBackend(id = "lingva", priority = 15, response = "online")
+        val offline = FakeOfflineBackend(id = "bergamot", priority = 28)
+        TranslationBackendRegistry.init(listOf(lingva, offline))
+        TranslationBackendRegistry.onlineAvailable = { false }
+
+        val result = TranslationBackendRegistry.translate("こんにちは", "ja", "en")
+
+        assertEquals("offline-bergamot", result.text)
+        assertEquals(0, lingva.translateCalls.get())
+        assertEquals("bergamot", TranslationBackendRegistry.preferredOnlineId("ja", "en"))
+    }
+
+    @Test fun `offline batch skips online tiers and uses the offline tier`() = runBlocking {
+        val lingva = FakeOnlineBackend(id = "lingva", priority = 15, response = "online")
+        val offline = FakeOfflineBackend(id = "bergamot", priority = 28)
+        TranslationBackendRegistry.init(listOf(lingva, offline))
+        TranslationBackendRegistry.onlineAvailable = { false }
+
+        val results = TranslationBackendRegistry.translateBatch(listOf("一", "二"), "ja", "en")
+
+        assertEquals(listOf("offline-bergamot", "offline-bergamot"), results.map { it.text })
+        assertEquals(0, lingva.translateCalls.get())
+    }
+
+    @Test fun `online returns when connectivity comes back`() = runBlocking {
+        val lingva = FakeOnlineBackend(id = "lingva", priority = 15, response = "online")
+        val offline = FakeOfflineBackend(id = "bergamot", priority = 28)
+        TranslationBackendRegistry.init(listOf(lingva, offline))
+        TranslationBackendRegistry.onlineAvailable = { false }
+        assertEquals("offline-bergamot", TranslationBackendRegistry.translate("こんにちは", "ja", "en").text)
+        TranslationBackendRegistry.onlineAvailable = { true }
+
+        val result = TranslationBackendRegistry.translate("こんにちは", "ja", "en")
+
+        assertEquals("online", result.text)
+        assertEquals(1, lingva.translateCalls.get())
+        assertEquals("lingva", TranslationBackendRegistry.preferredOnlineId("ja", "en"))
     }
 
     @Test fun `preferredOnlineId returns first non-degraded usable id`() {

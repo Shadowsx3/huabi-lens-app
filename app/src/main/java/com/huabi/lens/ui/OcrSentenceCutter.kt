@@ -2,6 +2,7 @@ package com.huabi.lens.ui
 
 import android.graphics.Rect
 import com.huabi.lens.OcrManager
+import com.huabi.lens.language.SentenceBoundaries
 import com.huabi.lens.language.TextOrientation
 import kotlin.math.abs
 import kotlin.math.max
@@ -226,30 +227,11 @@ internal object OcrSentenceCutter {
         return out.ifEmpty { groupText.substring(starts, ends).trim() }
     }
 
-    /** End offsets (exclusive, including trailing closing quotes) of sentences. */
-    internal fun sentenceEnds(text: String, start: Int = 0, end: Int = text.length): List<Int> {
-        val out = ArrayList<Int>()
-        var i = start.coerceIn(0, text.length)
-        val limit = end.coerceIn(i, text.length)
-        while (i < limit) {
-            val c = text[i]
-            val isEnd = when (c) {
-                '。', '！', '？', '!', '?', '\u2026', '\uFF01', '\uFF1F', '\uFF0E' -> true
-                '.' -> isLatinPeriodBoundary(text, i)
-                else -> false
-            }
-            if (!isEnd) {
-                i++
-                continue
-            }
-            var e = i + 1
-            while (e < limit && (text[e] in END_PUNCTUATION || text[e] == '\u2025')) e++
-            while (e < limit && text[e] in CLOSERS) e++
-            if (out.isEmpty() || out.last() != e) out.add(e)
-            i = e
-        }
-        return out
-    }
+    /** End offsets (exclusive, trailing closing quotes included) of
+     *  sentences. Delegates to the app-wide quote-aware boundary scanner so
+     *  OCR, reader, capture and suggestions all agree on the same cuts. */
+    internal fun sentenceEnds(text: String, start: Int = 0, end: Int = text.length): List<Int> =
+        SentenceBoundaries.ends(text, start, end, breakOnNewline = false, ellipsisAsBoundary = true)
 
     private fun isLatinPeriodBoundary(text: String, index: Int): Boolean {
         val next = index + 1

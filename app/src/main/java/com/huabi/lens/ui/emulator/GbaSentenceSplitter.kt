@@ -1,5 +1,6 @@
 package com.huabi.lens.ui.emulator
 
+import com.huabi.lens.language.SentenceBoundaries
 import com.huabi.lens.language.SourceLangId
 
 /**
@@ -19,32 +20,21 @@ internal object GbaSentenceSplitter {
     private const val TERMINALS = "。！？!?．"
     private const val EXTRA_TERMINALS = "‼⁉"
     private const val CLOSERS = "」』）)】〕〉》”’\"'"
+    private const val CLOSING_QUOTES = "」』）)】〕〉》”’\"'"
+    private const val OPENING_QUOTES = "「『（(【[〈《〔｛{“‘\""
+
+    /** Opening punctuation paired with its closer; ASCII double quote toggles
+     *  on itself. Apostrophes are deliberately not openers (contractions). */
+    private val QUOTE_PAIRS: Map<Char, Char> = mapOf(
+        '「' to '」', '『' to '』', '（' to '）', '(' to ')', '【' to '】',
+        '[' to ']', '〈' to '〉', '《' to '》', '〔' to '〕', '｛' to '｝',
+        '{' to '}', '“' to '”', '‘' to '’', '"' to '"',
+    )
 
     private data class Span(val start: Int, val end: Int)
 
-    fun splitRanges(text: String): List<IntRange> {
-        if (text.isBlank()) return emptyList()
-        val out = ArrayList<IntRange>()
-        var segmentStart = 0
-        var i = 0
-        while (i < text.length) {
-            val c = text[i]
-            val terminal = c in TERMINALS || c in EXTRA_TERMINALS ||
-                (c == '.' && isLatinPeriodBoundary(text, i))
-            if (!terminal) {
-                i++
-                continue
-            }
-            var e = i + 1
-            while (e < text.length && (text[e] in TERMINALS || text[e] in EXTRA_TERMINALS || text[e] == '.')) e++
-            while (e < text.length && text[e] in CLOSERS) e++
-            addTrimmed(text, segmentStart, e, out)
-            segmentStart = e
-            i = e
-        }
-        addTrimmed(text, segmentStart, text.length, out)
-        return out
-    }
+    fun splitRanges(text: String): List<IntRange> =
+        SentenceBoundaries.ranges(text, breakOnNewline = false)
 
     private fun addTrimmed(text: String, from: Int, to: Int, out: MutableList<IntRange>) {
         var s = from.coerceIn(0, text.length)
@@ -175,6 +165,8 @@ internal object GbaSentenceSplitter {
                 translation = match.translation,
                 translationLoading = match.translationLoading,
                 translationFailed = match.translationFailed,
+                grammarNotes = match.grammarNotes,
+                grammarChecked = match.grammarChecked,
             )
         }
     }

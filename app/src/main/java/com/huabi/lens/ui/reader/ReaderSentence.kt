@@ -1,10 +1,12 @@
 package com.huabi.lens.ui.reader
 
+import com.huabi.lens.language.SentenceBoundaries
+
 /** Pure sentence boundary extraction used by long-press sentence translation. */
 object ReaderSentence {
     private const val TERMINATORS = "。．！？!?\n"
     private const val PERIOD = '.'
-    private const val CLOSERS = "」』）)】〕〉》”’"
+    private const val CLOSERS = "」』）)】〕〉》］]｝}”’\"'\u00BB"
 
     /**
      * The sentence around char [offset] in [text]: scans back to the previous
@@ -14,9 +16,11 @@ object ReaderSentence {
     fun sentenceAt(text: String, offset: Int): String {
         if (text.isBlank()) return ""
         val clamped = offset.coerceIn(0, text.length - 1)
-        // Quote/bracket-aware Japanese sentences come from the shared splitter
-        // so dialogue 「…」 stays intact for translation, TTS and grammar.
-        if (text.any { it in "。．！？!?｡「」『』（）()【】" }) {
+        // Quote/bracket-aware CJK sentences come from the shared splitter so
+        // dialogue 「…」 stays intact for translation, TTS and grammar. Plain
+        // Latin text keeps the local scanner so ASCII quotes/parentheses and
+        // periods after a closing quote behave like English sentences.
+        if (usesCjkSplitter(text)) {
             val slices = com.huabi.lens.language.JapaneseSentenceSplitter.split(text)
             val hit = slices.firstOrNull { clamped in it.start until it.end }
                 ?: slices.minByOrNull { slice ->
@@ -27,32 +31,31 @@ object ReaderSentence {
                 }
             if (hit != null) return hit.text
         }
-        var start = clamped
-        while (start > 0) {
-            val prev = text[start - 1]
-            if (prev in TERMINATORS || isPeriodBoundary(text, start - 1)) break
-            start--
-        }
-        // A boundary right before the target can leave the previous sentence's
-        // closing quote/bracket at [start] ("「行く。」次" -> "」次"); it belongs
-        // to the sentence that just ended, not the next one.
-        while (start < clamped && text[start] in CLOSERS) start++
-        while (start < text.length && (text[start].isWhitespace() || text[start] == '\n')) start++
-        var end = clamped
-        while (end < text.length) {
-            val ch = text[end]
-            end++
-            if (ch in TERMINATORS || isPeriodBoundary(text, end - 1)) break
-        }
-        while (end < text.length && text[end] in CLOSERS) end++
-        if (start > end) return ""
-        return text.substring(start, end).trim()
+        val ranges = SentenceBoundaries.ranges(text, breakOnNewline = true)
+        val hit = ranges.firstOrNull { clamped in it } ?: ranges.minByOrNull { slice ->
+            when {
+                clamped < slice.first -> slice.first - clamped
+                else -> clamped - slice.last
+            }
+        } ?: return ""
+        return text.substring(hit.first, hit.last + 1)
     }
 
-    /** A '.' ends a sentence only when followed by whitespace or end of text. */
+    private fun usesCjkSplitter(text: String): Boolean = text.any { ch ->
+        ch in "。．！？｡「」『』（）【】" ||
+            ch in '\u3040'..'\u30ff' || ch in '\u4e00'..'\u9fff' ||
+            ch in '\u3400'..'\u4dbf' || ch in '\uf900'..'\ufaff'
+    }
+
+    /** A '.' ends a sentence when followed by whitespace, end of text or a
+     *  closing quote/bracket that is itself followed by whitespace/end. */
     private fun isPeriodBoundary(text: String, index: Int): Boolean {
         if (text[index] != PERIOD) return false
-        val next = index + 1
+        var next = index + 1
+        if (next >= text.length) return true
+        if (text[next].isWhitespace()) return true
+        if (text[next] !in CLOSERS) return false
+        while (next < text.length && text[next] in CLOSERS) next++
         return next >= text.length || text[next].isWhitespace()
     }
 }

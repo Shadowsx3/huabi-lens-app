@@ -31,6 +31,40 @@ class GbaSentenceSplitterTest {
     }
 
     @Test
+    fun `quoted exclamation inside a longer sentence stays one unit`() {
+        val line = "それをみたまおうのおうじょは、「カーニバルのようせいがきた！」といって" +
+            "ちいさなひかりがとまったいえにむかってはしりだしたのでした。"
+        val wrapped = "それをみたまおうのおうじょは、\n「カーニバルのようせいがきた！」といって\n" +
+            "ちいさなひかりがとまったいえにむかって\nはしりだしたのでした。"
+        val units = GbaSentenceSplitter.build(listOf(wrapped), wrapped)
+        assertEquals(1, units.size)
+        assertEquals(wrapped, units[0].text)
+        assertEquals(
+            listOf(line),
+            GbaSentenceSplitter.splitRanges(line).map { line.substring(it.first, it.last + 1) },
+        )
+    }
+
+    @Test
+    fun `adjacent quoted sentences split but quoted speech with attribution stays whole`() {
+        val adjacent = "「おはよう！」「元気？」"
+        assertEquals(
+            listOf("「おはよう！」", "「元気？」"),
+            GbaSentenceSplitter.splitRanges(adjacent).map { adjacent.substring(it.first, it.last + 1) },
+        )
+        val attributed = "「行こう！」と彼は言った。次へ行く。"
+        assertEquals(
+            listOf("「行こう！」と彼は言った。", "次へ行く。"),
+            GbaSentenceSplitter.splitRanges(attributed).map { attributed.substring(it.first, it.last + 1) },
+        )
+        val en = "\"Wait!\" she said. Next."
+        assertEquals(
+            listOf("\"Wait!\" she said.", "Next."),
+            GbaSentenceSplitter.splitRanges(en).map { en.substring(it.first, it.last + 1) },
+        )
+    }
+
+    @Test
     fun `keeps Latin decimals and domains whole and splits real sentence periods`() {
         val text = "HP is 3.5 now. Visit example.com! Ready? Yes."
         val sentences = GbaSentenceSplitter.splitRanges(text)
@@ -98,7 +132,11 @@ class GbaSentenceSplitterTest {
     @Test
     fun `state transfer keeps completed translation for matching sentence text`() {
         val previous = listOf(
-            GbaSentenceUnit(0, "はじめから", translation = "From the beginning"),
+            GbaSentenceUnit(
+                0, "はじめから", translation = "From the beginning",
+                grammarNotes = listOf(GbaGrammarNote(id = "g", pattern = "から", meaning = "from")),
+                grammarChecked = true,
+            ),
             GbaSentenceUnit(1, "つづきから", translationLoading = true),
         )
         val fresh = listOf(
@@ -107,6 +145,8 @@ class GbaSentenceSplitterTest {
         )
         val merged = GbaSentenceSplitter.withStateFrom(fresh, previous)
         assertEquals("From the beginning", merged[0].translation)
+        assertEquals(listOf("から"), merged[0].grammarNotes.map { it.pattern })
+        assertTrue(merged[0].grammarChecked)
         assertTrue(merged[1].translationLoading)
         assertEquals(setOf(1), merged[0].tokenIds)
     }

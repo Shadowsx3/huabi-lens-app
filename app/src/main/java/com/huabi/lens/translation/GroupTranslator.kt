@@ -700,6 +700,12 @@ class GroupTranslator(
         }
 
         reconcileCache(target)
+        // With no online service available (offline session/no online
+        // backend enabled), a short standalone word/line gets the same
+        // checked dictionary gloss every surface uses before tiny NMT.
+        tryShortLineGloss(text, target)?.let { gloss ->
+            return TranslateOutcome(gloss, null, DegradedWarningKind.None, null, null)
+        }
         // One text by itself: in view of the screen its caller says it was
         // cut from. After the bypass above, which sends nothing.
         val result = TranslationBackendRegistry.translate(
@@ -734,8 +740,41 @@ class GroupTranslator(
             return texts.map { TranslateOutcome(it, null, DegradedWarningKind.None, null, null) }
         }
         reconcileCache(target)
+        val glossed = if (shouldTryShortLineGloss(target)) {
+            texts.map { text ->
+                com.huabi.lens.language.ShortLineTranslation.tryTranslate(
+                    context.applicationContext, text, target.sourceId, target.target,
+                )?.let { gloss -> TranslateOutcome(gloss, null, DegradedWarningKind.None, null, null) }
+            }
+        } else {
+            null
+        }
+        if (glossed != null && glossed.any { it != null }) {
+            val pendingIndices = texts.indices.filter { glossed[it] == null }
+            val pendingOutcomes = if (pendingIndices.isEmpty()) emptyList() else {
+                TranslationBackendRegistry.translateBatch(
+                    pendingIndices.map { texts[it] }, target.source, target.target,
+                ).map { it.toOutcome(target.source, target.target) }
+            }
+            val pending = pendingOutcomes.iterator()
+            return texts.indices.map { i ->
+                glossed[i] ?: pending.next()
+            }
+        }
         val results = TranslationBackendRegistry.translateBatch(texts, target.source, target.target)
         return results.map { it.toOutcome(target.source, target.target) }
+    }
+
+    private suspend fun shouldTryShortLineGloss(target: TranslationTarget): Boolean {
+        val preferred = TranslationBackendRegistry.preferredBackend(target.source, target.target)
+        return preferred?.requiresInternet != true
+    }
+
+    private suspend fun tryShortLineGloss(text: String, target: TranslationTarget): String? {
+        if (!shouldTryShortLineGloss(target)) return null
+        return com.huabi.lens.language.ShortLineTranslation.tryTranslate(
+            context.applicationContext, text, target.sourceId, target.target,
+        )
     }
 
     /** Map a [WaterfallResult] to a [TranslateOutcome] with the per-result

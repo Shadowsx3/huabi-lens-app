@@ -85,6 +85,11 @@ internal sealed class DefRow {
         val showConjTab: Boolean = false,
         /** Lens card: show the Sentence tab (the row has a sentence). */
         val showSentenceTab: Boolean = false,
+        /** A compact list cell (Words / Other matches on a word page): head,
+         *  readings, conjugation line and a short gloss preview only; no
+         *  inline character breakdown or conjugation card. The row opens the
+         *  full page on tap. */
+        val compact: Boolean = false,
     ) : DefRow()
 
     /**

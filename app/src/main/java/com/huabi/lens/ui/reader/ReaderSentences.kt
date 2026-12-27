@@ -1,6 +1,7 @@
 package com.huabi.lens.ui.reader
 
 import com.huabi.lens.language.JapaneseSentenceSplitter
+import com.huabi.lens.language.SentenceBoundaries
 import com.huabi.lens.reader.study.KnowledgeStatus
 import com.huabi.lens.reader.study.ReaderToken
 import com.huabi.lens.reader.study.ReaderStudyText
@@ -39,7 +40,7 @@ data class ReaderSentenceVisual(
  * tested on the JVM.
  */
 object ReaderSentences {
-    private const val CLOSERS = "」』）)】〕〉》\"'\u201D\u2019"
+    private const val CLOSERS = "」』）)】〕〉》］]｝}\"'\u201D\u2019\u00BB"
     private const val LATIN_TERMINATORS = ".!?。！？．"
     private const val REPEATED_TERMINATORS = "!?！？"
 
@@ -117,46 +118,14 @@ object ReaderSentences {
      * end a sentence. Offsets map exactly into [text].
      */
     fun splitMultilingual(text: String): List<ReaderTextSentence> {
-        val length = text.length
-        if (length == 0) return emptyList()
-        val out = ArrayList<ReaderTextSentence>()
-        var index = 0
-        while (index < length) {
-            while (index < length && text[index].isWhitespace()) index++
-            if (index >= length) break
-            val start = index
-            var cursor = index
-            var lastIncluded = index
-            while (cursor < length) {
-                val ch = text[cursor]
-                if (ch == '\n' || ch == '\r') {
-                    cursor++
-                    break
-                }
-                cursor++
-                if (!ch.isWhitespace()) lastIncluded = cursor
-                if (ch in LATIN_TERMINATORS && isSentenceBoundary(text, cursor - 1, cursor)) {
-                    // Absorb repeated terminators and closing quotes/brackets.
-                    while (cursor < length && text[cursor] in REPEATED_TERMINATORS) {
-                        cursor++
-                        lastIncluded = cursor
-                    }
-                    while (cursor < length && text[cursor] in CLOSERS) {
-                        cursor++
-                        lastIncluded = cursor
-                    }
-                    break
-                }
-            }
-            if (lastIncluded > start) {
-                val piece = text.substring(start, lastIncluded).trimEnd()
-                if (piece.isNotEmpty()) {
-                    out.add(ReaderTextSentence(piece, start, start + piece.length))
-                }
-            }
-            index = maxOf(cursor, lastIncluded, start + 1)
+        if (text.isEmpty()) return emptyList()
+        return SentenceBoundaries.ranges(text, breakOnNewline = true).map { range ->
+            ReaderTextSentence(
+                text = text.substring(range.first, range.last + 1),
+                start = range.first,
+                end = range.last + 1,
+            )
         }
-        return out
     }
 
     private fun isSentenceBoundary(text: String, index: Int, nextIndex: Int): Boolean {

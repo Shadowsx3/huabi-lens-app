@@ -155,6 +155,7 @@ private fun LookupResultBody(
     val retro = LocalRetroStyle.current
     val model = state.model
     val sentence = model.sentence
+    var showEditor by remember(sentence) { mutableStateOf(false) }
     var tab by remember(model.word, model.reading, sentence) {
         mutableStateOf(
             if (sentence != null && preferSentenceTab) LookupTab.SENTENCE else LookupTab.VOCABULARY,
@@ -252,6 +253,27 @@ private fun LookupResultBody(
                     onClick = { tab = LookupTab.SENTENCE },
                     modifier = Modifier.weight(1f),
                 )
+                if (onEditSentence != null) {
+                    val editShape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier
+                            .height(40.dp)
+                            .clip(editShape)
+                            .background(retro.panelSoft)
+                            .border(2.dp, retro.ink, editShape)
+                            .clickable(role = Role.Button) { showEditor = true }
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.reader_lookup_sentence_adjust),
+                            color = retro.text,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
 
@@ -260,11 +282,22 @@ private fun LookupResultBody(
             SentenceTabContent(
                 model = model,
                 sentence = sentence,
-                onEditSentence = onEditSentence,
             )
         } else {
             VocabularyTabContent(state = state, model = model, hasSentence = sentence != null)
         }
+    }
+    if (showEditor && sentence != null && onEditSentence != null) {
+        com.huabi.lens.ui.SharedSentenceEditDialog(
+            sentence = sentence,
+            languageCode = "",
+            context = model.sentenceContext,
+            onDismiss = { showEditor = false },
+            onApply = { edited ->
+                showEditor = false
+                onEditSentence(edited)
+            },
+        )
     }
 }
 
@@ -302,11 +335,9 @@ private fun ReaderLookupTab(
 private fun SentenceTabContent(
     model: ReaderLookupCardModel,
     sentence: String,
-    onEditSentence: ((String) -> Unit)?,
 ) {
     val retro = LocalRetroStyle.current
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-    var showEditor by remember(sentence) { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -327,27 +358,6 @@ private fun SentenceTabContent(
                 letterSpacing = 0.8.sp,
                 modifier = Modifier.weight(1f),
             )
-            if (onEditSentence != null) {
-                val editShape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
-                Box(
-                    modifier = Modifier
-                        .height(28.dp)
-                        .clip(editShape)
-                        .background(retro.panelSoft)
-                        .border(1.5.dp, retro.ink, editShape)
-                        .clickable(role = Role.Button) { showEditor = true }
-                        .padding(horizontal = 9.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.reader_lookup_sentence_adjust),
-                        color = retro.text,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                    )
-                }
-            }
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -401,100 +411,6 @@ private fun SentenceTabContent(
             model.sentenceGrammarLines.forEach { line ->
                 LookupBulletLine(line)
                 Spacer(Modifier.height(4.dp))
-            }
-        }
-    }
-    if (showEditor && onEditSentence != null) {
-        SentenceAdjustDialog(
-            sentence = sentence,
-            context = model.sentenceContext,
-            onDismiss = { showEditor = false },
-            onApply = { edited ->
-                showEditor = false
-                onEditSentence(edited)
-            },
-        )
-    }
-}
-
-@Composable
-private fun SentenceAdjustDialog(
-    sentence: String,
-    context: String?,
-    onDismiss: () -> Unit,
-    onApply: (String) -> Unit,
-) {
-    val retro = LocalRetroStyle.current
-    var draft by remember(sentence) { mutableStateOf(sentence) }
-    val hasContext = !context.isNullOrBlank() && context != sentence
-    RetroDialogWindow(
-        title = stringResource(R.string.reader_lookup_sentence_edit_title),
-        onDismiss = onDismiss,
-        titleBarColor = retro.titleOrange,
-        footer = {
-            RetroSupportButton(
-                text = stringResource(R.string.reader_lookup_sentence_cancel),
-                onClick = onDismiss,
-                fill = retro.panelSoft,
-                modifier = Modifier.weight(1f),
-            )
-            RetroSupportButton(
-                text = stringResource(R.string.reader_lookup_sentence_apply),
-                onClick = { onApply(draft.trim()) },
-                enabled = draft.isNotBlank(),
-                primary = true,
-                modifier = Modifier.weight(1f),
-            )
-        },
-    ) {
-        Text(
-            text = stringResource(R.string.reader_lookup_sentence_edit_hint),
-            color = retro.textMuted,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
-        )
-        RetroInputField(
-            value = draft,
-            onValueChange = { draft = it },
-            placeholder = stringResource(R.string.reader_lookup_sentence),
-            singleLine = false,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (hasContext) {
-            Text(
-                text = stringResource(R.string.reader_lookup_sentence_context).uppercase(),
-                color = retro.textMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.8.sp,
-            )
-            Text(
-                text = context.orEmpty(),
-                color = retro.text,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 120.dp)
-                    .verticalScroll(rememberScrollState()),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ReaderChipButton(
-                    text = stringResource(R.string.reader_lookup_sentence_use_context),
-                    onClick = { draft = context.orEmpty() },
-                    fill = retro.panelSoft,
-                    textColor = retro.text,
-                    modifier = Modifier.weight(1f),
-                )
-                ReaderChipButton(
-                    text = stringResource(R.string.reader_lookup_sentence_reset),
-                    onClick = { draft = sentence },
-                    fill = retro.panelSoft,
-                    textColor = retro.text,
-                )
             }
         }
     }

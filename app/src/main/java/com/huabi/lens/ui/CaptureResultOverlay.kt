@@ -803,6 +803,14 @@ class CaptureResultOverlay(
     private var editGeneration = 0
     private val editContainer = LinearLayout(ctx)
     private val editText = EditText(ctx)
+    private val editSuggestionsScroll = android.widget.HorizontalScrollView(ctx).apply {
+        isHorizontalScrollBarEnabled = false
+        visibility = View.GONE
+    }
+    private val editSuggestionsRow = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
     private var selectionGrammarCard: LinearLayout? = null
     private var selectionGrammarJob: Job? = null
     private var selectionGrammarFor: String? = null
@@ -927,6 +935,20 @@ class CaptureResultOverlay(
             addView(title, LinearLayout.LayoutParams(MATCH, WRAP))
             addView(hint, LinearLayout.LayoutParams(MATCH, WRAP))
             addView(editText, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            editSuggestionsScroll.addView(
+                editSuggestionsRow,
+                android.widget.FrameLayout.LayoutParams(WRAP, WRAP),
+            )
+            addView(editSuggestionsScroll, LinearLayout.LayoutParams(MATCH, WRAP).also {
+                it.topMargin = dp(8)
+            })
+            editText.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    if (editContainer.visibility == View.VISIBLE) refreshEditSuggestions()
+                }
+            })
             val actions = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -3391,6 +3413,7 @@ class CaptureResultOverlay(
         // and the learner can drag them to add or drop parts.
         editText.setSelection(0, editText.text.length)
         editContainer.visibility = View.VISIBLE
+        refreshEditSuggestions()
         editText.requestFocus()        // view-focus first, so the IME targets this field
         applyWindowFocusPolicy()
         // Flipping the window focusable runs through wm.updateViewLayout, which is
@@ -3415,6 +3438,7 @@ class CaptureResultOverlay(
         ctx.getSystemService(InputMethodManager::class.java)
             ?.hideSoftInputFromWindow(editText.windowToken, 0)
         editContainer.visibility = View.GONE
+        editSuggestionsScroll.visibility = View.GONE
         returnFocusToRoot()
         applyWindowFocusPolicy()
         val prev = lastResult ?: return
@@ -3508,8 +3532,69 @@ class CaptureResultOverlay(
         ctx.getSystemService(InputMethodManager::class.java)
             ?.hideSoftInputFromWindow(editText.windowToken, 0)
         editContainer.visibility = View.GONE
+        editSuggestionsScroll.visibility = View.GONE
         returnFocusToRoot()
         applyWindowFocusPolicy()
+    }
+
+    /** One-tap additions from the wider capture context, matching the
+     *  sentence editor suggestions in the emulator and Reader cards. */
+    private fun refreshEditSuggestions() {
+        val prev = lastResult
+        if (prev == null || editContainer.visibility != View.VISIBLE) {
+            editSuggestionsScroll.visibility = View.GONE
+            return
+        }
+        val context = listOfNotNull(prev.screenText, prev.groupTexts?.joinToString("\n"))
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() && it != prev.originalText.trim() }
+        if (context == null) {
+            editSuggestionsScroll.visibility = View.GONE
+            return
+        }
+        val draft = editText.text?.toString().orEmpty()
+        val suggestions = SentenceEditSuggestions.fromContext(
+            current = prev.originalText,
+            context = context,
+            languageCode = "",
+            draft = draft,
+            max = 3,
+        )
+        editSuggestionsRow.removeAllViews()
+        if (suggestions.isEmpty()) {
+            editSuggestionsScroll.visibility = View.GONE
+            return
+        }
+        suggestions.forEach { suggestion ->
+            val label = ctx.getString(
+                if (suggestion.placement == SentenceSuggestionPlacement.BEFORE) {
+                    R.string.gba_sentence_suggestion_before
+                } else {
+                    R.string.gba_sentence_suggestion_after
+                },
+            )
+            val preview = suggestion.text.replace('\n', ' ').trim().let {
+                if (it.length > 18) it.take(17).trimEnd() + "\u2026" else it
+            }
+            val chip = RetroPopupUi.chip(
+                ctx, "$label: $preview",
+                fill = RetroPopupUi.argb(retro.panelSoft),
+                textColor = RetroPopupUi.argb(retro.text),
+                minHeightDp = 38f, radiusDp = 9f, textSizeSp = 11.5f,
+            )
+            chip.setOnClickListener {
+                val current = editText.text?.toString().orEmpty()
+                val updated = SentenceEditSuggestions.applyDraft(current, suggestion, "")
+                editText.setText(updated)
+                editText.setSelection(updated.length)
+                refreshEditSuggestions()
+            }
+            editSuggestionsRow.addView(
+                chip,
+                LinearLayout.LayoutParams(WRAP, WRAP).also { it.marginEnd = dp(6) },
+            )
+        }
+        editSuggestionsScroll.visibility = View.VISIBLE
     }
 
     /** Which of the sheet's two text fields holds the keyboard. */

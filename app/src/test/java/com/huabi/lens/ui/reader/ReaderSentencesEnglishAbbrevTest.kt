@@ -22,6 +22,19 @@ class ReaderSentencesEnglishAbbrevTest {
         assertEquals(2, count("The answer is no. Next question."))
     }
 
+    @Test fun `quoted exclamation with attribution stays one sentence`() {
+        val text = "\"Wait!\" she said. Next."
+        assertEquals(
+            listOf("\"Wait!\" she said.", "Next."),
+            ReaderSentences.splitMultilingual(text).map { it.text },
+        )
+        val adjacent = "\"Hi!\" \"Bye!\""
+        assertEquals(
+            listOf("\"Hi!\"", "\"Bye!\""),
+            ReaderSentences.splitMultilingual(adjacent).map { it.text },
+        )
+    }
+
     @Test fun `months and corporate suffixes do not split`() {
         assertEquals(1, count("We met on Jan. 5 at Acme Inc. headquarters."))
     }

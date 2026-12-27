@@ -2535,7 +2535,7 @@
     <string name="home_tour_3_title">悬浮图标</string>
     <string name="home_tour_3_body">点按悬浮图标可为屏幕上的单词加上框线，然后点按单词查看其释义。长按可打开快捷菜单（截取、自动翻译等）。拖动可将透镜移到单词上并查看释义。之后可在主屏幕顶部的悬浮图标卡片中更改任意手势。</string>
     <string name="home_tour_4_title">选择语言对</string>
-    <string name="home_tour_4_body">源语言和目标语言位于顶部。对于日语，假名注音会在汉字上方添加小号假名读音。拼音对中文的作用相同。优先使用离线包，在线服务在你手动开启前保持关闭。</string>
+    <string name="home_tour_4_body">源语言和目标语言位于顶部。对于日语，假名注音会在汉字上方添加小号假名读音。拼音对中文的作用相同。Lingva 在线翻译默认开启；没有网络时会自动使用离线翻译。</string>
     <string name="home_tour_5_title">会讲解的单词卡片</string>
     <string name="home_tour_5_body">点按释义中的同语言单词，会在同一张卡片中打开它，并带有返回行，就像词典堆栈一样。卡片打开时框线保持可见；X 只会关闭卡片；信息和句子按钮保留在卡片内。</string>
     <string name="home_tour_5_demo_tabs">释义  ·  语法</string>
@@ -3851,6 +3851,18 @@
     <string name="gba_peek_sentence_position">第 %1$d 句，共 %2$d 句</string>
     <string name="gba_peek_prev_sentence">上一句</string>
     <string name="gba_peek_next_sentence">下一句</string>
+    <string name="gba_sentence_edit">编辑</string>
+    <string name="gba_sentence_edit_title">编辑句子</string>
+    <string name="gba_sentence_edit_hint">修正 OCR 识别错误或调整检测到的句子，然后重新翻译。</string>
+    <string name="gba_sentence_edit_placeholder">句子文字</string>
+    <string name="gba_sentence_edit_reset">重置</string>
+    <string name="gba_sentence_edit_apply">应用</string>
+    <string name="gba_sentence_edit_error_empty">句子不能为空。</string>
+    <string name="gba_sentence_suggestions">建议添加</string>
+    <string name="gba_sentence_suggestions_hint">点按附近的句子即可加入。编辑时建议会自动更新。</string>
+    <string name="gba_sentence_suggestion_before">添加到前面</string>
+    <string name="gba_sentence_suggestion_after">添加到后面</string>
+    <string name="gba_sentence_suggestion_likely">可能是续句</string>
     <string name="gba_peek_no_kanji">此词没有汉字详解。</string>
     <string name="gba_peek_no_grammar">此句没有语法笔记。</string>
     <string name="gba_log_short">记录</string>

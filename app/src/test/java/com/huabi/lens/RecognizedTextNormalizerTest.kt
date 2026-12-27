@@ -136,6 +136,23 @@ class RecognizedTextNormalizerTest {
         assertEquals("<こんにちは>", normalize(region("<こんにちは>"))[0].text)
     }
 
+    @Test fun `shared OCR repair trims cursors and fixes common Japanese slips`() {
+        assertEquals("おとこのこ！", normalize(region("▶ おとこのこ！"))[0].text)
+        assertEquals("はじめから", normalize(region("》はじめから"))[0].text)
+        assertEquals("はじめから", normalize(region("D はじめから"))[0].text)
+        assertEquals("はじめから", normalize(region("Dはじめから"))[0].text)
+        assertEquals("Do it", normalize(region("Do it"))[0].text)
+        assertEquals("Dボタン", normalize(region("Dボタン"))[0].text)
+        assertEquals("おとこのこ!", normalize(region("じおとごのこ!"))[0].text)
+        assertEquals("おとこのこ!", normalize(region("ひおとこのこ!"))[0].text)
+        assertEquals("おんなのこ!", normalize(region("ひおんなのこ!"))[0].text)
+        assertEquals("おなまえをどうぞ!", normalize(region("おなまえをどうそ!"))[0].text)
+        val out = normalize(region("じおとごのこ!"))
+        assertEquals(out[0].text, out[0].lines[0].text)
+        assertEquals(0, out[0].lines[0].chars.first().charOffset)
+        assertEquals("お", out[0].lines[0].chars.first().text)
+    }
+
     // ── noise / garble filter ─────────────────────────────────────────────────
 
     @Test fun keepsConfidentSingleSourceChar() {

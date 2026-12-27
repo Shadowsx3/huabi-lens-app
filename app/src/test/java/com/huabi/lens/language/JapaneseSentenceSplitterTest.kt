@@ -47,6 +47,13 @@ class JapaneseSentenceSplitterTest {
     }
 
     @Test
+    fun `long sentence with embedded quoted exclamation stays one slice`() {
+        val source = "それをみたまおうのおうじょは、「カーニバルのようせいがきた！」といって" +
+            "ちいさなひかりがとまったいえにむかってはしりだしたのでした。"
+        assertSlices(source, source)
+    }
+
+    @Test
     fun `nested quotes and quotes inside a narrative sentence do not split early`() {
         assertSlices("「彼は『行く。』と言った。」", "「彼は『行く。』と言った。」")
         assertSlices("彼は「行く。」と言った。", "彼は「行く。」と言った。")

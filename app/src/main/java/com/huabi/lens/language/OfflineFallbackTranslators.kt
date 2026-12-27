@@ -3,6 +3,7 @@ package com.huabi.lens.language
 import android.util.Log
 import com.huabi.lens.translation.TranslationBackend
 import com.huabi.lens.translation.TranslationBackendRegistry
+import java.util.Locale
 
 /**
  * Resolves "the offline fallback translator" for a (source, target) pair — the
@@ -53,7 +54,7 @@ object OfflineFallbackTranslators {
         val candidates = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
             offlineFallbackCandidates(source, target)
         }
-        return WordTranslator { text -> waterfall(candidates.value, text, source, target) }
+        return WordTranslator { text -> waterfall(candidates.value, text, source, target, sentence = false) }
     }
 
     /** Definition-gloss direction (English definitions → [target]). Equivalent to
@@ -71,7 +72,7 @@ object OfflineFallbackTranslators {
         val candidates = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
             sentenceFallbackCandidates(source, target)
         }
-        return WordTranslator { text -> waterfall(candidates.value, text, source, target) }
+        return WordTranslator { text -> waterfall(candidates.value, text, source, target, sentence = true) }
     }
 
     /** Tries each offline-fallback candidate (priority order) for [source]→[target],
@@ -82,12 +83,23 @@ object OfflineFallbackTranslators {
         text: String,
         source: String,
         target: String,
+        sentence: Boolean,
     ): String {
         var lastError: Exception? = null
         for (backend in candidates) {
             try {
-                val translated = backend.translate(text, source, target)
-                if (isDegenerateTranslation(translated)) {
+                val raw = backend.translate(text, source, target)
+                // Sentence-tier output gets the shared conservative cleanup
+                // (trim, spaced ellipsis, dangling punctuation, first-letter
+                // capitalization). Word-tap glosses are left verbatim.
+                val translated = if (sentence) {
+                    ShortLineTranslation.cleanNmtOutput(raw)
+                } else {
+                    raw
+                }
+                if (isDegenerateTranslation(raw) ||
+                    (sentence && isDegenerateTranslation(translated))
+                ) {
                     lastError = IllegalStateException("degenerate output from ${backend.id}")
                     Log.d(TAG, "offline fallback ${backend.id} returned degenerate output for $source->$target; trying next")
                     continue
@@ -103,21 +115,72 @@ object OfflineFallbackTranslators {
         throw lastError ?: IllegalStateException("no offline fallback backend for $source->$target")
     }
 
+    /** Known tiny-NMT hallucinations that are too short for the repetition
+     *  heuristic below (Bergamot turns "おんなのこ" into "nyako"). */
+    private val KNOWN_HALLUCINATIONS = setOf("nyako")
+
     /**
-     * Rejects hallucinated/garbled outputs such as "shhhhhhhhhhhhhhhh" from a
-     * weak offline NMT model on an unrecognized word, so the waterfall can try
-     * the next backend or surface a retry instead of showing nonsense.
+     * Rejects hallucinated/garbled outputs such as "nyako!" or
+     * "shhhhhhhhhhhhhhhh" from a weak offline NMT model on an unrecognized
+     * word, so the waterfall can try the next backend or surface a retry
+     * instead of showing nonsense. Valid short outputs ("Girl!", "女孩",
+     * "여자", "12:30") pass untouched.
      */
     internal fun isDegenerateTranslation(text: String): Boolean {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return true
-        val letters = trimmed.lowercase().filter { it.isLetter() }
+        // Punctuation/symbol-only noise is not a translation.
+        if (trimmed.none { it.isLetterOrDigit() }) return true
+        val letters = trimmed.lowercase(Locale.ROOT).filter { it.isLetter() }
+        // Digit-only lines ("12:30") are meaningful and not degenerate.
+        if (letters.isEmpty()) return false
+        if (letters in KNOWN_HALLUCINATIONS) return true
         if (letters.length < 8) return false
         val counts = letters.groupingBy { it }.eachCount()
         val maxCount = counts.values.maxOrNull() ?: 0
         if (counts.size <= 2 && maxCount >= 6) return true
-        return maxCount.toFloat() / letters.length >= 0.55f
+        if (maxCount.toFloat() / letters.length >= 0.55f) return true
+        // A normal English prefix followed by a looping NMT run of one kana
+        // ("I said, ちさなひりととししりととしししし...") slips past the
+        // whole-string ratio. Judge each CJK run on its own as well.
+        return hasRepeatedCjkRun(trimmed)
     }
+
+    /** True for a CJK kana/Han run that loops on one character or bigram,
+     *  the characteristic failure of tiny NMT models on fragmented input.
+     *  Thresholds are conservative so real names and repeated words pass. */
+    private fun hasRepeatedCjkRun(text: String): Boolean {
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            if (!isCjkLetter(c)) {
+                i++
+                continue
+            }
+            var j = i + 1
+            while (j < text.length && isCjkLetter(text[j])) j++
+            val run = text.substring(i, j)
+            if (run.length >= 8) {
+                val counts = run.groupingBy { it }.eachCount()
+                val maxCount = counts.values.maxOrNull() ?: 0
+                if (run.length >= 12 && maxCount.toFloat() / run.length >= 0.38f) return true
+                if (counts.size <= 3 && maxCount >= 5) return true
+                val bigrams = HashMap<String, Int>()
+                for (k in 0 until run.length - 1) {
+                    val bg = run.substring(k, k + 2)
+                    val n = (bigrams[bg] ?: 0) + 1
+                    bigrams[bg] = n
+                    if (n >= 4) return true
+                }
+            }
+            i = j
+        }
+        return false
+    }
+
+    private fun isCjkLetter(c: Char): Boolean =
+        c in '\u3040'..'\u30ff' || c in '\u4e00'..'\u9fff' ||
+            c in '\u3400'..'\u4dbf' || c in '\uac00'..'\ud7a3'
 }
 
 /**

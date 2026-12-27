@@ -50,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +93,9 @@ import com.huabi.lens.reader.study.ReaderLookupLog
 import com.huabi.lens.ui.DictionaryLookupActivity
 import com.huabi.lens.ui.WordDetailBottomSheet
 import com.huabi.lens.ui.HuabiHomeTheme
+import com.huabi.lens.ui.SentenceEditSuggestion
+import com.huabi.lens.ui.SentenceSuggestionPlacement
+import com.huabi.lens.ui.SharedSentenceEditDialog
 import com.huabi.lens.ui.retro.LocalRetroStyle
 import com.huabi.lens.ui.retro.PixelRule
 import com.huabi.lens.ui.retro.RetroAlertDialog
@@ -220,6 +224,8 @@ class GbaEmulatorActivity : AppCompatActivity() {
     private var savesOpen by mutableStateOf(false)
     private var cheatsOpen by mutableStateOf(false)
     private var cheatEditor by mutableStateOf<GbaCheatEditorState?>(null)
+    private var sentenceEditor by mutableStateOf<GbaSentenceEditorState?>(null)
+    private var nextEditedWordId = 1_000_000
     private var confirmRestart by mutableStateOf(false)
     private var confirmSlotDelete by mutableStateOf<String?>(null)
     private var confirmCheatDelete by mutableStateOf<String?>(null)
@@ -235,6 +241,11 @@ class GbaEmulatorActivity : AppCompatActivity() {
         val name: String = "",
         val code: String = "",
         val error: String? = null,
+    )
+
+    data class GbaSentenceEditorState(
+        val sentenceId: Int,
+        val original: String,
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -524,6 +535,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
             onTapScreenWord = { id -> focusScreenWord(id) },
             onClearScreenWord = { clearScreenWordSelection() },
             onSelectSentence = { id -> selectSentence(id) },
+            onEditSentence = { id -> openSentenceEditor(id) },
             onSpeakLine = { speakCapturedLine() },
             onOpenWordEntry = { id -> openFullEntry(id) },
             onOpenSaves = { openSavesSheet() },
@@ -570,6 +582,41 @@ class GbaEmulatorActivity : AppCompatActivity() {
         if (savesOpen) SavesDialog()
         if (cheatsOpen) CheatsDialog()
         cheatEditor?.let { CheatEditorDialog(it) }
+        sentenceEditor?.let { editor ->
+            SharedSentenceEditDialog(
+                sentence = editor.original,
+                languageCode = ui.panel.languageCode,
+                context = ui.panel.studyText.ifBlank { ui.panel.sourceText }
+                    .takeIf { it.trim() != editor.original.trim() },
+                suggestForDraft = { draft ->
+                    val panel = ui.panel
+                    GbaSentenceSuggestions.suggest(
+                        sentences = panel.sentences,
+                        activeId = editor.sentenceId,
+                        draft = draft,
+                        languageCode = panel.languageCode,
+                    ).map { suggestion ->
+                        SentenceEditSuggestion(
+                            text = suggestion.text,
+                            placement = if (suggestion.placement == GbaSentenceSuggestions.Placement.BEFORE) {
+                                SentenceSuggestionPlacement.BEFORE
+                            } else {
+                                SentenceSuggestionPlacement.AFTER
+                            },
+                            likelyContinuation = suggestion.likelyContinuation,
+                        )
+                    }
+                },
+                onDismiss = { sentenceEditor = null },
+                onApply = { text ->
+                    val current = sentenceEditor ?: editor
+                    sentenceEditor = null
+                    if (text.trim() != current.original.trim()) {
+                        editSentence(current.sentenceId, text.trim())
+                    }
+                },
+            )
+        }
         if (confirmClearLog) {
             val retro = LocalRetroStyle.current
             RetroAlertDialog(
@@ -670,6 +717,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
         savesOpen = false
         cheatsOpen = false
         cheatEditor = null
+        sentenceEditor = null
         clearThumbnails()
         sheetOpen = false
         syncLogicalPause()
@@ -682,6 +730,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
         savesOpen = false
         cheatsOpen = false
         cheatEditor = null
+        sentenceEditor = null
         clearThumbnails()
         sheetOpen = false
         syncLogicalPause()
@@ -1027,6 +1076,43 @@ class GbaEmulatorActivity : AppCompatActivity() {
     private fun ensureSentenceForWord(wordId: Int) {
         val unit = GbaSentenceSplitter.sentenceForToken(ui.panel, wordId) ?: return
         ensureSentenceTranslation(unit.id)
+        ensureSentenceGrammar(unit.id)
+    }
+
+    /** Matches grammar points only against this sentence, never the whole frame. */
+    private fun ensureSentenceGrammar(id: Int) {
+        val panel = ui.panel
+        val unit = panel.sentences.firstOrNull { it.id == id } ?: return
+        if (unit.grammarChecked || unit.text.isBlank()) return
+        val text = unit.text
+        setSentenceGrammarChecked(id)
+        val gen = lookupGeneration
+        val entryId = currentLogEntryId
+        val lang = resolvedLanguage
+        lifecycleScope.launch {
+            val notes = runCatching {
+                GbaTextAnalyzer.grammarNotes(this@GbaEmulatorActivity, text, lang)
+            }.getOrDefault(emptyList())
+            if (gen != lookupGeneration || currentLogEntryId != entryId) return@launch
+            val latest = ui.panel
+            if (latest.sentences.none { it.text == text }) return@launch
+            val updated = latest.sentences.map { sentenceUnit ->
+                if (sentenceUnit.text == text) {
+                    sentenceUnit.copy(grammarNotes = notes, grammarChecked = true)
+                } else sentenceUnit
+            }
+            ui = ui.copy(panel = latest.copy(sentences = updated))
+            entryId?.let { updateLogEntry(it) { entry -> entry.copy(sentences = updated) } }
+        }
+    }
+
+    private fun setSentenceGrammarChecked(id: Int) {
+        val panel = ui.panel
+        if (panel.sentences.none { it.id == id }) return
+        val updated = panel.sentences.map { unit ->
+            if (unit.id == id) unit.copy(grammarChecked = true) else unit
+        }
+        ui = ui.copy(panel = panel.copy(sentences = updated))
     }
 
     private fun setSentenceTranslationState(id: Int, transform: (GbaSentenceUnit) -> GbaSentenceUnit) {
@@ -1048,9 +1134,11 @@ class GbaEmulatorActivity : AppCompatActivity() {
     private fun applySentenceTranslation(id: Int, text: String, result: GbaTextAnalyzer.Translation) {
         val panel = ui.panel
         if (!panel.visible) return
-        if (panel.sentences.none { it.id == id || it.text == text }) return
+        // Match by edited text, never by id alone: an in-flight translation
+        // for the pre-edit text must not overwrite the user's edited sentence.
+        if (panel.sentences.none { it.text == text }) return
         val updated = panel.sentences.map { unit ->
-            if (unit.text == text || unit.id == id) {
+            if (unit.text == text) {
                 unit.copy(
                     translation = result.text?.takeIf { it.isNotBlank() },
                     translationLoading = false,
@@ -1102,9 +1190,103 @@ class GbaEmulatorActivity : AppCompatActivity() {
             )
         }
         ensureSentenceTranslation(id)
+        ensureSentenceGrammar(id)
+    }
+
+    private fun openSentenceEditor(id: Int) {
+        val unit = ui.panel.sentences.firstOrNull { it.id == id } ?: return
+        sentenceEditor = GbaSentenceEditorState(
+            sentenceId = id,
+            original = unit.text,
+        )
+    }
+
+    /**
+     * Replaces a detected sentence with the user's corrected text and
+     * retranslates it. The old sentence's word chips are removed, the edited
+     * sentence is tokenized/annotated again off the main thread, and the new
+     * chips/annotated runs replace only that sentence.
+     */
+    private fun editSentence(sentenceId: Int, text: String) {
+        val panel = ui.panel
+        val old = panel.sentences.firstOrNull { it.id == sentenceId } ?: return
+        val lang = resolvedLanguage
+        val entryId = currentLogEntryId
+        val gen = lookupGeneration
+        val baseId = maxOf(nextEditedWordId, (panel.words.maxOfOrNull { it.id } ?: 0) + 1)
+        nextEditedWordId = baseId + 1024
+        val retainedWords = panel.words.filterNot { it.id in old.tokenIds }
+        val edited = old.copy(
+            text = text,
+            pieces = listOf(GbaTextAnalyzer.SourcePiece(text)),
+            tokenIds = emptySet(),
+            translation = null,
+            translationLoading = true,
+            translationFailed = false,
+            grammarNotes = emptyList(),
+            grammarChecked = false,
+        )
+        val updatedSentences = panel.sentences.map { if (it.id == sentenceId) edited else it }
+        ui = ui.copy(
+            panel = panel.copy(
+                sentences = updatedSentences,
+                selectedWordId = null,
+                focusedSentenceId = sentenceId,
+                words = retainedWords,
+            ),
+        )
+        if (entryId != null) {
+            updateLogEntry(entryId) { entry ->
+                entry.copy(
+                    sentences = updatedSentences,
+                    words = retainedWords,
+                    translation = GbaSentenceSplitter.aggregateTranslation(updatedSentences),
+                    translationFailed = false,
+                )
+            }
+        }
+        ensureSentenceTranslation(sentenceId, force = true)
+        ensureSentenceGrammar(sentenceId)
+        lifecycleScope.launch {
+            val tokens = GbaTextAnalyzer.tokenize(
+                this@GbaEmulatorActivity, text, lang, items = listOf(text),
+            ).mapIndexed { index, tok -> tok.copy(id = baseId + index, itemIndex = 0) }
+            val pieces = GbaTextAnalyzer.annotateSource(
+                this@GbaEmulatorActivity, text, lang, tokens, listOf(text),
+            )
+            if (gen != lookupGeneration || currentLogEntryId != entryId) return@launch
+            val latest = ui.panel
+            val current = latest.sentences.firstOrNull { it.id == sentenceId } ?: return@launch
+            if (current.text != text) return@launch
+            val annotated = if (pieces.joinToString("") { it.text } == text) pieces else listOf(
+                GbaTextAnalyzer.SourcePiece(text),
+            )
+            val tokenIds = tokens.map { it.id }.toSet()
+            val finalSentences = latest.sentences.map { unit ->
+                if (unit.id == sentenceId) unit.copy(pieces = annotated, tokenIds = tokenIds) else unit
+            }
+            val newChips = tokens.map { tok ->
+                GbaWordChip(
+                    id = tok.id,
+                    surface = tok.surface,
+                    lookupForm = tok.lookupForm,
+                    reading = tok.reading,
+                )
+            }
+            val finalWords = latest.words.filterNot { it.id in current.tokenIds } + newChips
+            ui = ui.copy(
+                panel = latest.copy(sentences = finalSentences, words = finalWords),
+            )
+            if (entryId != null) {
+                updateLogEntry(entryId) { entry ->
+                    entry.copy(sentences = finalSentences, words = finalWords)
+                }
+            }
+        }
     }
 
     private fun startLookup() {
+        sentenceEditor = null
         if (surfaceReady.not()) {
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                 // Wait briefly for the first surface, then try once.
@@ -1242,14 +1424,16 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 dialogLog = listOf(freshEntry) + ui.dialogLog.filter { it.id != entryId },
             )
             persistDialogueLog()
-            baseSentences.firstOrNull()?.let { ensureSentenceTranslation(it.id) }
+            baseSentences.firstOrNull()?.let {
+                ensureSentenceTranslation(it.id)
+                ensureSentenceGrammar(it.id)
+            }
             coroutineScope {
                 val tokensDef = async {
                     GbaTextAnalyzer.tokenize(
                         this@GbaEmulatorActivity, ocr.text, ocr.language, items = ocr.items,
                     ).filter { it.itemIndex !in furnitureItems }
                 }
-                val grammarDef = async { GbaTextAnalyzer.grammarNotes(this@GbaEmulatorActivity, ocr.text, ocr.language) }
                 val tokens = tokensDef.await()
                 if (gen != lookupGeneration) return@coroutineScope
                 val boxesAligned = ocr.itemBoxes.size == ocr.items.size
@@ -1353,12 +1537,6 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 } else {
                     updateLogEntry(entryId) { it.copy(words = chips, sourcePieces = pieces) }
                 }
-                val grammar = grammarDef.await()
-                if (gen != lookupGeneration) return@coroutineScope
-                if (currentLogEntryId == entryId) {
-                    ui = ui.copy(panel = ui.panel.copy(grammarNotes = grammar))
-                }
-                updateLogEntry(entryId) { it.copy(grammarNotes = grammar) }
             }
         }
     }
@@ -1387,6 +1565,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
     }
 
     private fun openLog() {
+        sentenceEditor = null
         if (ui.errorMessage != null) return
         lookupGeneration++
         lookupJob?.cancel()
@@ -1480,10 +1659,13 @@ class GbaEmulatorActivity : AppCompatActivity() {
         // A log row saved before sentences were stored (or whose active
         // sentence never got translated) picks only that sentence back up.
         val active = GbaSentenceSplitter.activeSentence(ui.panel)
-        if (active != null && !entry.sameLanguage &&
-            active.translation.isNullOrBlank() && !active.translationFailed
-        ) {
-            ensureSentenceTranslation(active.id)
+        if (active != null) {
+            if (!entry.sameLanguage && active.translation.isNullOrBlank() &&
+                !active.translationFailed
+            ) {
+                ensureSentenceTranslation(active.id)
+            }
+            ensureSentenceGrammar(active.id)
         }
     }
 
@@ -1517,6 +1699,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
     }
 
     private fun closeLookupAndResume() {
+        sentenceEditor = null
         com.huabi.lens.tts.TtsEngine.stop()
         lookupGeneration++
         lookupJob?.cancel()
@@ -2175,7 +2358,9 @@ class GbaEmulatorActivity : AppCompatActivity() {
         // Confirmation dialogs sit above whatever opened them: Back cancels
         // the dialog first instead of closing the sheet beneath it or
         // finishing the game.
-        if (confirmClearLog) {
+        if (sentenceEditor != null) {
+            sentenceEditor = null
+        } else if (confirmClearLog) {
             confirmClearLog = false
         } else if (confirmRestart) {
             confirmRestart = false

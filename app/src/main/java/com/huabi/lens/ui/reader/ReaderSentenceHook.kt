@@ -58,18 +58,38 @@ object OfflineReaderSentenceTranslationHook : ReaderSentenceTranslationHook {
         if (text.isEmpty()) return ReaderSentenceTranslationResult.Unavailable
         return try {
             val prefs = com.huabi.lens.Prefs(ctx.applicationContext)
-            val target = targetLang.ifBlank { prefs.targetLang }
+            val target = targetLang.trim().ifBlank { prefs.targetLang }
             val source = sourceLangId ?: prefs.sourceLangId
+            // Same-language lines (and Chinese script conversion) are not
+            // translation work: never call the dictionary or NMT for them.
+            if (com.huabi.lens.language.ShortLineTranslation.isSameLanguage(source, target)) {
+                return ReaderSentenceTranslationResult.Unavailable
+            }
             // Variants share a translation code (zh-Hant and zh both translate
             // as "zh"); raw source.code ("zh-Hant") is not an ML Kit language
             // code and would fail to resolve a translator.
+            val checked = com.huabi.lens.language.ShortLineTranslation.tryTranslate(
+                ctx.applicationContext, text, source, target,
+            )
+            if (!checked.isNullOrBlank() &&
+                !com.huabi.lens.language.OfflineFallbackTranslators.isDegenerateTranslation(checked)
+            ) {
+                return ReaderSentenceTranslationResult.Text(checked)
+            }
             val sourceCode = offlineTranslationSourceCode(source)
             val translator = com.huabi.lens.language.OfflineFallbackTranslators
                 .forPair(sourceCode, target)
                 ?: return ReaderSentenceTranslationResult.Unavailable
-            val translated = translator.translate(text).trim()
-            if (translated.isEmpty()) ReaderSentenceTranslationResult.Unavailable
-            else ReaderSentenceTranslationResult.Text(translated)
+            val raw = translator.translate(text)
+            val translated = com.huabi.lens.language.ShortLineTranslation.cleanNmtOutput(raw)
+            if (translated.isEmpty() ||
+                com.huabi.lens.language.OfflineFallbackTranslators.isDegenerateTranslation(raw) ||
+                com.huabi.lens.language.OfflineFallbackTranslators.isDegenerateTranslation(translated)
+            ) {
+                ReaderSentenceTranslationResult.Unavailable
+            } else {
+                ReaderSentenceTranslationResult.Text(translated)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {

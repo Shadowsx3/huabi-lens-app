@@ -320,6 +320,9 @@ class GbaTextAnalyzerTest {
         assertEquals("はじめから", GbaTextAnalyzer.cleanGameItemForTest("トはじめから"))
         assertEquals("はじめから", GbaTextAnalyzer.cleanGameItemForTest("じはじめから"))
         assertEquals("おなまえをどうぞ!", GbaTextAnalyzer.cleanGameItemForTest("おなまえをどうそ!"))
+        assertEquals("おとこのこ!", GbaTextAnalyzer.cleanGameItemForTest("ひおとこのこ!"))
+        assertEquals("おとこのこ!", GbaTextAnalyzer.cleanGameItemForTest("ひ おとこのこ!"))
+        assertEquals("おんなのこ!", GbaTextAnalyzer.cleanGameItemForTest("ひおんなのこ!"))
     }
 
     @Test

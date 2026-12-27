@@ -36,8 +36,14 @@ object RecognizedTextNormalizer {
 
     /** Leading/trailing run trimmed by [cleanLine]: OCR'd border pipes, cursor
      *  arrows, and surrounding whitespace. (Angle brackets excluded — see above.) */
+    /** Solid bullets/checkmarks that are decoration at a line edge; angle
+     *  brackets stay excluded because they are real CJK quote/title marks. */
+    private val SOLID_BULLETS = setOf(
+        '□', '■', '▪', '▫', '●', '○', '◎', '◇', '◆', '✓', '✔',
+    )
+
     private fun isEdgeJunk(c: Char): Boolean =
-        c == '|' || c.isWhitespace() || c in ARROW_CURSOR
+        c == '|' || c.isWhitespace() || c in ARROW_CURSOR || c in SOLID_BULLETS
 
     /**
      * Normalize one OCR pass. Drops regions that clean away to nothing or read as
@@ -66,7 +72,23 @@ object RecognizedTextNormalizer {
         while (lead < text.length && isEdgeJunk(text[lead])) lead++
         var trail = 0
         while (trail < text.length - lead && isEdgeJunk(text[text.length - 1 - trail])) trail++
-        val trimmed = if (lead > 0 || trail > 0) trimEdges(line, lead, trail) else line
+        val edgeTrimmed = if (lead > 0 || trail > 0) trimEdges(line, lead, trail) else line
+        // Cursor misreads (leading D / kana / arrow before CJK) and the
+        // Japanese OCR slips shared with the emulator's analyzer.
+        val cursorDrop = OcrTextRepair.leadingCursorDropCount(edgeTrimmed.text)
+        val cursorTrimmed = if (cursorDrop > 0) trimEdges(edgeTrimmed, cursorDrop, 0) else edgeTrimmed
+        val repairedText = OcrTextRepair.repairKnownJapanese(cursorTrimmed.text)
+        val trimmed = if (repairedText != cursorTrimmed.text) {
+            val newChars = cursorTrimmed.chars.mapNotNull { c ->
+                val ch = repairedText.getOrNull(c.charOffset) ?: return@mapNotNull null
+                if (c.text.length == 1 && c.text[0] != ch) c.copy(text = ch.toString()) else c
+            }
+            cursorTrimmed.copy(
+                text = repairedText,
+                chars = newChars,
+                elements = if (cursorTrimmed.elements.isEmpty()) cursorTrimmed.elements else emptyList(),
+            )
+        } else cursorTrimmed
         val t = trimmed.text
 
         // 2. Whole-line decoration: nothing but arrows / angle-brackets / space left

@@ -265,7 +265,7 @@
     <string name="gba_coach_4_title">Resume when you\'re ready</string>
     <string name="gba_coach_4_body">Tap Resume to unfreeze the game. Auto resume saves when you leave; Saves keeps four manual snapshots with screenshots.</string>
     <string name="gba_peek_forms_heading">FORMS</string>
-    <string name="gba_peek_grammar_heading">GRAMMAR IN THIS LINE</string>
+    <string name="gba_peek_grammar_heading">GRAMMAR IN THIS SENTENCE</string>
     <string name="gba_clear_log_title">Clear dialogue log?</string>
     <string name="gba_clear_log_message">This removes every scanned line and its notes from this session.</string>
     <string name="gba_clear_log_confirm">Clear log</string>
@@ -278,6 +278,18 @@
     <string name="gba_peek_sentence_position">Sentence %1$d of %2$d</string>
     <string name="gba_peek_prev_sentence">Previous sentence</string>
     <string name="gba_peek_next_sentence">Next sentence</string>
+    <string name="gba_sentence_edit">Edit</string>
+    <string name="gba_sentence_edit_title">Edit sentence</string>
+    <string name="gba_sentence_edit_hint">Fix OCR mistakes or adjust the detected sentence, then retranslate it.</string>
+    <string name="gba_sentence_edit_placeholder">Sentence text</string>
+    <string name="gba_sentence_edit_reset">Reset</string>
+    <string name="gba_sentence_edit_apply">Apply</string>
+    <string name="gba_sentence_edit_error_empty">Sentence cannot be empty.</string>
+    <string name="gba_sentence_suggestions">Suggested additions</string>
+    <string name="gba_sentence_suggestions_hint">Tap a nearby line to add it. Suggestions update as you edit.</string>
+    <string name="gba_sentence_suggestion_before">Add before</string>
+    <string name="gba_sentence_suggestion_after">Add after</string>
+    <string name="gba_sentence_suggestion_likely">Likely continuation</string>
     <string name="gba_log_short">Log</string>
     <string name="cd_copy_source_text">Copy text from screen</string>
     <string name="emulator_cheat_code_invalid">That is not a valid cheat code for this console. Check the format hint and example below.</string>

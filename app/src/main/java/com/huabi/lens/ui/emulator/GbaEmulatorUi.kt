@@ -260,6 +260,10 @@ data class GbaSentenceUnit(
     val translation: String? = null,
     val translationLoading: Boolean = false,
     val translationFailed: Boolean = false,
+    /** Grammar matched only in this sentence (or the selected word's sentence). */
+    val grammarNotes: List<GbaGrammarNote> = emptyList(),
+    /** True once sentence grammar matching has run for [text]. */
+    val grammarChecked: Boolean = false,
 )
 
 /** One scanned line kept in the in-session dialogue log. */
@@ -766,6 +770,7 @@ fun GbaEmulatorScreen(
     onClearScreenWord: () -> Unit,
     onSpeakLine: () -> Unit = {},
     onSelectSentence: (Int) -> Unit = {},
+    onEditSentence: (Int) -> Unit = {},
     onPadDown: (GbaPadButton) -> Unit,
     onPadUp: (GbaPadButton) -> Unit,
     system: ConsoleSystem = ConsoleSystem.GBA,
@@ -805,6 +810,7 @@ fun GbaEmulatorScreen(
         onClearScreenWord = onClearScreenWord,
         onSpeakLine = onSpeakLine,
         onSelectSentence = onSelectSentence,
+        onEditSentence = onEditSentence,
         onPadDown = onPadDown,
         onPadUp = onPadUp,
         onAnalog = onAnalog,
@@ -945,6 +951,7 @@ fun GbaEmulatorScreen(
                                                 onOpenWordEntry = actions.onOpenWordEntry,
                                                 onSpeak = actions.onSpeakLine,
                                                 onSelectSentence = actions.onSelectSentence,
+                                                onEditSentence = actions.onEditSentence,
                                                 compact = true,
                                                 modifier = Modifier.fillMaxSize(),
                                             )
@@ -1097,6 +1104,7 @@ fun GbaEmulatorScreen(
                                                     onOpenWordEntry = actions.onOpenWordEntry,
                                                     onSpeak = actions.onSpeakLine,
                                                     onSelectSentence = actions.onSelectSentence,
+                                                    onEditSentence = actions.onEditSentence,
                                                     compact = false,
                                                     modifier = readoutModifier,
                                                 )
@@ -1123,6 +1131,7 @@ fun GbaEmulatorScreen(
                                             onOpenWordEntry = actions.onOpenWordEntry,
                                             onSpeak = actions.onSpeakLine,
                                             onSelectSentence = actions.onSelectSentence,
+                                            onEditSentence = actions.onEditSentence,
                                             compact = baseCompact,
                                             modifier = readoutModifier,
                                         )
@@ -1347,6 +1356,7 @@ private class GbaEmuActions(
     val onClearScreenWord: () -> Unit,
     val onSpeakLine: () -> Unit,
     val onSelectSentence: (Int) -> Unit,
+    val onEditSentence: (Int) -> Unit,
     val onPadDown: (GbaPadButton) -> Unit,
     val onPadUp: (GbaPadButton) -> Unit,
     val onAnalog: (GbaAnalogStick, Float, Float) -> Unit,
@@ -2121,6 +2131,7 @@ private fun GbaEmuSwitchCenter(
                             onOpenWordEntry = actions.onOpenWordEntry,
                             onSpeak = actions.onSpeakLine,
                             onSelectSentence = actions.onSelectSentence,
+                            onEditSentence = actions.onEditSentence,
                             compact = false,
                             spacious = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -2519,6 +2530,10 @@ private fun GbaEmuSelectionGlow(
     if (!showAll && selected == null) return
     val accent = palette.screenAccent
     val ink = palette.ink
+    val sentenceColor = palette.faceY
+    val activeSentence = GbaSentenceSplitter.activeSentence(panel)
+    val activeSentences = panel.sentences.size > 1 && activeSentence != null
+    val activeTokenIds = if (activeSentences) activeSentence!!.tokenIds else emptySet()
     Canvas(modifier) {
         fun rr(b: GbaTextAnalyzer.NormBox, pad: Float = 0f): androidx.compose.ui.geometry.Rect? {
             val l = b.left.coerceIn(0f, 1f) * size.width - pad
@@ -2544,7 +2559,24 @@ private fun GbaEmuSelectionGlow(
         // The selected line glows under every word box, like the OCR overlay.
         selected?.let { sel ->
             val line = sel.lineBox ?: sel.box
-            if (line != null) rr(line, 1.dp.toPx())?.let { halo(it, 5.dp.toPx(), 0.85f) }
+            if (line != null) {
+                val lineColor = if (activeSentences && sel.id in activeTokenIds) sentenceColor else accent
+                val padded = rr(line, 1.dp.toPx())
+                if (padded != null) {
+                    val p2 = padded.inflate(2.4.dp.toPx())
+                    val topLeft = Offset(p2.left, p2.top)
+                    val sz = Size(p2.width, p2.height)
+                    val radius = 5.dp.toPx()
+                    drawRoundRect(color = lineColor.copy(alpha = 0.12f), topLeft = topLeft, size = sz,
+                        cornerRadius = CornerRadius(radius))
+                    drawRoundRect(color = lineColor.copy(alpha = 0.28f), topLeft = topLeft, size = sz,
+                        cornerRadius = CornerRadius(radius), style = Stroke(width = 5.5.dp.toPx()))
+                    drawRoundRect(color = lineColor.copy(alpha = 0.62f), topLeft = topLeft, size = sz,
+                        cornerRadius = CornerRadius(radius), style = Stroke(width = 2.8.dp.toPx()))
+                    drawRoundRect(color = Color.White.copy(alpha = 0.82f), topLeft = topLeft, size = sz,
+                        cornerRadius = CornerRadius(radius), style = Stroke(width = 1.1.dp.toPx()))
+                }
+            }
         }
         if (showAll) {
             // Every recognized word gets a tappable box: dark under-stroke
@@ -2552,21 +2584,27 @@ private fun GbaEmuSelectionGlow(
             panel.words.forEach { word ->
                 val box = word.box ?: return@forEach
                 val isSelected = word.id == panel.selectedWordId
-                val rect = rr(box, if (isSelected) 1.5.dp.toPx() else 0.5.dp.toPx()) ?: return@forEach
+                val inActiveSentence = word.id in activeTokenIds
+                val boxColor = if (inActiveSentence) sentenceColor else accent
+                val rect = rr(box, if (isSelected || inActiveSentence) 1.2.dp.toPx() else 0.5.dp.toPx())
+                    ?: return@forEach
                 val radius = CornerRadius(4.dp.toPx())
                 if (isSelected) {
-                    drawRoundRect(color = accent.copy(alpha = 0.20f), topLeft = rect.topLeft,
+                    drawRoundRect(color = boxColor.copy(alpha = 0.24f), topLeft = rect.topLeft,
+                        size = rect.size, cornerRadius = radius)
+                } else if (inActiveSentence) {
+                    drawRoundRect(color = boxColor.copy(alpha = 0.14f), topLeft = rect.topLeft,
                         size = rect.size, cornerRadius = radius)
                 } else {
-                    drawRoundRect(color = accent.copy(alpha = 0.06f), topLeft = rect.topLeft,
+                    drawRoundRect(color = boxColor.copy(alpha = 0.06f), topLeft = rect.topLeft,
                         size = rect.size, cornerRadius = radius)
                 }
-                drawRoundRect(color = ink.copy(alpha = if (isSelected) 0.80f else 0.55f),
+                drawRoundRect(color = ink.copy(alpha = if (isSelected || inActiveSentence) 0.80f else 0.55f),
                     topLeft = rect.topLeft, size = rect.size, cornerRadius = radius,
-                    style = Stroke(width = if (isSelected) 3.2.dp.toPx() else 2.2.dp.toPx()))
-                drawRoundRect(color = accent.copy(alpha = if (isSelected) 1f else 0.88f),
+                    style = Stroke(width = if (isSelected) 3.2.dp.toPx() else if (inActiveSentence) 2.5.dp.toPx() else 2.2.dp.toPx()))
+                drawRoundRect(color = boxColor.copy(alpha = if (isSelected) 1f else if (inActiveSentence) 0.98f else 0.80f),
                     topLeft = rect.topLeft, size = rect.size, cornerRadius = radius,
-                    style = Stroke(width = if (isSelected) 2.0.dp.toPx() else 1.2.dp.toPx()))
+                    style = Stroke(width = if (isSelected) 2.0.dp.toPx() else if (inActiveSentence) 1.8.dp.toPx() else 1.2.dp.toPx()))
             }
         }
         if (selected != null) {
@@ -2938,6 +2976,7 @@ private fun GbaEmuInfoPanel(
                         onRetryLookup = actions.onRetryLookup,
                         onFocusWord = actions.onTapScreenWord,
                         onSelectSentence = actions.onSelectSentence,
+                        onEditSentence = actions.onEditSentence,
                         onOpenWordEntry = actions.onOpenWordEntry,
                         onOpenLog = actions.onOpenLog,
                     )
@@ -3480,6 +3519,7 @@ private fun GbaEmuPeekDock(
     onOpenWordEntry: ((Int) -> Unit)? = null,
     onSpeak: (() -> Unit)? = null,
     onSelectSentence: ((Int) -> Unit)? = null,
+    onEditSentence: ((Int) -> Unit)? = null,
     compact: Boolean = false,
     spacious: Boolean = false,
     modifier: Modifier = Modifier,
@@ -3492,6 +3532,7 @@ private fun GbaEmuPeekDock(
     val selected = GbaEmulatorUiLogic.selectedWord(panel.words, panel.selectedWordId)
     val wordFocus = selected != null && !failed && !panel.loading
     val activeSentence = GbaSentenceSplitter.activeSentence(panel)
+    val activeGrammarNotes = activeSentence?.grammarNotes ?: panel.grammarNotes
     val sentenceIndex = activeSentence?.let { unit ->
         panel.sentences.indexOfFirst { it.id == unit.id }
     } ?: -1
@@ -3524,14 +3565,16 @@ private fun GbaEmuPeekDock(
             add(GbaPeekTab.WORD)
             add(GbaPeekTab.SENTENCE)
             // Only offer tabs that have something to show; a kana-only word
-            // has no Kanji tab, and Grammar appears for conjugation forms or
-            // sentence notes.
+            // has no Kanji tab, and Grammar shows forms / the selected
+            // sentence's matched grammar.
             if (hasKanji) add(GbaPeekTab.KANJI)
-            if (hasForms || panel.grammarNotes.isNotEmpty()) add(GbaPeekTab.GRAMMAR)
+            if (hasForms || activeSentence != null || activeGrammarNotes.isNotEmpty()) {
+                add(GbaPeekTab.GRAMMAR)
+            }
         }
         else -> buildList {
             add(GbaPeekTab.SENTENCE)
-            if (panel.grammarNotes.isNotEmpty()) add(GbaPeekTab.GRAMMAR)
+            if (activeSentence != null || activeGrammarNotes.isNotEmpty()) add(GbaPeekTab.GRAMMAR)
         }
     }
     val activeTab = (tabOverride ?: if (wordFocus) GbaPeekTab.WORD else GbaPeekTab.SENTENCE)
@@ -3659,7 +3702,7 @@ private fun GbaEmuPeekDock(
             GbaEmuPeekOpenPill(openLabel, palette, dense, onClick = onExpand)
         }
 
-        if (tabs.size > 1 || (activeTab == GbaPeekTab.SENTENCE && sentenceCount > 1)) {
+        if (tabs.size > 1 || activeSentence != null) {
             Spacer(Modifier.height(2.dp))
             Row(
                 modifier = Modifier
@@ -3685,6 +3728,15 @@ private fun GbaEmuPeekDock(
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
+                if (activeSentence != null && onEditSentence != null) {
+                    GbaEmuPeekEditPill(
+                        label = stringResource(R.string.gba_sentence_edit),
+                        palette = palette,
+                        dense = dense,
+                        onClick = { onEditSentence.invoke(activeSentence.id) },
+                    )
+                    if (sentenceNav || tabs.size > 1) Spacer(Modifier.width(3.dp))
+                }
                 if (sentenceNav) {
                     GbaEmuPeekSentenceStep(
                         back = true,
@@ -4136,7 +4188,7 @@ private fun GbaEmuPeekDock(
                 }
                 GbaPeekTab.GRAMMAR -> {
                     val forms = selected?.forms.orEmpty()
-                    if (forms.isEmpty() && panel.grammarNotes.isEmpty()) {
+                    if (forms.isEmpty() && activeGrammarNotes.isEmpty()) {
                         Text(
                             text = stringResource(R.string.gba_peek_no_grammar),
                             style = if (dense) gbaEmuTextStyle(11.sp, 15.sp) else gbaEmuTextStyle(12.5.sp, 17.sp),
@@ -4155,18 +4207,18 @@ private fun GbaEmuPeekDock(
                                     style = gbaEmuTextStyle(if (dense) 11.5.sp else 13.sp, 16.sp, FontWeight.Bold),
                                     color = palette.lcdInk,
                                 )
-                                if (panel.grammarNotes.isNotEmpty()) {
+                                if (activeGrammarNotes.isNotEmpty()) {
                                     Spacer(Modifier.height(2.dp))
                                 }
                             }
-                            if (panel.grammarNotes.isNotEmpty()) {
+                            if (activeGrammarNotes.isNotEmpty()) {
                                 Text(
                                     text = stringResource(R.string.gba_peek_grammar_heading),
                                     style = gbaEmuTextStyle(if (dense) 9.5.sp else 11.sp, 12.sp, FontWeight.ExtraBold, 0.8.sp),
                                     color = faint,
                                 )
                             }
-                            panel.grammarNotes.take(6).forEach { note ->
+                            activeGrammarNotes.take(6).forEach { note ->
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Row(verticalAlignment = Alignment.Bottom) {
                                         Text(
@@ -4220,6 +4272,38 @@ private fun GbaEmuPeekDock(
                     .verticalScroll(rememberScrollState()),
             ) { body() }
         }
+    }
+}
+
+/** Compact Edit pill in the peek Sentence tab strip. */
+@Composable
+private fun GbaEmuPeekEditPill(
+    label: String,
+    palette: GbaControlPalette,
+    dense: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(7.dp)
+    Box(
+        modifier = Modifier
+            .heightIn(min = if (dense) 28.dp else 32.dp)
+            .clip(shape)
+            .background(palette.quick)
+            .border(1.dp, palette.ink, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = if (dense) 8.dp else 10.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = gbaEmuTextStyle(
+                if (dense) 9.sp else 10.5.sp,
+                if (dense) 12.sp else 14.sp,
+                FontWeight.ExtraBold,
+            ),
+            color = palette.quickInk,
+            maxLines = 1,
+        )
     }
 }
 
@@ -4732,13 +4816,17 @@ private fun GbaEmuResultContent(
     onRetryLookup: () -> Unit,
     onFocusWord: (Int) -> Unit,
     onSelectSentence: (Int) -> Unit,
+    onEditSentence: (Int) -> Unit,
     onOpenWordEntry: (Int) -> Unit,
     onOpenLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
-    var openGrammarId by remember(panel.sourceText, panel.grammarNotes) { mutableStateOf<String?>(null) }
     val activeSentence = GbaSentenceSplitter.activeSentence(panel)
+    val activeGrammarNotes = activeSentence?.grammarNotes ?: panel.grammarNotes
+    var openGrammarId by remember(panel.sourceText, activeSentence?.id, activeGrammarNotes) {
+        mutableStateOf<String?>(null)
+    }
     val activeSentenceIndex = activeSentence?.let { unit ->
         panel.sentences.indexOfFirst { it.id == unit.id }
     } ?: -1
@@ -4756,11 +4844,20 @@ private fun GbaEmuResultContent(
             label = stringResource(R.string.gba_source_label),
             trailing = if (copySource.isNotBlank()) {
                 {
-                    GbaEmuCopyAction(
-                        content = copySource,
-                        description = stringResource(R.string.cd_copy_source_text),
-                        onCopy = onCopySource,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (activeSentence != null) {
+                            GbaEmuSmallAction(
+                                text = stringResource(R.string.gba_sentence_edit),
+                                iconRes = R.drawable.ic_edit,
+                                onTap = { onEditSentence(activeSentence.id) },
+                            )
+                        }
+                        GbaEmuCopyAction(
+                            content = copySource,
+                            description = stringResource(R.string.cd_copy_source_text),
+                            onCopy = onCopySource,
+                        )
+                    }
                 }
             } else {
                 null
@@ -4861,10 +4958,10 @@ private fun GbaEmuResultContent(
             )
         }
 
-        if (panel.grammarNotes.isNotEmpty()) {
+        if (activeGrammarNotes.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 GbaEmuSectionLabel(text = stringResource(R.string.gba_grammar_label))
-                panel.grammarNotes.forEach { note ->
+                activeGrammarNotes.forEach { note ->
                     key(note.id) {
                         GbaEmuGrammarNoteCard(
                             note = note,

@@ -102,6 +102,23 @@ class OcrSentenceCutterTest {
     }
 
     @Test
+    fun `embedded quoted exclamation continues with attribution in one sentence`() {
+        val text = "それをみたまおうのおうじょは、「カーニバルのようせいがきた！」といって" +
+            "ちいさなひかりがとまったいえにむかってはしりだしたのでした。"
+        val l = line(text, 10, 10, 880, 50, text)
+        assertEquals(text, OcrSentenceCutter.cut(text, l, 3, listOf(l)))
+        // Adjacent quoted sentences still split at the closing quote.
+        val two = "「おはよう！」「元気？」"
+        val l2 = line(two, 10, 10, 400, 40, two)
+        assertEquals("「おはよう！」", OcrSentenceCutter.cut(two, l2, 2, listOf(l2)))
+        assertEquals("「元気？」", OcrSentenceCutter.cut(two, l2, 8, listOf(l2)))
+        // Attribution after a short quote stays whole.
+        val attr = "「行く？」と聞いた。"
+        val l3 = line(attr, 10, 10, 300, 40, attr)
+        assertEquals(attr, OcrSentenceCutter.cut(attr, l3, 5, listOf(l3)))
+    }
+
+    @Test
     fun `vertical columns keep the group sentence for punctuation splitting`() {
         val text = "四つ葉のクローバー"
         val c1 = line("四つ葉の", 300, 50, 326, 180, text, orientation = TextOrientation.VERTICAL)

@@ -52,9 +52,8 @@ class OnlineServiceStoreTest {
 
     private fun initStore(): Prefs {
         val prefs = Prefs(ctx, FakeCodec())
-        // The fork keeps online services off until the user explicitly opts
-        // in; these migration/CRUD tests cover the opted-in store, while
-        // `without the opt-in stored instances load disabled` pins the default.
+        // Online services are on by default now (Lingva enabled on a fresh
+        // install); these migration/CRUD tests cover the normal store.
         prefs.onlineTranslationOptIn = true
         OnlineServiceStore.init(ctx, prefs)
         return prefs
@@ -135,25 +134,28 @@ class OnlineServiceStoreTest {
         assertEquals(OpenAiPreset.OPENAI, OnlineServiceStore.byId("openai")!!.preset)
     }
 
-    @Test fun `nothing configured migrates to disabled lingva only`() {
+    @Test fun `nothing configured migrates to enabled lingva only`() {
         suppressBakedDeeplKey()
 
-        initStore()
+        val prefs = Prefs(ctx, FakeCodec())
+        // Fresh install: no explicit opt-in write needed; Lingva is the
+        // default online translator and starts enabled.
+        OnlineServiceStore.init(ctx, prefs)
         val all = OnlineServiceStore.all()
 
         assertEquals(listOf("lingva"), all.map { it.id })
-        // Fresh installs are offline by default: Lingva is kept as an
-        // available service but disabled until the user turns it on.
-        assertFalse(all[0].enabled)
+        assertTrue("Lingva is enabled by default", all[0].enabled)
+        assertTrue("online services default on", prefs.onlineTranslationOptIn)
     }
 
-    /** On-device fork: stored instances and their enabled flags survive
-     *  migration, but load disabled until the user opts in by enabling or
-     *  adding a service (the pref `OnlineServiceMutations` writes). */
-    @Test fun `without the opt-in stored instances load disabled until the user opts in`() {
+    /** An explicit opt-out (stored false, as older offline-only installs or
+     *  a privacy-conscious user may have) still hides every online service
+     *  until the user opts back in by enabling or adding one. */
+    @Test fun `explicit opt-out loads stored instances disabled until the user opts in`() {
         suppressBakedDeeplKey()
         seedPlaintext("gemini_api_key" to "AIzaG")
         sp().edit()
+            .putBoolean("online_translation_opt_in", false)
             .putBoolean("gemini_enabled", true)
             .putBoolean("lingva_enabled", true)
             .commit()
@@ -162,7 +164,7 @@ class OnlineServiceStoreTest {
         OnlineServiceStore.init(ctx, prefs)
         val all = OnlineServiceStore.all()
         assertEquals(listOf("gemini", "lingva"), all.map { it.id })
-        assertTrue("nothing runs online before opt-in", all.none { it.enabled })
+        assertTrue("nothing runs online while opted out", all.none { it.enabled })
 
         prefs.onlineTranslationOptIn = true
         OnlineServiceStore.init(ctx, prefs)
@@ -376,8 +378,8 @@ class OnlineServiceStoreTest {
         OnlineServiceStore.setEnabled("a", false)
 
         assertFalse(OnlineServiceStore.byId("a")!!.enabled)
-        // Lingva starts disabled on a fresh install.
-        assertFalse(OnlineServiceStore.byId("lingva")!!.enabled)
+        // Lingva starts enabled on a fresh install and is left alone.
+        assertTrue(OnlineServiceStore.byId("lingva")!!.enabled)
     }
 
     @Test fun `update replaces the instance in place`() {

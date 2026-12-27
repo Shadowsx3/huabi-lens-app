@@ -860,7 +860,7 @@
     <!-- "Download offline models" warning cell (Concept B): shown when the active
          pair has no offline translation downloaded. %1$s = source language, %2$s = target. -->
     <string name="lang_section_offline_models_title">Download offline models</string>
-    <string name="lang_section_offline_models_subtitle">Offline translation for <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> isn\'t downloaded yet. Download the offline model to translate without a connection. Online translation stays off unless you add a service.</string>
+    <string name="lang_section_offline_models_subtitle">Offline translation for <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> isn\'t downloaded yet. Download the offline model to translate without a connection. Lingva online translation is on by default and falls back to offline translation when you have no internet.</string>
     <string name="lang_section_dictionary_missing_title">Dictionary pack needed</string>
     <string name="lang_section_dictionary_missing_subtitle">The %1$s dictionary is not downloaded yet. Open Language setup to download it for offline lookups.</string>
 
@@ -1329,13 +1329,13 @@
     <string name="home_tour_label">Quick tour</string>
     <string name="home_tour_step_of">%1$d / %2$d</string>
     <string name="home_tour_1_title">Read games, manga and books</string>
-    <string name="home_tour_1_body">Huabi Lens reads text on your screen right here on this phone, then lets you tap words to look them up. Translations work offline unless you add an online service.</string>
+    <string name="home_tour_1_body">Huabi Lens reads text on your screen right here on this phone, then lets you tap words to look them up. Translations use Lingva online by default and switch to offline translation automatically when you have no internet.</string>
     <string name="home_tour_2_title">Word meanings first</string>
     <string name="home_tour_2_body">Turn On starts the overlay. Definitions is the default: words on screen get tappable boxes, not automatic translations. Use the mode button to switch to Translation, Furigana (readings), Pinyin or None.</string>
     <string name="home_tour_3_title">The floating icon</string>
     <string name="home_tour_3_body">Tap the floating icon to box the words on screen, then tap a word for its meaning. Hold it to open the quick menu (capture, auto-translate and more). Drag it to move the lens over words and see their meanings. Change any gesture later from the floating icon card at the top of Home.</string>
     <string name="home_tour_4_title">Pick your language pair</string>
-    <string name="home_tour_4_body">Source and target sit at the top. For Japanese, furigana adds small kana readings above kanji. Pinyin does the same for Chinese. Offline packs come first and online services stay off until you turn them on.</string>
+    <string name="home_tour_4_body">Source and target sit at the top. For Japanese, furigana adds small kana readings above kanji. Pinyin does the same for Chinese. Lingva online translation is on by default, and offline translation is used automatically when you have no internet.</string>
     <string name="home_tour_5_title">A word card that teaches</string>
     <string name="home_tour_5_body">Tap a same-language word inside a definition to open it in the same card with a Back row, like a dictionary stack. Boxes stay visible while the card is open; X closes only the card; info and sentence buttons stay inside.</string>
     <string name="home_tour_5_demo_tabs">Definitions  ·  Grammar</string>
@@ -1345,7 +1345,7 @@
     <string name="home_tour_5_demo_step3">3  Past tense   面白くなさすぎた</string>
     <string name="home_tour_5_demo_caption">Tap a word inside a definition to open it in place.</string>
     <string name="home_tour_6_title">Configure</string>
-    <string name="home_tour_6_body">Capture &amp; overlay, translation services, hotkeys and appearance live under Configure. Dictionaries, extra dictionary imports, offline models, Anki and history live under Learning and Tools. Nothing leaves your phone unless you turn it on.</string>
+    <string name="home_tour_6_body">Capture &amp; overlay, translation services, hotkeys and appearance live under Configure. Dictionaries, extra dictionary imports, offline models, Anki and history live under Learning and Tools. Lingva online translation is on by default; other online services stay off until you turn them on.</string>
     <string name="home_tour_7_title">Language learning</string>
     <string name="home_tour_7_body">Grammar notes, kanji and hanzi details, practice tools and one-tap flashcard export to Anki. Sentence cards keep the original text, reading and translation together.</string>
     <string name="home_tour_8_title">Tools for hard text</string>
