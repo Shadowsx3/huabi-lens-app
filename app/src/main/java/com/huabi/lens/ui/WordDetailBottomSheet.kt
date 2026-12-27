@@ -1,5 +1,6 @@
 package com.huabi.lens.ui
 
+import com.huabi.lens.language.SourceLangId
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -51,6 +52,7 @@ class WordDetailBottomSheet : DialogFragment() {
         private const val ARG_EMBEDDED        = "embedded"
         /** [WordDetailBinder.Args.lookupForm], always written. */
         private const val ARG_LOOKUP_FORM     = "lookup_form"
+        private const val ARG_SOURCE_LANG     = "source_lang"
         /** [WordDetailBinder.Args.lookupReading], written when non-null. */
         private const val ARG_LOOKUP_READING  = "lookup_reading"
         /** [WordDetailBinder.Args.explanation], written when non-null
@@ -89,10 +91,12 @@ class WordDetailBottomSheet : DialogFragment() {
             explanation: Explanation? = null,
             ownSentence: Boolean = false,
             sentenceScreenText: String? = null,
+            sourceLangId: SourceLangId? = null,
         ) = WordDetailBottomSheet().apply {
                 arguments = Bundle().apply {
                     putString(ARG_WORD, word)
                     if (ownSentence) putBoolean(ARG_OWN_SENTENCE, true)
+                    sourceLangId?.let { putString(ARG_SOURCE_LANG, it.code) }
                     putExplanation(ARG_EXPLANATION, explanation)
                     if (reading != null) putString(ARG_READING, reading)
                     if (lookupForm != null) {
@@ -157,6 +161,7 @@ class WordDetailBottomSheet : DialogFragment() {
                 sentenceScreenText = bundle.getString(ARG_SENTENCE_SCREEN_TEXT),
                 embedded = bundle.getBoolean(ARG_EMBEDDED, false),
                 explanation = bundle.getExplanation(ARG_EXPLANATION),
+                sourceLangId = bundle.getString(ARG_SOURCE_LANG)?.let(SourceLangId::fromCode),
             )
             // No key stored (an opener with none, or a bundle from before the
             // key existed): the display is the key, as Args defaults it.
@@ -208,6 +213,7 @@ class WordDetailBottomSheet : DialogFragment() {
             lookupForm = lookupForm,
             lookupReading = lookupReading,
             ownSentence = ownsSentence(parentSheet),
+            sourceLangId = parent?.sourceLangId,
         )
     }
 

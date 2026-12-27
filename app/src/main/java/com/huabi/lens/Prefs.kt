@@ -546,13 +546,65 @@ class Prefs internal constructor(
      */
     fun selectedRegionIdForDisplay(displayId: Int): String {
         val map = readSelectedRegionMap()
-        return map[displayId] ?: ""
+        // Displays with no entry of their own follow the last region chosen
+        // anywhere (written under its own key: the legacy KEY_SELECTED_REGION_ID
+        // is migrated and removed by migrateLegacyPrefs).
+        return map[displayId] ?: sp.getString(KEY_LAST_SELECTED_REGION_ID, "") ?: ""
     }
 
     fun setSelectedRegionIdForDisplay(displayId: Int, id: String) {
         val map = readSelectedRegionMap().toMutableMap()
         map[displayId] = id
         writeSelectedRegionMap(map)
+        // One last-used region shared by displays that have no entry yet: a
+        // newly connected display (or one whose id changed) opens on the
+        // region the user last chose instead of snapping back to full screen.
+        sp.edit { putString(KEY_LAST_SELECTED_REGION_ID, id) }
+    }
+
+    /**
+     * Remember [region] as the display's selected capture region and make
+     * sure it exists in the saved region list. Drawn/edited regions carry a
+     * fresh id, so they are added (or matched by bounds/label) instead of
+     * staying a session-only override. Returns the persisted entry.
+     */
+    fun rememberRegionSelection(displayId: Int, region: RegionEntry): RegionEntry {
+        val list = getRegionList()
+        var entry = list.firstOrNull { it.id == region.id }
+        if (entry == null) {
+            entry = list.firstOrNull { existing ->
+                existing.label == region.label &&
+                    kotlin.math.abs(existing.top - region.top) < 0.002f &&
+                    kotlin.math.abs(existing.bottom - region.bottom) < 0.002f &&
+                    kotlin.math.abs(existing.left - region.left) < 0.002f &&
+                    kotlin.math.abs(existing.right - region.right) < 0.002f
+            } ?: region.also {
+                list.add(it)
+                setRegionList(list)
+            }
+        }
+        setSelectedRegionIdForDisplay(displayId, entry.id)
+        return entry
+    }
+
+    /** Region picker's last active display; -1 until the user picks one. */
+    var regionPickerDisplayId: Int
+        get() = sp.getInt(KEY_REGION_PICKER_DISPLAY_ID, -1)
+        set(value) = sp.edit { putInt(KEY_REGION_PICKER_DISPLAY_ID, value) }
+
+    /**
+     * Forget selected region ids that no longer exist in the saved region
+     * list (a deleted or replaced region). Stale ids otherwise read as an
+     * unset selection only by luck on lookup; pruning keeps the stored state
+     * honest.
+     */
+    fun pruneSelectedRegionIds() {
+        val valid = getRegionList().map { it.id }.toSet()
+        val map = readSelectedRegionMap()
+        val kept = map.filterValues { it in valid }
+        if (kept.size != map.size) writeSelectedRegionMap(kept)
+        val last = sp.getString(KEY_LAST_SELECTED_REGION_ID, "") ?: ""
+        if (last.isNotEmpty() && last !in valid) sp.edit { remove(KEY_LAST_SELECTED_REGION_ID) }
     }
 
     private fun readSelectedRegionMap(): Map<Int, String> {
@@ -884,10 +936,10 @@ class Prefs internal constructor(
         get() = sp.getBoolean(KEY_DEEPL_ENABLED, false)
         set(v) = sp.edit { putBoolean(KEY_DEEPL_ENABLED, v) }
 
-    /** User's explicit "use Lingva?" toggle. Default true so out-of-the-box
-     *  the free online backend is on. */
+    /** User's explicit "use Lingva?" toggle. Default false: a fresh install
+     *  is offline by default and online translation is opt-in. */
     var lingvaEnabled: Boolean
-        get() = sp.getBoolean(KEY_LINGVA_ENABLED, true)
+        get() = sp.getBoolean(KEY_LINGVA_ENABLED, false)
         set(v) = sp.edit { putBoolean(KEY_LINGVA_ENABLED, v) }
 
     /** "Use Firefox Translations (Bergamot) offline?" toggle. Default true so the
@@ -1425,6 +1477,12 @@ class Prefs internal constructor(
     var homeTourDone: Boolean
         get() = sp.getBoolean(KEY_HOME_TOUR_DONE, false)
         set(v) = sp.edit { putBoolean(KEY_HOME_TOUR_DONE, v) }
+
+    /** First-run coach marks inside the built-in GBA handheld. */
+    var gbaTourDone: Boolean
+        get() = sp.getBoolean(KEY_GBA_TOUR_DONE, false)
+        set(v) = sp.edit { putBoolean(KEY_GBA_TOUR_DONE, v) }
+
 
     var showPinyinInDefinitions: Boolean
         get() = sp.getBoolean(KEY_SHOW_PINYIN_IN_DEFINITIONS, false)
@@ -2496,6 +2554,8 @@ class Prefs internal constructor(
         private const val KEY_DISPLAY_ID     = "capture_display_id"
         private const val KEY_DISPLAY_IDS    = "capture_display_ids"
         private const val KEY_SELECTED_REGION_ID = "selected_region_id"
+        private const val KEY_LAST_SELECTED_REGION_ID = "last_selected_region_id"
+        private const val KEY_REGION_PICKER_DISPLAY_ID = "region_picker_display_id"
         private const val KEY_SELECTED_REGION_BY_DISPLAY = "selected_region_by_display"
         private const val KEY_ICON_POSITION_BY_DISPLAY   = "icon_position_by_display"
         private const val KEY_CONTROLS_BY_DISPLAY        = "controls_by_display"
@@ -2679,6 +2739,7 @@ class Prefs internal constructor(
         private const val KEY_ASK_SYSTEM_PROMPT              = "ask_system_prompt"
         private const val KEY_ASK_WORD_PROMPT                = "ask_word_prompt"
         private const val KEY_HOME_TOUR_DONE                 = "home_tour_done"
+        private const val KEY_GBA_TOUR_DONE                  = "gba_tour_done"
         private const val KEY_SHOW_FURIGANA_INLINE          = "show_furigana_inline"
         private const val KEY_SHOW_PINYIN_IN_DEFINITIONS    = "show_pinyin_in_definitions"
         private const val KEY_SHOW_PINYIN_INLINE            = "show_pinyin_inline"

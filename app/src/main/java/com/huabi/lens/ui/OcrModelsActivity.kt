@@ -5,6 +5,7 @@ import android.text.format.Formatter
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -30,7 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,13 +60,13 @@ import com.huabi.lens.ui.retro.LocalRetroStyle
 import com.huabi.lens.ui.retro.PixelRule
 import com.huabi.lens.ui.retro.RetroAlertDialog
 import com.huabi.lens.ui.retro.RetroDialogWindow
-import com.huabi.lens.ui.retro.RetroFilterChip
 import com.huabi.lens.ui.retro.RetroInputField
 import com.huabi.lens.ui.retro.RetroSupportButton
 import com.huabi.lens.ui.retro.RetroSupportLabel
 import com.huabi.lens.ui.retro.RetroSupportNote
 import com.huabi.lens.ui.retro.RetroSupportScaffold
 import com.huabi.lens.ui.retro.RetroSupportWindow
+import com.huabi.lens.ui.retro.onFillInk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -148,6 +153,54 @@ class OcrModelsActivity : SettingsSubPageActivity() {
     override fun onContentCreated(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
         refresh()
+        restoreTransientState(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        editor?.let { ed ->
+            outState.putBoolean(KEY_EDITOR_OPEN, true)
+            outState.putString(KEY_EDITOR_ID, ed.id)
+            outState.putString(KEY_EDITOR_NAME, ed.name)
+            outState.putString(KEY_EDITOR_LANG, ed.language.code)
+            outState.putString(KEY_EDITOR_STANDARD, ed.standardToken)
+            outState.putString(KEY_EDITOR_CLARITY, ed.clarityKey)
+            outState.putString(KEY_EDITOR_ERROR, ed.error)
+            outState.putLong(KEY_EDITOR_CREATED, ed.createdAtMs)
+            outState.putStringArrayList(KEY_EDITOR_CTX_KEYS, ArrayList(ed.contextTokens.keys))
+            outState.putStringArrayList(KEY_EDITOR_CTX_VALUES, ArrayList(ed.contextTokens.values))
+        }
+        pendingDelete?.let { outState.putString(KEY_PENDING_DELETE, it.id) }
+        errorMessage?.let { outState.putString(KEY_ERROR, it) }
+    }
+
+    /** An open editor, delete prompt or error notice survives rotation. */
+    private fun restoreTransientState(savedInstanceState: Bundle?) {
+        val saved = savedInstanceState ?: return
+        errorMessage = saved.getString(KEY_ERROR)
+        saved.getString(KEY_PENDING_DELETE)?.let { id ->
+            pendingDelete = OcrProfileStore.from(this).profile(id)
+        }
+        if (saved.getBoolean(KEY_EDITOR_OPEN, false)) {
+            val keys = saved.getStringArrayList(KEY_EDITOR_CTX_KEYS).orEmpty()
+            val values = saved.getStringArrayList(KEY_EDITOR_CTX_VALUES).orEmpty()
+            val contextTokens = LinkedHashMap<String, String>()
+            keys.forEachIndexed { index, key ->
+                values.getOrNull(index)?.let { contextTokens[key] = it }
+            }
+            editor = OcrEditorState(
+                id = saved.getString(KEY_EDITOR_ID).orEmpty(),
+                name = saved.getString(KEY_EDITOR_NAME).orEmpty(),
+                language = saved.getString(KEY_EDITOR_LANG)
+                    ?.let { SourceLangId.fromCode(it) } ?: prefs.sourceLangId,
+                standardToken = saved.getString(KEY_EDITOR_STANDARD),
+                contextTokens = contextTokens,
+                clarityKey = saved.getString(KEY_EDITOR_CLARITY)
+                    ?: OcrQualityProfile.STANDARD.key,
+                createdAtMs = saved.getLong(KEY_EDITOR_CREATED, 0L),
+                error = saved.getString(KEY_EDITOR_ERROR),
+            )
+        }
     }
 
     override fun onResume() {
@@ -380,7 +433,6 @@ class OcrModelsActivity : SettingsSubPageActivity() {
             editor = state.copy(error = getString(R.string.ocr_catalog_name_required))
             return
         }
-        val existing = state.id.takeIf { it.isNotEmpty() }?.let { OcrProfileStore.from(this).profile(it) }
         val saved = OcrProfileStore.from(this).save(
             OcrProfile(
                 id = state.id,
@@ -420,6 +472,7 @@ class OcrModelsActivity : SettingsSubPageActivity() {
                 busyJob?.cancel()
                 busyJob = null
                 busy = null
+                refresh()
             },
             errorMessage = errorMessage,
             editor = editor,
@@ -447,6 +500,21 @@ class OcrModelsActivity : SettingsSubPageActivity() {
             onEditorSave = ::saveEditor,
         )
     }
+    private companion object {
+        const val KEY_EDITOR_OPEN = "ocr_models_editor_open"
+        const val KEY_EDITOR_ID = "ocr_models_editor_id"
+        const val KEY_EDITOR_NAME = "ocr_models_editor_name"
+        const val KEY_EDITOR_LANG = "ocr_models_editor_lang"
+        const val KEY_EDITOR_STANDARD = "ocr_models_editor_standard"
+        const val KEY_EDITOR_CLARITY = "ocr_models_editor_clarity"
+        const val KEY_EDITOR_ERROR = "ocr_models_editor_error"
+        const val KEY_EDITOR_CREATED = "ocr_models_editor_created"
+        const val KEY_EDITOR_CTX_KEYS = "ocr_models_editor_ctx_keys"
+        const val KEY_EDITOR_CTX_VALUES = "ocr_models_editor_ctx_values"
+        const val KEY_PENDING_DELETE = "ocr_models_pending_delete"
+        const val KEY_ERROR = "ocr_models_error"
+    }
+
 }
 
 internal fun backendDescriptionRes(backend: OcrBackend): Int = when (backend) {
@@ -737,7 +805,7 @@ private fun OcrModelsScreen(
             iconRes = R.drawable.ic_delete,
             titleBarColor = retro.titleBerry,
             confirmFill = retro.danger,
-            confirmTextColor = retro.dangerInk,
+            confirmTextColor = onFillInk(retro.danger),
         )
     }
 
@@ -763,7 +831,10 @@ private fun OcrModelRow(
 ) {
     val retro = LocalRetroStyle.current
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier
+            .fillMaxWidth()
+            .semantics { this.selected = item.selected }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -774,20 +845,19 @@ private fun OcrModelRow(
                         color = retro.text,
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     if (item.selected) {
                         Spacer(Modifier.width(6.dp))
                         StatusTag(
                             text = stringResource(R.string.ocr_catalog_selected),
                             fill = retro.accent,
-                            textColor = retro.titleInk,
                         )
                     } else if (item.recommended) {
                         Spacer(Modifier.width(6.dp))
                         StatusTag(
                             text = stringResource(R.string.ocr_catalog_default),
                             fill = retro.titleYellow,
-                            textColor = retro.titleInk,
                         )
                     }
                 }
@@ -833,7 +903,10 @@ private fun OcrProfileRow(
 ) {
     val retro = LocalRetroStyle.current
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        Modifier
+            .fillMaxWidth()
+            .semantics { this.selected = item.active }
+            .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -849,7 +922,6 @@ private fun OcrProfileRow(
                 StatusTag(
                     text = stringResource(R.string.ocr_catalog_active_badge),
                     fill = retro.accent,
-                    textColor = retro.titleInk,
                 )
             }
         }
@@ -888,9 +960,9 @@ private fun OcrProfileRow(
 }
 
 @Composable
-private fun StatusTag(text: String, fill: Color, textColor: Color) {
+private fun StatusTag(text: String, fill: Color) {
     val retro = LocalRetroStyle.current
-    BoxTag(text, fill, textColor, retro.ink)
+    BoxTag(text, fill, onFillInk(fill), retro.ink)
 }
 
 @Composable
@@ -915,6 +987,37 @@ private fun BoxTag(text: String, fill: Color, textColor: Color, border: Color) {
     }
 }
 
+/** Selectable option chip for the profile editor. Uses contrast-safe ink on
+ *  the accent fill so selected options stay readable in both themes. */
+@Composable
+private fun OcrOptionChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val retro = LocalRetroStyle.current
+    val shape = RoundedCornerShape(10.dp)
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .clip(shape)
+            .background(if (selected) retro.accent else retro.panel)
+            .border(2.dp, retro.ink, shape)
+            .heightIn(min = 44.dp)
+            .semantics { this.selected = selected }
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = if (selected) onFillInk(retro.accent) else retro.text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OcrProfileEditorDialog(
@@ -930,6 +1033,9 @@ private fun OcrProfileEditorDialog(
     val retro = LocalRetroStyle.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val isNew = editor.id.isEmpty()
+    // Keep the footer (Cancel / Save) on screen on short landscape windows.
+    val maxEditorHeight = (LocalConfiguration.current.screenHeightDp.dp - 180.dp)
+        .coerceIn(160.dp, 430.dp)
     RetroDialogWindow(
         title = stringResource(if (isNew) R.string.ocr_catalog_new_profile else R.string.ocr_catalog_edit_profile),
         onDismiss = onDismiss,
@@ -950,7 +1056,7 @@ private fun OcrProfileEditorDialog(
         },
     ) {
         Column(
-            Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().heightIn(max = maxEditorHeight).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -969,7 +1075,7 @@ private fun OcrProfileEditorDialog(
             if (editor.error != null) {
                 Text(
                     editor.error,
-                    color = retro.danger,
+                    color = if (retro.dark) retro.danger else retro.dangerInk,
                     fontSize = 12.5.sp,
                     lineHeight = 17.sp,
                 )
@@ -982,7 +1088,7 @@ private fun OcrProfileEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ui.tokens.forEach { token ->
-                    RetroFilterChip(
+                    OcrOptionChip(
                         label = ui.tokenLabels[token] ?: token,
                         selected = editor.standardToken == token,
                         onClick = { onStandard(token) },
@@ -1005,13 +1111,13 @@ private fun OcrProfileEditorDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    RetroFilterChip(
+                    OcrOptionChip(
                         label = stringResource(R.string.ocr_catalog_follow_main),
                         selected = selected == null,
                         onClick = { onContext(context, null) },
                     )
                     ui.tokens.forEach { token ->
-                        RetroFilterChip(
+                        OcrOptionChip(
                             label = ui.tokenLabels[token] ?: token,
                             selected = selected == token,
                             onClick = { onContext(context, token) },
@@ -1027,7 +1133,7 @@ private fun OcrProfileEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 OcrQualityProfile.entries.forEach { profile ->
-                    RetroFilterChip(
+                    OcrOptionChip(
                         label = clarityShortLabel(ctx, profile.key),
                         selected = editor.clarityKey == profile.key,
                         onClick = { onClarity(profile.key) },

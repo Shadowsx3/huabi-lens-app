@@ -264,7 +264,7 @@
 
     <string name="lang_section_update_packs_title">言語パックを更新</string>
     <string name="lang_section_offline_models_title">オフラインモデルをダウンロード</string>
-    <string name="lang_section_offline_models_subtitle"><xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> のオフライン翻訳がダウンロードされていません。オンラインでは引き続き動作します。</string>
+    <string name="lang_section_offline_models_subtitle"><xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> のオフライン翻訳はまだダウンロードされていません。オフラインモデルをダウンロードすると、接続なしで翻訳できます。オンラインサービスを追加するまで、オンライン翻訳はオフのままです。</string>
 
     <string name="settings_no_displays_found">ディスプレイが見つかりません</string>
 
@@ -694,7 +694,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">フィールドのマッピングを編集</string>
 
-    <string name="anki_field_mapping_title"><xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g>を設定</string>
+    <string name="anki_field_mapping_title"><xliff:g id="card_type_name" example="文テンプレート sentence">%1$s</xliff:g>を設定</string>
 
     <string name="anki_field_mapping_save">保存</string>
 
@@ -763,23 +763,23 @@
 
     <string name="anki_content_pitch_position">高低アクセントの位置</string>
 
-    <string name="anki_content_pitch_position_desc">強調表示した単語の下げ核の位置（カンマ区切り）。<xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>の「PitchPosition」や<xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>の「PAOverride」に使用します。Example: 0,2</string>
+    <string name="anki_content_pitch_position_desc">強調表示した単語の下げ核の位置（カンマ区切り）。<xliff:g id="brand_lapis" example="文テンプレート">文テンプレート</xliff:g>の「PitchPosition」や<xliff:g id="brand_jpmn" example="マイニングテンプレート">マイニングテンプレート</xliff:g>の「PAOverride」に使用します。Example: 0,2</string>
 
     <string name="anki_content_frequency_values">頻度リスト</string>
 
-    <string name="anki_content_frequency_values_desc">強調表示した単語の★評価と、すべての頻度辞書の値をリストにしたもの。<xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>の「Frequency」に使用します。</string>
+    <string name="anki_content_frequency_values_desc">強調表示した単語の★評価と、すべての頻度辞書の値をリストにしたもの。<xliff:g id="brand_lapis" example="文テンプレート">文テンプレート</xliff:g>の「Frequency」に使用します。</string>
 
-    <string name="anki_content_frequency_stylized">頻度リスト（JPMN形式）</string>
+    <string name="anki_content_frequency_stylized">頻度リスト（マイニングテンプレート形式）</string>
 
-    <string name="anki_content_frequency_stylized_desc">同じ頻度リストを、<xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>独自の装飾形式で「FrequenciesStylized」フィールド用に出力したもの。<xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>のカードでのみ使用してください。</string>
+    <string name="anki_content_frequency_stylized_desc">同じ頻度リストを、<xliff:g id="brand_jpmn" example="マイニングテンプレート">マイニングテンプレート</xliff:g>独自の装飾形式で「FrequenciesStylized」フィールド用に出力したもの。<xliff:g id="brand_jpmn" example="マイニングテンプレート">マイニングテンプレート</xliff:g>のカードでのみ使用してください。</string>
 
     <string name="anki_content_frequency_harmonic">頻度ソート番号</string>
 
-    <string name="anki_content_frequency_harmonic_desc">カードを頻度順に並べるための単一の数値で、単語の各辞書頻度の調和平均（小さいほど高頻度）。<xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>の「FreqSort」や<xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>の「FrequencySort」に使用します。</string>
+    <string name="anki_content_frequency_harmonic_desc">カードを頻度順に並べるための単一の数値で、単語の各辞書頻度の調和平均（小さいほど高頻度）。<xliff:g id="brand_lapis" example="文テンプレート">文テンプレート</xliff:g>の「FreqSort」や<xliff:g id="brand_jpmn" example="マイニングテンプレート">マイニングテンプレート</xliff:g>の「FrequencySort」に使用します。</string>
     <string name="anki_content_glossary">定義（<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>形式）</string>
-    <string name="anki_content_glossary_desc">強調表示した単語の、すべての辞書の定義を<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>と同じ形式で出力します。<xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>の「Glossary」など、<xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>向けのカードタイプ用です。</string>
+    <string name="anki_content_glossary_desc">強調表示した単語の、すべての辞書の定義を<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>と同じ形式で出力します。<xliff:g id="brand_lapis" example="文テンプレート">文テンプレート</xliff:g>の「Glossary」など、<xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>向けのカードタイプ用です。</string>
     <string name="anki_content_glossary_primary">メイン辞書（<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>形式）</string>
-    <string name="anki_content_glossary_primary_desc">辞書の並び順で、強調表示した単語を収録している最初の辞書の定義のみを、<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>と同じ形式で出力します。<xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>の「MainDefinition」用です。</string>
+    <string name="anki_content_glossary_primary_desc">辞書の並び順で、強調表示した単語を収録している最初の辞書の定義のみを、<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>と同じ形式で出力します。<xliff:g id="brand_lapis" example="文テンプレート">文テンプレート</xliff:g>の「MainDefinition」用です。</string>
     <string name="anki_content_notes">メモ</string>
     <string name="anki_content_notes_desc">保存前にカードに入力したメモ。入力しなかった場合は空になります。</string>
 
@@ -788,13 +788,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">語彙カードのマーカー (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">単語モードの送信時のみ「x」を出力します。<xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g>の「Is Vocabulary Card」のようなテンプレートフィールドに使用します。</string>
+    <string name="anki_content_flag_vocabulary_desc">単語モードの送信時のみ「x」を出力します。<xliff:g id="brand_migaku" example="語彙テンプレート">語彙テンプレート</xliff:g>の「Is Vocabulary Card」のようなテンプレートフィールドに使用します。</string>
 
     <string name="anki_content_flag_sentence">文カードのマーカー (x)</string>
-    <string name="anki_content_flag_sentence_desc">文モードの送信時のみ「x」を出力します。<xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>や<xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>の「IsSentenceCard」のようなテンプレートフィールドに使用します。</string>
+    <string name="anki_content_flag_sentence_desc">文モードの送信時のみ「x」を出力します。<xliff:g id="brand_lapis" example="文テンプレート">文テンプレート</xliff:g>や<xliff:g id="brand_jpmn" example="マイニングテンプレート">マイニングテンプレート</xliff:g>の「IsSentenceCard」のようなテンプレートフィールドに使用します。</string>
 
     <string name="anki_content_flag_targeted_sentence">対象文カードのマーカー (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">対象の単語が強調表示された文の送信時に「x」を出力します。<xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>の「IsTargetedSentenceCard」に使用します。</string>
+    <string name="anki_content_flag_targeted_sentence_desc">対象の単語が強調表示された文の送信時に「x」を出力します。<xliff:g id="brand_jpmn" example="マイニングテンプレート">マイニングテンプレート</xliff:g>の「IsTargetedSentenceCard」に使用します。</string>
 
     <string name="anki_content_flag_always_on">常時オンのマーカー (x)</string>
     <string name="anki_content_flag_always_on_desc">常に「x」を出力します。無条件で有効にしたいテンプレートフィールドに使用します。</string>
@@ -2055,7 +2055,7 @@
     <string name="settings_hotkeys_furigana">ふりがな</string>
     <string name="settings_hotkeys_pinyin">ピンイン</string>
 
-    <string name="settings_anki_digest">デッキ <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · カードタイプ <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">デッキ <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · カードタイプ <xliff:g id="card_type_name" example="文テンプレート sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">デフォルト</string>
     <string name="settings_anki_setup_summary">単語や文をフラッシュカードに保存</string>
 
@@ -2152,7 +2152,7 @@
          SETTINGS — Capture Display section
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="capture_display_row_label">ディスプレイ<xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">ディスプレイ<xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states)

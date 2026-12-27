@@ -85,6 +85,7 @@ internal class WordBoxesView(context: Context) : FrameLayout(context) {
     }
 
     private var continueAllowed = false
+    private var continueLabelRes = R.string.word_popup_continue_playing
 
     /** The spotlight: a dark scrim over the whole game with a hole the
      *  highlighted box's shape, so the word is the only part not dimmed,
@@ -234,6 +235,13 @@ internal class WordBoxesView(context: Context) : FrameLayout(context) {
                 bottomMargin = dp(22f).toInt()
             },
         )
+    }
+
+    /** Swap the compact pill's wording (Auto mode says "Pause Auto"). */
+    fun setContinueLabel(resId: Int) {
+        if (resId == continueLabelRes) return
+        continueLabelRes = resId
+        continueButton.text = context.getString(resId)
     }
 
     /** Whether the compact "Continue playing" button is offered. */

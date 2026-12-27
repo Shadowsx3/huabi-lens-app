@@ -175,6 +175,14 @@ object ReaderLookupLog {
         books.clear()
     }
 
+    /**
+     * Drops in-memory books so the next call reloads the file from disk.
+     * Called by the local backup centre after a restore replaced the JSON.
+     */
+    fun invalidateCacheForRestore() {
+        books.clear()
+    }
+
     /** Drops the in-memory book and deletes its JSON file. */
     @VisibleForTesting
     fun resetForTest(ctx: Context) {

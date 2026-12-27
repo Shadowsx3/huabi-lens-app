@@ -114,6 +114,7 @@ class AnkiDeckPickerView(
             if (subtitle.isNullOrBlank()) sub.visibility = View.GONE else sub.text = subtitle
             val check = row.findViewById<ImageView>(R.id.ivSelectedCheck)
             check.visibility = if (selected) View.VISIBLE else View.GONE
+            row.isSelected = selected
             if (selected) {
                 check.imageTintList = ColorStateList.valueOf(ctx.themeColor(R.attr.ptAccent))
             }
@@ -175,6 +176,7 @@ class AnkiDeckPickerView(
             trailing.isFocusable = false
             trailing.foreground = null
         }
+        view.isSelected = isSelected
         if (isSelected) {
             view.background = ctx.pickerSelectedRowBackground(topCornerRadius, bottomCornerRadius)
         }
@@ -364,6 +366,7 @@ class AnkiCardTypePickerView(
         }
         val check = view.findViewById<ImageView>(R.id.ivSelectedCheck)
         check.visibility = if (row.isSelected) View.VISIBLE else View.GONE
+        view.isSelected = row.isSelected
         if (row.isSelected) {
             // The layout's app:tint is AppCompat-only — apply in code so the
             // workspace's plain inflater shows the same accent check.
@@ -581,6 +584,7 @@ class AnkiContentSourcePickerView(
             titleTv.setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
         }
 
+        view.isSelected = isSelected
         if (isSelected) {
             check.visibility = View.VISIBLE
             check.imageTintList = ColorStateList.valueOf(ctx.themeColor(R.attr.ptAccent))

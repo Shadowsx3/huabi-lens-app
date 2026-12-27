@@ -31,7 +31,7 @@
 
     <string name="accessibility_dialog_title">需要无障碍权限</string>
 
-    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> 需要无障碍权限，以便在底部屏幕保持打开的同时，截取顶部屏幕上的游戏画面。\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> 不会读取任何界面内容、监控输入或访问任何个人数据——仅在你点按“翻译”或开启实时模式时才会截图。\n\n依次前往：设置 → 无障碍 → 已下载的应用 → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → 启用。</string>
+    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> 需要无障碍权限，以便在底部屏幕保持打开的同时，截取顶部屏幕上的游戏画面。\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> 不会读取任何界面内容、监控输入或访问任何个人数据：仅在你点按“翻译”或开启实时模式时才会截图。\n\n依次前往：设置 → 无障碍 → 已下载的应用 → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → 启用。</string>
 
     <string name="accessibility_dialog_open">打开无障碍设置</string>
 
@@ -81,7 +81,7 @@
 
     <string name="onboarding_welcome_title">欢迎使用 <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g>！</string>
 
-    <string name="onboarding_welcome_tagline">无论玩什么、读什么，都能用任何语言看懂。</string>
+    <string name="onboarding_welcome_tagline">慢慢来，玩你喜欢的游戏，边玩边学语言。</string>
 
     <string name="onboarding_welcome_play_title">不会这门语言？</string>
 
@@ -146,6 +146,10 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="word_detail_no_definitions">未找到定义。</string>
+
+    <string name="word_detail_download_dictionary">下载词典</string>
+
+    <string name="word_detail_pack_missing">尚未下载%1$s词典。</string>
     <string name="definitions_need_webview">显示释义需要 Android System WebView。</string>
     <string name="dictionary_title_builtin">内置词典</string>
 
@@ -246,7 +250,7 @@
 
     <string name="pack_upgrade_mandatory_title">需要更新</string>
 
-    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\n此更新为必需项——已安装的版本不再受支持。请立即更新，或删除它以选择其他语言。</string>
+    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\n此更新为必需项：已安装的版本不再受支持。请立即更新，或删除它以选择其他语言。</string>
 
     <string name="pack_upgrade_button_delete">删除</string>
 
@@ -264,7 +268,9 @@
 
     <string name="lang_section_update_packs_title">更新语言包</string>
     <string name="lang_section_offline_models_title">下载离线模型</string>
-    <string name="lang_section_offline_models_subtitle">尚未下载<xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g>的离线翻译。应用仍可在线使用。</string>
+    <string name="lang_section_offline_models_subtitle">尚未下载 <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> 的离线翻译。下载离线模型即可在无网络时翻译。除非你添加在线服务，否则在线翻译保持关闭。</string>
+    <string name="lang_section_dictionary_missing_title">需要词典包</string>
+    <string name="lang_section_dictionary_missing_subtitle">尚未下载 %1$s 词典。打开语言设置下载后即可离线查词。</string>
 
     <string name="settings_no_displays_found">未找到显示屏</string>
 
@@ -280,14 +286,14 @@
          TRANSLATION FALLBACK NOTES
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="note_mlkit_no_internet">⚠ 无网络连接——显示离线翻译（质量较低）。</string>
+    <string name="note_mlkit_no_internet">⚠ 无网络连接：显示离线翻译（质量较低）。</string>
 
-    <string name="note_mlkit_service_unavailable">⚠ 翻译服务不可用——显示离线翻译（质量较低）。</string>
+    <string name="note_mlkit_service_unavailable">⚠ 翻译服务不可用：显示离线翻译（质量较低）。</string>
     <string name="note_mlkit_service_cooldown">⚠ 翻译服务暂时不可用。<xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g> 前将显示离线翻译（质量较低）。</string>
     <string name="note_mlkit_quota_exhausted">⚠ 翻译额度已用完。<xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g> 前将显示离线翻译（质量较低）。</string>
     <string name="note_mlkit_account_issue">⚠ 翻译服务账户存在问题（账单或额度）。将显示离线翻译（质量较低）。请在设置中检查该服务。</string>
 
-    <string name="note_low_memory_fallback">⚠ 内存不足——显示离线翻译（质量较低）。</string>
+    <string name="note_low_memory_fallback">⚠ 内存不足：显示离线翻译（质量较低）。</string>
 
     <string name="translation_source_label">由 <xliff:g id="backend_name" example="DeepL">%1$s</xliff:g> 翻译</string>
 
@@ -305,10 +311,10 @@
 
     <string name="error_live_mode_unsupported_backend">当前的屏幕截取方式不支持实时模式。</string>
 
-    <string name="error_screen_capture_denied">实时模式已停止——屏幕截取权限被拒绝。</string>
+    <string name="error_screen_capture_denied">实时模式已停止：屏幕截取权限被拒绝。</string>
 
-    <string name="error_single_app_not_fullscreen">翻译已暂停——被截取的应用未占满屏幕。当该应用重新全屏时会自动恢复。</string>
-    <string name="error_capture_blocked_secure">什么都无法读取——受保护的内容会阻止屏幕截取。</string>
+    <string name="error_single_app_not_fullscreen">翻译已暂停：被截取的应用未占满屏幕。当该应用重新全屏时会自动恢复。</string>
+    <string name="error_capture_blocked_secure">什么都无法读取：受保护的内容会阻止屏幕截取。</string>
     <string name="probe_initializing">正在初始化…</string>
 
     <string name="startup_initializing_auto_mode">正在初始化自动模式…</string>
@@ -381,6 +387,8 @@
     <string name="cd_word_explain">解释在本句中的用法</string>
     <string name="word_explain_title">句中用法</string>
     <string name="word_explain_ask">解释这个词在本句中的用法</string>
+    <string name="word_explain_builtin_source">内置讲解</string>
+    <string name="word_explain_ask_ai">改问 AI</string>
 
     <string name="words_loading">正在查询单词…</string>
 
@@ -640,7 +648,7 @@
 
     <string name="anki_game_audio_row_subtitle">保留最近几分钟的游戏音频，让新的句子卡片可以使用真实的语音台词</string>
 
-    <string name="anki_game_audio_permission_denied">权限被拒绝——游戏音频录制保持关闭</string>
+    <string name="anki_game_audio_permission_denied">权限被拒绝：游戏音频录制保持关闭</string>
 
     <string name="anki_audio_offer_title">录制游戏音频？</string>
 
@@ -650,7 +658,7 @@
 
     <string name="audio_source_game_ready">来自你最近的游戏过程</string>
 
-    <string name="audio_source_game_enable_hint">当前未录制——开启后即可录制游戏音频，供以后的卡片使用</string>
+    <string name="audio_source_game_enable_hint">当前未录制：开启后即可录制游戏音频，供以后的卡片使用</string>
 
     <string name="game_audio_zoom_hint">双指张合可查看更多或更少的音频</string>
 
@@ -678,7 +686,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">编辑字段映射</string>
 
-    <string name="anki_field_mapping_title">配置 <xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g></string>
+    <string name="anki_field_mapping_title">配置 <xliff:g id="card_type_name" example="句子模板 sentence">%1$s</xliff:g></string>
 
     <string name="anki_field_mapping_save">保存</string>
 
@@ -690,7 +698,7 @@
 
     <string name="anki_models_unavailable">无法连接你的 <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> 应用以查询卡片类型。请稍后重试。</string>
 
-    <string name="anki_card_type_basic_no_mapping">基础卡片类型不需要字段映射——“正面”和“背面”会根据你保存的是单词还是句子自动填充。</string>
+    <string name="anki_card_type_basic_no_mapping">基础卡片类型不需要字段映射：“正面”和“背面”会根据你保存的是单词还是句子自动填充。</string>
 
     <string name="anki_content_source_pick_title">映射“<xliff:g id="field_name" example="Expression">%1$s</xliff:g>”</string>
 
@@ -701,7 +709,7 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_none">空</string>
-    <string name="anki_content_none_desc">不发送任何内容——<xliff:g id="brand_anki" example="Anki">Anki</xliff:g> 字段保持为空。</string>
+    <string name="anki_content_none_desc">不发送任何内容：<xliff:g id="brand_anki" example="Anki">Anki</xliff:g> 字段保持为空。</string>
 
     <string name="anki_content_expression">单词／词头</string>
     <string name="anki_content_expression_desc">高亮单词的词典形式，不带括号。示例：聞く</string>
@@ -746,20 +754,20 @@
     <string name="anki_content_words_table_desc"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> 在句子中检测到的所有单词的格式化列表，包含读音和释义。</string>
 
     <string name="anki_content_pitch_position">音高重音位置</string>
-    <string name="anki_content_pitch_position_desc">高亮单词的音高重音降调位置，以逗号分隔。用于 <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> 的“PitchPosition”或 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> 的“PAOverride”。示例：0,2</string>
+    <string name="anki_content_pitch_position_desc">高亮单词的音高重音降调位置，以逗号分隔。用于 <xliff:g id="brand_lapis" example="句子模板">句子模板</xliff:g> 的“PitchPosition”或 <xliff:g id="brand_jpmn" example="挖矿模板">挖矿模板</xliff:g> 的“PAOverride”。示例：0,2</string>
 
     <string name="anki_content_frequency_values">词频列表</string>
-    <string name="anki_content_frequency_values_desc">高亮单词的 ★ 评级，以及来自各词频词典的所有数值，以列表形式呈现。用于 <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> 的“Frequency”。</string>
+    <string name="anki_content_frequency_values_desc">高亮单词的 ★ 评级，以及来自各词频词典的所有数值，以列表形式呈现。用于 <xliff:g id="brand_lapis" example="句子模板">句子模板</xliff:g> 的“Frequency”。</string>
 
-    <string name="anki_content_frequency_stylized">词频列表（JPMN 风格）</string>
-    <string name="anki_content_frequency_stylized_desc">同一份词频列表，以 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> 自有的样式格式输出，供其“FrequenciesStylized”字段使用。请仅在 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> 卡片上使用。</string>
+    <string name="anki_content_frequency_stylized">词频列表（挖矿模板 风格）</string>
+    <string name="anki_content_frequency_stylized_desc">同一份词频列表，以 <xliff:g id="brand_jpmn" example="挖矿模板">挖矿模板</xliff:g> 自有的样式格式输出，供其“FrequenciesStylized”字段使用。请仅在 <xliff:g id="brand_jpmn" example="挖矿模板">挖矿模板</xliff:g> 卡片上使用。</string>
 
     <string name="anki_content_frequency_harmonic">词频排序数值</string>
-    <string name="anki_content_frequency_harmonic_desc">用于按词频排序卡片的单个数值，即该单词各词典词频的调和平均数（越小越常用）。用于 <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> 的“FreqSort”或 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> 的“FrequencySort”。</string>
+    <string name="anki_content_frequency_harmonic_desc">用于按词频排序卡片的单个数值，即该单词各词典词频的调和平均数（越小越常用）。用于 <xliff:g id="brand_lapis" example="句子模板">句子模板</xliff:g> 的“FreqSort”或 <xliff:g id="brand_jpmn" example="挖矿模板">挖矿模板</xliff:g> 的“FrequencySort”。</string>
     <string name="anki_content_glossary">释义（<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> 格式）</string>
-    <string name="anki_content_glossary_desc">所有词典对高亮单词的释义，按 <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> 自己的写法输出。适用于为 <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g> 制作的卡片类型，例如 <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> 的“Glossary”。</string>
+    <string name="anki_content_glossary_desc">所有词典对高亮单词的释义，按 <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> 自己的写法输出。适用于为 <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g> 制作的卡片类型，例如 <xliff:g id="brand_lapis" example="句子模板">句子模板</xliff:g> 的“Glossary”。</string>
     <string name="anki_content_glossary_primary">主词典（<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> 格式）</string>
-    <string name="anki_content_glossary_primary_desc">只取收录了高亮单词、且在你的词典排序中优先级最高的那部词典，按 <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> 自己的写法输出。用于 <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> 的“MainDefinition”。</string>
+    <string name="anki_content_glossary_primary_desc">只取收录了高亮单词、且在你的词典排序中优先级最高的那部词典，按 <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> 自己的写法输出。用于 <xliff:g id="brand_lapis" example="句子模板">句子模板</xliff:g> 的“MainDefinition”。</string>
     <string name="anki_content_notes">备注</string>
     <string name="anki_content_notes_desc">你在保存前为卡片输入的备注。未输入时为空。</string>
 
@@ -768,13 +776,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">词汇卡片标记 (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">仅在单词模式发送时输出“x”——用于 <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g> 的“Is Vocabulary Card”等模板字段。</string>
+    <string name="anki_content_flag_vocabulary_desc">仅在单词模式发送时输出“x”：用于 <xliff:g id="brand_migaku" example="词汇模板">词汇模板</xliff:g> 的“Is Vocabulary Card”等模板字段。</string>
 
     <string name="anki_content_flag_sentence">句子卡片标记 (x)</string>
-    <string name="anki_content_flag_sentence_desc">仅在句子模式发送时输出“x”——用于 <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> 或 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> 的“IsSentenceCard”等模板字段。</string>
+    <string name="anki_content_flag_sentence_desc">仅在句子模式发送时输出“x”：用于 <xliff:g id="brand_lapis" example="句子模板">句子模板</xliff:g> 或 <xliff:g id="brand_jpmn" example="挖矿模板">挖矿模板</xliff:g> 的“IsSentenceCard”等模板字段。</string>
 
     <string name="anki_content_flag_targeted_sentence">目标句子卡片标记 (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">仅在含高亮目标单词的句子发送时输出“x”——用于 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> 的“IsTargetedSentenceCard”。</string>
+    <string name="anki_content_flag_targeted_sentence_desc">仅在含高亮目标单词的句子发送时输出“x”：用于 <xliff:g id="brand_jpmn" example="挖矿模板">挖矿模板</xliff:g> 的“IsTargetedSentenceCard”。</string>
 
     <string name="anki_content_flag_always_on">始终开启标记 (x)</string>
     <string name="anki_content_flag_always_on_desc">始终输出“x”。用于你希望无条件启用的模板字段。</string>
@@ -840,7 +848,7 @@
 
     <string name="llm_backend_base_url_custom_hint">输入你的后端 URL</string>
 
-    <string name="llm_backend_base_url_invalid">请使用 https://——http:// 仅允许用于本地或局域网地址</string>
+    <string name="llm_backend_base_url_invalid">请使用 https://：http:// 仅允许用于本地或局域网地址</string>
 
     <string name="llm_backend_get_key_title_fmt">获取 <xliff:g id="backend_name" example="OpenAI">%1$s</xliff:g> API 密钥</string>
     <string name="llm_backend_thinking_title">思考模式</string>
@@ -927,11 +935,11 @@
 
     <string name="llm_prompt_fatal_blank">提示词不能为空。</string>
 
-    <string name="llm_prompt_fatal_missing_text">提示词必须包含 {text}——否则待翻译的短语永远不会发送给模型。</string>
+    <string name="llm_prompt_fatal_missing_text">提示词必须包含 {text}：否则待翻译的短语永远不会发送给模型。</string>
 
-    <string name="llm_prompt_fatal_missing_strings">提示词必须包含 {strings}——否则待翻译的短语永远不会发送给模型。</string>
+    <string name="llm_prompt_fatal_missing_strings">提示词必须包含 {strings}：否则待翻译的短语永远不会发送给模型。</string>
 
-    <string name="llm_prompt_fatal_missing_word">提示词必须包含 {word}——否则模型永远不会知道你问的是哪个单词。</string>
+    <string name="llm_prompt_fatal_missing_word">提示词必须包含 {word}：否则模型永远不会知道你问的是哪个单词。</string>
 
     <string name="llm_prompt_warning_title">请检查此提示词</string>
 
@@ -1231,17 +1239,17 @@
          WARNING-TONE LLM STATUS LINE
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="llm_status_low_memory_badge">内存不足——翻译正在使用后备方案</string>
+    <string name="llm_status_low_memory_badge">内存不足：翻译正在使用后备方案</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          FLOATING-ICON MENU WARNING PILL
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="degraded_warning_offline">离线——翻译质量已降低</string>
+    <string name="degraded_warning_offline">离线：翻译质量已降低</string>
     <string name="degraded_warning_cooldown">服务不可用，<xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g> 前质量较低</string>
     <string name="degraded_warning_quota">额度已用完，<xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g> 前质量较低</string>
     <string name="degraded_warning_account">服务账户存在问题，质量较低</string>
-    <string name="degraded_warning_low_memory">内存不足——翻译质量已降低</string>
+    <string name="degraded_warning_low_memory">内存不足：翻译质量已降低</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          TRANSLATION ERROR PILL
@@ -1427,7 +1435,7 @@
 
     <string name="settings_hide_overlays_during_auto_mode">在自动模式下隐藏叠加层</string>
 
-    <string name="settings_hide_overlays_ignored_multi_display">选择多个显示屏时此项被忽略——叠加层会在每个屏幕上渲染。</string>
+    <string name="settings_hide_overlays_ignored_multi_display">选择多个显示屏时此项被忽略：叠加层会在每个屏幕上渲染。</string>
 
     <string name="settings_touches_refresh_title">触摸屏幕刷新翻译</string>
 
@@ -1531,7 +1539,7 @@
 
     <string name="crash_email_subject"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> 崩溃 – v<xliff:g id="version" example="2.2.0">%1$s</xliff:g></string>
 
-    <string name="crash_email_body">重现步骤：\n\n（可选——描述发生此问题时你正在进行的操作。）\n\n设备信息已包含在附件中。</string>
+    <string name="crash_email_body">重现步骤：\n\n（可选：描述发生此问题时你正在进行的操作。）\n\n设备信息已包含在附件中。</string>
 
     <string name="crash_email_chooser_title">发送崩溃报告</string>
 
@@ -1631,6 +1639,7 @@
 
     <string name="settings_header_auto_translate">自动翻译</string>
     <string name="settings_header_capture_display">截取显示屏</string>
+    <string name="display_fallback_name">显示屏 %1$d</string>
     <string name="settings_header_online_translations">在线翻译</string>
     <string name="settings_header_offline_translations">离线翻译</string>
     <string name="settings_header_ocr">图像转文字（OCR）</string>
@@ -1809,7 +1818,7 @@
 
     <string name="yomitan_delete_message">这会将已导入的词典从应用中移除。</string>
 
-    <string name="yomitan_delete_message_multi">此词典出现在多个分组中——将从所有分组中移除。</string>
+    <string name="yomitan_delete_message_multi">此词典出现在多个分组中：将从所有分组中移除。</string>
 
     <string name="yomitan_delete_confirm">删除</string>
 
@@ -1993,7 +2002,7 @@
 
     <string name="camera_back_cd">返回</string>
 
-    <string name="camera_no_text_hint">没有可识别的文字——试着靠近一些或点按对焦</string>
+    <string name="camera_no_text_hint">没有可识别的文字：试着靠近一些或点按对焦</string>
 
     <string name="camera_pause_cd">暂停自动翻译</string>
 
@@ -2022,7 +2031,7 @@
     <string name="settings_hotkeys_furigana">假名注音</string>
     <string name="settings_hotkeys_pinyin">拼音</string>
 
-    <string name="settings_anki_digest">牌组 <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · 卡片类型 <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">牌组 <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · 卡片类型 <xliff:g id="card_type_name" example="句子模板 sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">默认</string>
     <string name="settings_anki_setup_summary">将单词和句子保存为抽认卡</string>
 
@@ -2058,7 +2067,7 @@
 
     <string name="tts_no_engine_dialog_title">无文字转语音引擎</string>
 
-    <string name="tts_no_engine_dialog_message">没有可用的文字转语音引擎来朗读单词。请安装一个——或者，如果你的设备已有引擎，请在 Android 的设置中启用它。</string>
+    <string name="tts_no_engine_dialog_message">没有可用的文字转语音引擎来朗读单词。请安装一个：或者，如果你的设备已有引擎，请在 Android 的设置中启用它。</string>
 
     <string name="tts_no_engine_get_google">获取 Google TTS</string>
 
@@ -2112,7 +2121,7 @@
          SETTINGS — Capture Display section
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="capture_display_row_label">显示屏 <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">显示屏 <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states)
@@ -2524,7 +2533,7 @@
     <string name="home_tour_2_title">先看单词释义</string>
     <string name="home_tour_2_body">开启会启动叠加层。默认是“释义”：屏幕上的单词会加上可点按的框线，而不是自动翻译。使用模式按钮可切换到“翻译”、“假名注音（读音）”、“拼音”或“无”。</string>
     <string name="home_tour_3_title">悬浮图标</string>
-    <string name="home_tour_3_body">点按悬浮图标可为屏幕上的单词加上框线，然后点按单词查看其释义。长按可打开快捷菜单（截取、自动翻译等）。拖动可将透镜移到单词上并查看释义。之后可在“配置 > 悬浮图标”中更改任意手势。</string>
+    <string name="home_tour_3_body">点按悬浮图标可为屏幕上的单词加上框线，然后点按单词查看其释义。长按可打开快捷菜单（截取、自动翻译等）。拖动可将透镜移到单词上并查看释义。之后可在主屏幕顶部的悬浮图标卡片中更改任意手势。</string>
     <string name="home_tour_4_title">选择语言对</string>
     <string name="home_tour_4_body">源语言和目标语言位于顶部。对于日语，假名注音会在汉字上方添加小号假名读音。拼音对中文的作用相同。优先使用离线包，在线服务在你手动开启前保持关闭。</string>
     <string name="home_tour_5_title">会讲解的单词卡片</string>
@@ -2532,11 +2541,11 @@
     <string name="home_tour_5_demo_tabs">释义  ·  语法</string>
     <string name="home_tour_5_demo_word">面白くなさすぎた</string>
     <string name="home_tour_5_demo_step1">1  变为否定   面白くない</string>
-    <string name="home_tour_5_demo_step2">2  接上 すぎる   面白くなさすぎる</string>
+    <string name="home_tour_5_demo_step2">2  把 ない 换成 なさ + すぎる   面白くなさすぎる</string>
     <string name="home_tour_5_demo_step3">3  过去式   面白くなさすぎた</string>
     <string name="home_tour_5_demo_caption">点按释义中的单词即可就地打开它。</string>
     <string name="home_tour_6_title">配置</string>
-    <string name="home_tour_6_body">词典、导入的额外词典文件、离线模型、叠加层外观、悬浮图标手势和在线服务都在这里。除非你开启，否则任何内容都不会离开你的手机。</string>
+    <string name="home_tour_6_body">截取与叠加层、翻译服务、快捷键和外观位于“配置”。词典、导入的额外词典文件、离线模型、Anki 和历史记录位于“学习”和“工具”。除非你开启，否则任何内容都不会离开你的手机。</string>
     <string name="home_tour_7_title">语言学习</string>
     <string name="home_tour_7_body">语法注释、汉字和拼音详情、练习工具，以及一键导出 Anki 抽认卡。句子卡片会将原文、读音和翻译保存在一起。</string>
     <string name="home_tour_8_title">处理难懂文字的工具</string>
@@ -2591,6 +2600,8 @@
     <string name="translation_log_edit_unavailable">翻译记录区域编辑器目前不可用。</string>
     <string name="region_overlay_translation_log_instruction">拖动方框，指定翻译记录应显示的位置</string>
     <string name="settings_translation_log_title">翻译记录叠加层</string>
+    <string name="settings_translation_log_show">显示翻译记录</string>
+    <string name="settings_auto_touch_allow">允许触摸穿透</string>
     <string name="settings_translation_log_subtitle">在自动扫描期间，将检测到的行及其译文追加到游戏画面上的悬浮记录中。</string>
     <string name="settings_translation_log_edit_title">编辑记录区域</string>
     <string name="settings_translation_log_edit_subtitle">拖动并调整翻译记录在游戏画面上的显示位置和大小。</string>
@@ -2653,6 +2664,7 @@
     <string name="sluka_hide_known_subtitle">让 Sluka 标记为“已掌握”或“已忽略”的单词不显示在点按查词的单词框中。“学习中”和新词仍然显示。</string>
     <string name="def_grammar_heading">语法</string>
     <string name="compact_lookup_first_hint">点按单词查看释义。长按图标打开菜单，拖动以查词。点按外部区域关闭。</string>
+    <string name="compact_lookup_first_hint_auto">点按单词查看释义。自动模式会继续监视新文字。长按图标打开菜单，点按暂停自动即可停止。</string>
     <string name="settings_cell_companion">Companion 网页</string>
     <string name="companion_summary_off">关</string>
     <string name="companion_summary_on">运行中 · %1$s</string>
@@ -2668,7 +2680,7 @@
     <string name="companion_share_address">分享地址</string>
     <string name="companion_address_copied">地址已复制</string>
     <string name="companion_no_wifi">未找到 Wi-Fi 地址。请将此设备和游戏设备连接到同一 Wi-Fi 网络。服务器仍在此设备上运行。</string>
-    <string name="companion_retroarch_note">实时画面使用 Huabi Lens 内置的屏幕截取功能。使用内置 GBA 模拟器时，配套网页会直接串流游戏画面（只有游戏，没有手机界面）；否则显示你授权的屏幕截取。</string>
+    <string name="companion_retroarch_note">实时画面使用 Huabi Lens 内置的屏幕截取功能。使用内置复古模拟器时，配套网页会直接串流游戏画面（只有游戏，没有手机界面）；否则显示你授权的屏幕截取。</string>
     <string name="sluka_section_connection">连接</string>
     <string name="sluka_section_status">状态</string>
     <string name="sluka_section_lookup">点按查词</string>
@@ -2687,10 +2699,10 @@
     <string name="thanks_group_language_title">OCR、翻译与语言</string>
     <string name="thanks_group_language_body">• Google ML Kit：设备端 OCR 和翻译\n• Sudachi 和 SudachiDict，包括 UniDic（Apache 2.0）\n• Yomitan：词形还原规则、测试和词典格式（GPL 3.0）\n• HanLP（Apache 2.0）\n• KOMORAN（Apache 2.0）\n• Apache Lucene 和 Snowball 词干分析器（Apache 2.0）\n• OpenCC4j（Apache 2.0）\n• MNN（Apache 2.0）\n• PaddleOCR 和 PP-OCR 模型（Apache 2.0）\n• OpenCV（Apache 2.0）\n• Silero VAD（MIT）\n• slimt 和 Marian NMT（GPL-2.0-or-later；Marian 组件 MPL 2.0）\n• Meiki OCR（LGPL 3.0）\n• MangaOCR 和 Manga109-s（Apache 2.0；Manga109-s 数据集条款）\n• PyThaiNLP newmm 分词（Apache 2.0）\n• 受 docTR 和 EasyOCR 启发的行分组思路（Apache 2.0）\n• 受 offline-translator 启发的相机跟踪（GPL 3.0 / MIT）</string>
     <string name="thanks_group_data_title">词典、数据与音频</string>
-    <string name="thanks_group_data_body">• JMdict、KANJIDIC2 和 JMnedict（EDRDG）\n• CC-CEDICT、CFDICT 和 HanDeDict\n• Unihan，Unicode 汉字数据库（Unicode License v3）\n• 通过 kaikki.org 提供的 Wiktionary（CC BY-SA）\n• Tatoeba（CC BY 2.0）\n• PanLex（CC0）\n• wordfreq（rspeer）\n• Camel Morph MSA（CC BY 4.0，已修改）\n• Arramooz（GPL 3.0）\n• Morfologik 和 PoliMorf（BSD-2-Clause）\n• Jiten（CC BY-SA 4.0）\n• Wikimedia Commons 发音音频（各片段许可证）\n• OpenJLPT 语法数据（CC BY-SA 4.0；基于 JMdict/KANJIDIC2、Jonathan Waller 的词表和 Tatoeba）</string>
+    <string name="thanks_group_data_body">• JMdict、KANJIDIC2 和 JMnedict（EDRDG）\n• CC-CEDICT、CFDICT 和 HanDeDict\n• Unihan，Unicode 汉字数据库（Unicode License v3）\n• 通过 kaikki.org 提供的 Wiktionary（CC BY-SA）\n• Kengdic 韩语词典（MPL-2.0 / LGPL-2.0-or-later）\n• Tatoeba（CC BY 2.0）\n• PanLex（CC0）\n• wordfreq（rspeer）\n• Camel Morph MSA（CC BY 4.0，已修改）\n• Arramooz（GPL 3.0）\n• Morfologik 和 PoliMorf（BSD-2-Clause）\n• Jiten（CC BY-SA 4.0）\n• Wikimedia Commons 发音音频（各片段许可证）\n• OpenJLPT 语法数据（CC BY-SA 4.0；基于 JMdict/KANJIDIC2、Jonathan Waller 的词表和 Tatoeba）</string>
     <string name="thanks_group_integrations_title">集成与可选模型</string>
     <string name="thanks_group_integrations_body">• AnkiDroid：抽认卡集成\n• Lingva：在线翻译\n• Sluka：可选的已掌握单词同步服务器\n• 可选模型包：Gemma 4 E2B、Qwen 3.5 和 2.5、Hy-MT3、Hy-MT2 和 Hunyuan-MT（Apache 2.0 或其各自的模型许可证）\n• Firefox Translations / Bergamot 模型（CC BY-SA 4.0）
-• 内置 GBA 模拟器：LibretroDroid（GPL-3.0）与 mGBA libretro 核心（MPL-2.0）</string>
+• 内置复古模拟器：LibretroDroid（GPL-3.0）与 mGBA（MPL-2.0）、melonDS DS（GPL-3.0-or-later）、Nestopia（GPL-2.0-or-later）、bsnes（GPL-3.0-only）、PCSX-ReARMed（GPL-2.0-or-later）、PPSSPP（GPL-2.0-or-later）及 Azahar（GPL-3.0-or-later，启用了 CPU 软件渲染器）libretro 核心</string>
     <string name="thanks_credits_footer">Huabi Lens 是依据 GNU GPL v3 发布的自由软件，拥有自己的名称、软件包和图标。</string>
     <string name="word_grammar_none">此单词没有活用步骤。</string>
     <string name="word_grammar_intro">日语通过把助动词词尾逐个接在词干上来构成形式。下面的每一步都会在词典形上添加一个构成要素。</string>
@@ -2800,7 +2812,17 @@
     <string name="compact_scan_ready">点按单词 · 自动扫描已开启</string>
     <string name="compact_scan_updated">屏幕已更新 · 点按单词</string>
     <string name="compact_scan_no_text">未找到新文字 · 仍在监视</string>
+    <string name="compact_scan_ready_once">点按单词查看释义</string>
+    <string name="compact_scan_failed_watch">无法读取此画面 · 仍在监视</string>
+    <string name="compact_scan_waiting">屏幕上还没有文字 · 仍在监视</string>
+    <string name="compact_scan_ready_display">自动扫描已开启 · 开启触摸穿透即可点按单词</string>
+    <string name="compact_scan_updated_display">画面已更新 · 触摸穿透已关闭</string>
+    <string name="compact_scan_refresh_failed">无法读取新画面 · 正在重试</string>
     <string name="word_log_show_more">再显示 %1$d 个单词</string>
+    <string name="word_log_share_empty">此视图中没有可分享的单词。</string>
+    <string name="word_log_share_subject">Huabi Lens 单词列表</string>
+    <string name="word_log_share_chooser">分享单词列表</string>
+    <string name="word_log_share">分享单词列表（TSV）</string>
     <string name="def_grammar_base">词典形</string>
     <string name="onboarding_capture_skip">不启用叠加层继续</string>
     <string name="sluka_pairing_hint">有配对码？请将其作为用户名输入，并将密码留空。</string>
@@ -2827,6 +2849,10 @@
     <string name="reader_supported_body">支持 EPUB、PDF、纯文本、图片文件夹以及 CBZ 或 ZIP 漫画压缩包。书籍会复制到你的私人书库，可完全离线阅读。不会上传任何内容。</string>
     <string name="reader_empty_title">还没有书籍</string>
     <string name="reader_empty_body">请使用上方的“导入书籍”或“导入文件夹”添加要阅读的内容。</string>
+    <string name="reader_sample_added">示例故事已添加到书库。</string>
+    <string name="reader_sample_importing">正在添加示例故事...</string>
+    <string name="reader_try_sample_hint">一篇用你的学习语言写的原创短故事，会添加到你的书库。</string>
+    <string name="reader_try_sample">试读示例故事</string>
     <string name="reader_continue_reading">继续阅读</string>
     <string name="reader_all_books">所有书籍</string>
     <string name="reader_book_count">%1$d 本书</string>
@@ -2889,6 +2915,7 @@
     <string name="reader_ocr_layer_title">读取图片中的文字（OCR）</string>
     <string name="reader_ocr_layer_hint">默认对漫画和图片书籍开启。为图片页面提供设备端文字层；点按识别出的单词即可查询。</string>
     <string name="reader_bookmark_add">书签</string>
+    <string name="reader_bookmark_page_label">第 %1$d 页</string>
     <string name="reader_bookmark_added">已添加书签</string>
     <string name="reader_jump">跳转</string>
     <string name="reader_jump_title">转到页面</string>
@@ -2922,6 +2949,7 @@
     <string name="reader_audio_silent">设备处于静音模式。</string>
     <string name="reader_audio_no_text">此页面没有可朗读的文字。请先开启图片文字（OCR）。</string>
     <string name="reader_audio_error">无法播放音频。</string>
+    <string name="reader_audio_focus_busy">另一个应用正在使用音频。请关闭它后再试。</string>
     <string name="reader_word_status">单词状态</string>
     <string name="reader_status_new">新词</string>
     <string name="reader_status_known">已掌握</string>
@@ -2950,6 +2978,8 @@
     <string name="reader_lookup_save">保存单词</string>
     <string name="reader_lookup_saved">已保存</string>
     <string name="reader_lookup_close">关闭</string>
+    <string name="reader_anki_button">Anki</string>
+    <string name="reader_show_controls">显示阅读控制栏</string>
     <string name="reader_sentence_title">句子</string>
     <string name="reader_sentence_loading">正在翻译…</string>
     <string name="reader_sentence_coming">暂时无法提供句子翻译。</string>
@@ -3055,6 +3085,7 @@
     <string name="news_stat_saved">已保存 %1$d</string>
     <string name="news_stat_words">生词 %1$d</string>
     <string name="news_legend_estimate">等级标签为估算值，并非官方 JLPT 等级。</string>
+    <string name="news_legend_estimate_plain">等级标签为估算值。</string>
     <string name="news_loading_cache">正在恢复离线订阅内容</string>
     <string name="news_continue_title">继续阅读</string>
     <string name="news_continue_progress">已完成 %1$d%%</string>
@@ -3363,6 +3394,7 @@
     <string name="word_state_saved">已保存为%1$s</string>
     <string name="word_log_filter_reviewing">复习中</string>
     <string name="word_log_stats_local">在此设备上：%1$d 个已掌握，%2$d 个学习中，%3$d 个复习中，%4$d 个已忽略</string>
+    <string name="word_log_stats_reading">今日已读页数：%1$d · 查阅单词：%2$d</string>
 
     <!-- HOME HELP (13 keys) -->
     <string name="home_gesture_action_tap">在屏幕上显示单词释义</string>
@@ -3378,6 +3410,18 @@
     <string name="home_help_step_3_body">打开阅读书库，点按“导入书籍”，然后从手机中选择 EPUB、PDF、CBZ 或文本文件。你的书籍会保留在此设备上。</string>
     <string name="home_help_open_reader">打开阅读书库</string>
     <string name="home_help_close">知道了</string>
+    <string name="home_help_heading_ko">刚接触韩文？从这里开始</string>
+    <string name="home_help_summary_ko">先学韩文、读音提示，以及导入第一本书</string>
+    <string name="home_help_step_1_title_ko">从韩文开始</string>
+    <string name="home_help_step_1_body_ko">韩文很快就能学会。短句一开始更容易读：挑一些简单的内容，比如儿童漫画、绘本或短篇分级故事。</string>
+    <string name="home_help_step_2_title_ko">使用读音提示（罗马字）</string>
+    <string name="home_help_step_2_body_ko">在阅读器中开启“读音提示”，韩语单词上方会显示发音提示。点按任意单词即可查看其读音和释义。</string>
+    <string name="home_help_heading_zh">刚接触汉字？从这里开始</string>
+    <string name="home_help_summary_zh">先学拼音、汉字，以及导入第一本书</string>
+    <string name="home_help_step_1_title_zh">从拼音和声调开始</string>
+    <string name="home_help_step_1_body_zh">尽早认识一些常用汉字和它们的拼音。短句一开始更容易读：挑一些简单的内容，比如儿童漫画、绘本或短篇分级故事。</string>
+    <string name="home_help_step_2_title_zh">使用拼音（读音提示）</string>
+    <string name="home_help_step_2_body_zh">在阅读器中开启“拼音”，中文词语上方会显示读音。点按任意词语即可查看其读音和释义。</string>
 
     <!-- OCR BY USE (12 keys) -->
     <string name="settings_ocr_by_use_title">按用途选择模型</string>
@@ -3521,8 +3565,8 @@
     <string name="ocr_clarity_short_strong">增强</string>
     <string name="ocr_clarity_short_dark">浅底深字</string>
     <string name="ocr_clarity_short_light">深底浅字</string>
-    <string name="emulator_library_title">GBA 模拟器</string>
-    <string name="emulator_library_intro">玩你自己的 Game Boy Advance 游戏。游玩时点击屏幕即可阅读、翻译和查词。应用不包含任何游戏。</string>
+    <string name="emulator_library_title">复古游戏模拟器</string>
+    <string name="emulator_library_intro">游玩你自己的 8 种复古主机游戏，从 Game Boy Advance 到 PSP 和 3DS。游玩时点击屏幕即可阅读、翻译和查词。应用不包含任何游戏。</string>
     <string name="emulator_library_privacy_note">只添加你拥有的游戏文件。Huabi Lens 不包含任何游戏或 ROM。</string>
     <string name="emulator_library_loading">正在加载你的游戏…</string>
     <string name="emulator_library_list_heading">你的游戏（%1$d）</string>
@@ -3539,15 +3583,17 @@
     <string name="emulator_library_lang_forced">固定：%1$s</string>
     <string name="emulator_library_lang_auto_unknown">语言：自动</string>
     <string name="emulator_library_empty_title">还没有游戏</string>
-    <string name="emulator_library_empty_body">从设备中添加你自己的 Game Boy Advance 游戏文件（.gba）即可开始游玩。添加的游戏会保存在本设备上，你也可以随时移除。</string>
+    <string name="emulator_library_empty_body">从设备中添加你自己的游戏文件即可开始游玩。支持 Game Boy Advance、Game Boy 与 Game Boy Color、Nintendo DS、NES、SNES、PlayStation、PSP 和 Nintendo 3DS。添加的游戏会保存在本设备上，你也可以随时移除。</string>
     <string name="emulator_library_empty_add">添加第一个游戏</string>
     <string name="emulator_library_empty_note">Huabi Lens 不包含任何游戏或 ROM。</string>
-    <string name="emulator_import_add">添加 .gba 游戏</string>
-    <string name="emulator_import_busy">正在导入游戏…</string>
+    <string name="emulator_import_add">添加游戏</string>
+    <string name="emulator_import_folder_hint">适用于 PlayStation .cue + .bin 游戏：请选择存放 .cue 文件和音轨文件的文件夹。</string>
+    <string name="emulator_import_add_folder">添加 PS1 文件夹</string>
+    <string name="emulator_import_busy">正在添加游戏…</string>
     <string name="emulator_import_success_toast">已添加 %1$s</string>
     <string name="emulator_import_failed_title">无法添加此游戏</string>
-    <string name="emulator_import_invalid_message">此文件不能用作 Game Boy Advance 游戏。%1$s</string>
-    <string name="emulator_import_error_message">文件未添加。%1$s</string>
+    <string name="emulator_import_invalid_message">此项目不能用作游戏。%1$s</string>
+    <string name="emulator_import_error_message">游戏未添加。%1$s</string>
     <string name="emulator_import_error_generic">文件未添加，请重试。</string>
     <string name="emulator_import_duplicate_title">已在游戏库中</string>
     <string name="emulator_import_duplicate_message">%1$s 已在你的游戏库中。</string>
@@ -3590,10 +3636,10 @@
     <string name="emulator_delete_confirm">删除</string>
     <string name="emulator_delete_done_toast">游戏已删除</string>
     <string name="emulator_delete_failed_toast">无法删除游戏</string>
-    <string name="emulator_home_summary">游玩 .gba 游戏，点按即可翻译和查词</string>
+    <string name="emulator_home_summary">在 8 种主机上游玩自己的复古游戏，点按即可翻译和查词</string>
     <string name="emulator_scan_again">重新扫描</string>
     <string name="emulator_no_text_title">未找到文字</string>
-    <string name="emulator_no_text_body">请切换到有文字的界面，然后重新扫描。</string>
+    <string name="emulator_no_text_body">点按继续游戏，切换到有文字的界面，然后重新扫描。</string>
     <string name="emulator_lookup_failed">无法读取此画面。请点击重新扫描或尝试其他语言。</string>
     <string name="emulator_reading_screen">正在读取画面…</string>
     <string name="emulator_paused">已暂停</string>
@@ -3607,7 +3653,7 @@
     <string name="emulator_dialog_language_hint">自动模式适合大多数游戏。如果菜单和对话混合了多种语言，可以手动指定。</string>
     <string name="emulator_dialog_language_use_auto_again">改回自动检测</string>
     <string name="emulator_dialog_saves_title">即时存档</string>
-    <string name="emulator_dialog_saves_hint">自动继续会在你暂停阅读或离开时保存。手动存档位会一直保留，直到你覆盖它。</string>
+    <string name="emulator_dialog_saves_hint">自动继续会在你离开游戏时保存。手动存档位会一直保留，直到你覆盖它。</string>
     <string name="emulator_slot_auto">自动继续</string>
     <string name="emulator_slot_n">存档位 %1$d</string>
     <string name="emulator_slot_empty">空存档位</string>
@@ -3624,7 +3670,14 @@
     <string name="emulator_slot_delete_title">删除%1$s？</string>
     <string name="emulator_slot_delete_message">将移除此存档状态及其截图。</string>
     <string name="emulator_dialog_cheats_title">作弊码</string>
-    <string name="emulator_cheats_hint">适用于此游戏的 GameShark 和 CodeBreaker 代码。作弊码可能修改游戏数据并损坏存档，请先保存即时存档。</string>
+    <string name="emulator_cheats_hint">作弊码可能修改游戏数据并损坏存档，请先保存即时存档。请使用适用于此游戏版本的代码。</string>
+    <string name="emulator_cheats_format_gba">GameShark、CodeBreaker 和 Action Replay 代码，例如 82005274 0001 或 82005274:0001。</string>
+    <string name="emulator_cheats_format_gb">Game Genie（XXX-XXX-XXX）、GameShark（8 位十六进制数字）、CodeBreaker（AAAAAA-VV）或 VBA（AAAA:VV）代码，例如 01FF56C0 或 01FF:FF。</string>
+    <string name="emulator_cheats_format_nds">由 8 位十六进制数字组成的 Action Replay 代码，例如 020F1F84 00000063。</string>
+    <string name="emulator_cheats_format_nes">Game Genie（6 或 8 个字母）、Pro Action Rocky（8 位十六进制数字）或地址代码，例如 SXIOPO、00C5:63 或 00C5?12:63。</string>
+    <string name="emulator_cheats_format_snes">Game Genie（XXXX-XXXX）、Pro Action Replay（8 位十六进制数字）或 higan 的地址=数据代码，例如 7E0A5A01 或 00C5A5=63。</string>
+    <string name="emulator_cheats_format_ps1">包含 8 位十六进制地址和数值的 PlayStation 代码，每行一条，例如 80012345 0001。</string>
+    <string name="emulator_cheats_format_psp">CWCheat 地址和数值对，例如 _L 0x20400000 0x000F423F。</string>
     <string name="emulator_cheats_empty">还没有作弊码。如果你知道适用于此游戏版本的代码，可以添加。</string>
     <string name="emulator_cheat_add">添加作弊码</string>
     <string name="emulator_cheat_edit">编辑作弊码</string>
@@ -3638,13 +3691,14 @@
     <string name="emulator_cheat_delete_message">将从此游戏中移除此作弊码。</string>
     <string name="emulator_cheat_code_required">请输入作弊码。</string>
     <string name="emulator_cheat_saved_toast">作弊码已保存</string>
+    <string name="emulator_cheat_saved_off_toast">金手指已保存（未启用）</string>
     <string name="emulator_cheat_deleted_toast">作弊码已移除</string>
     <string name="emulator_cheat_count">已开启 %1$d 个作弊码</string>
     <string name="emulator_menu_title">游戏菜单</string>
     <string name="emulator_menu_saves">即时存档</string>
     <string name="emulator_menu_saves_sub">自动继续和四个带截图的手动存档位</string>
     <string name="emulator_menu_cheats">作弊码</string>
-    <string name="emulator_menu_cheats_sub">GameShark 与 CodeBreaker 代码</string>
+    <string name="emulator_menu_cheats_sub">适用于此游戏的作弊代码</string>
     <string name="emulator_menu_language">游戏语言</string>
     <string name="emulator_menu_language_sub">自动检测或选择文字语言</string>
     <string name="emulator_menu_settings">主机风格与显示</string>
@@ -3661,7 +3715,7 @@
     <string name="emulator_screenshot_saved">截图已保存</string>
     <string name="emulator_screenshot_failed">无法保存截图</string>
     <string name="emulator_core_missing_title">无法启动模拟器</string>
-    <string name="emulator_core_missing_message">此设备上没有可用的内置 GBA 引擎。请尝试重新安装 Huabi Lens。</string>
+    <string name="emulator_core_missing_message">此设备上没有内置的模拟器引擎。请尝试重新安装 Huabi Lens。</string>
     <string name="emulator_rom_missing_title">找不到游戏文件</string>
     <string name="emulator_rom_missing_message">游戏库中缺少此游戏文件，请重新添加。</string>
     <string name="emulator_resume_failed">无法载入自动继续存档，将从游戏内上一次存档开始。</string>
@@ -3694,7 +3748,7 @@
     <string name="gba_source_empty">这次没有读到文字。文字清晰时请再次点击屏幕。</string>
     <string name="gba_translation_label">翻译</string>
     <string name="gba_translating">正在翻译…</string>
-    <string name="gba_translation_failed">无法翻译这一行。</string>
+    <string name="gba_translation_failed">无法翻译这一行。请在语言设置中检查是否已安装离线翻译模型，或添加翻译服务。</string>
     <string name="gba_translation_retry">重新翻译</string>
     <string name="gba_translation_empty">还没有翻译。</string>
     <string name="gba_copied">已复制</string>
@@ -3740,21 +3794,41 @@
     <string name="gba_language_ko">韩语</string>
     <string name="emulator_game_load_failed">无法打开这个游戏文件，它可能不受支持或已损坏。</string>
     <string name="emulator_gl_failed">此设备无法启动游戏显示。</string>
-    <string name="emulator_no_text_found_message">未找到文字。请切换到有文字的界面，然后点击重新扫描。</string>
+    <string name="emulator_no_text_found_message">此画面未找到文字。点按继续游戏，切换到有文字的界面，然后再次点按游戏画面。</string>
     <string name="emulator_no_definition">没有找到 %1$s 的词典释义。</string>
+    <string name="emulator_dictionary_missing">尚未安装%1$s词典。请前往首页，打开语言设置并下载%1$s语言包。</string>
     <string name="gba_log_title">对话记录</string>
     <string name="gba_log_empty_title">还没有保存的台词</string>
-    <string name="gba_log_empty_body">点击游戏画面读取台词。扫描过的每一句都会保存在这里，包括它的翻译、单词和笔记。</string>
+    <string name="gba_log_empty_body">点击游戏画面读取台词。本次会话中扫描过的每一句都会保存在这里，包括它的翻译、单词和笔记。</string>
     <string name="gba_log_hint">点击一句可再次查看它的翻译、单词和语法。</string>
     <string name="gba_log_clear">清空记录</string>
     <string name="gba_tips_title">阅读提示</string>
-    <string name="gba_tip_rescan">再次点击游戏画面即可扫描新的一行，游戏会保持暂停。</string>
+    <string name="gba_tip_rescan">再次点击游戏画面会重新扫描当前暂停画面。要读取新的一行，请先点按继续游戏。</string>
     <string name="gba_tip_words">点击单词可查看它的读音、释义和完整词典条目。</string>
-    <string name="gba_tip_log">对话记录会保存你扫描过的每一句，方便之后重读。</string>
+    <string name="gba_tip_log">对话记录会保存本次会话中扫描过的每一句，方便重读。</string>
     <string name="gba_dock_title">翻译画面</string>
     <string name="gba_dock_hint">点击画面或此栏。</string>
     <string name="gba_peek_open">展开</string>
+    <string name="gba_peek_read_aloud">朗读</string>
+    <string name="gba_peek_show_translation">显示翻译</string>
     <string name="gba_peek_minimise">精简</string>
+    <string name="gba_word_popup_more">点按查看完整词条</string>
+    <string name="gba_peek_full_entry">打开完整词条</string>
+    <string name="gba_open_language_setup">打开语言设置</string>
+    <string name="gba_send_anki">发送到 Anki</string>
+    <string name="gba_peek_anki">Anki 卡片</string>
+    <string name="gba_coach_title">主机快速导览</string>
+    <string name="gba_coach_skip">跳过</string>
+    <string name="gba_coach_next">下一步</string>
+    <string name="gba_coach_done">明白了</string>
+    <string name="gba_coach_1_title">有文字时点一下</string>
+    <string name="gba_coach_1_body">场景出现文字时，点一下游戏画面。游戏会立刻暂停并读取这一行。点按空白处关闭单词卡片，再点一次即可重新扫描。</string>
+    <string name="gba_coach_2_title">方框就是按钮</string>
+    <string name="gba_coach_2_body">每个识别出的词都会在屏幕上显示方框。点按方框即可在暂停的画面上查看读音、释义和汉字。点按弹出卡片可查看完整信息。</string>
+    <string name="gba_coach_3_title">在小框里阅读</string>
+    <string name="gba_coach_3_body">游戏下方的小条会显示扫描到的句子，并可在单词、句子、汉字和语法标签间切换。点按展开后会进入完整阅读器，显示翻译、单词和语法说明；日志会保留之前扫描过的内容。</string>
+    <string name="gba_coach_4_title">准备好后继续游戏</string>
+    <string name="gba_coach_4_body">点按继续即可解冻游戏。离开时会自动保存；存档可保留四个带截图的存档位。</string>
     <string name="gba_peek_forms_heading">活用形</string>
     <string name="gba_peek_grammar_heading">本句语法</string>
     <string name="gba_clear_log_title">清除对话记录？</string>
@@ -3768,13 +3842,13 @@
     <string name="gba_peek_no_grammar">此句没有语法笔记。</string>
     <string name="gba_log_short">记录</string>
     <string name="cd_copy_source_text">复制画面文字</string>
-    <string name="emulator_cheat_code_invalid">这不是有效的 GameShark 或 CodeBreaker 代码。请使用十六进制数字，例如 82005274 0001。</string>
+    <string name="emulator_cheat_code_invalid">这不是适用于此主机的有效作弊码。请查看下方的格式提示和示例。</string>
     <string name="emulator_dialog_language_fixed_desc">始终按此语言识别画面。</string>
     <string name="gba_translation_same_language">画面已经是你的翻译语言。</string>
     <string name="grammar_guide_title_korean">韩语语法指南</string>
-    <string name="grammar_guide_summary_korean">韩语语法笔记即将推出</string>
-    <string name="grammar_guide_empty_korean">韩语语法笔记尚未内置。词义和读音查询现已可用，语法指南将在后续更新中推出。</string>
-    <string name="grammar_guide_attribution_korean">韩语读音采用韩国语罗马字表记法。</string>
+    <string name="grammar_guide_summary_korean">核心韩语语法模式与例句，从入门到中高级</string>
+    <string name="grammar_guide_empty_korean">没有符合搜索条件的韩语语法点。</string>
+    <string name="grammar_guide_attribution_korean">原创韩语语法指南。例句采用韩国语罗马字表记法。</string>
     <string name="word_speak_cd">朗读单词</string>
     <string name="tts_error_no_engine">没有可用的文字转语音引擎</string>
     <string name="tts_error_lang_unsupported">%1$s 的文字转语音不可用</string>
@@ -3782,4 +3856,223 @@
     <string name="grammar_guide_clear_filters">清除搜索和筛选</string>
     <string name="anki_deck_profile_delete_confirm">再点一次以删除此配置</string>
     <string name="anki_deck_profile_deleting">正在删除配置…</string>
+    <string name="home_play_section">游玩与查询</string>
+    <string name="home_tour_play_title">8 款复古主机与文字扫描，触手可及</string>
+    <string name="home_tour_play_body">内置的 GBA、Game Boy、DS、NES、SNES、PlayStation、PSP 和 3DS 复古模拟器现在就在页面上方，旁边是文字扫描工具。打开即可游玩自己的游戏并点按查词，或选择文字识别引擎并为不同文本保存配置。</string>
+    <string name="console_system_gba">GBA</string>
+    <string name="console_system_gb">GB</string>
+    <string name="console_system_nds">NDS</string>
+    <string name="console_system_nes">NES</string>
+    <string name="console_system_snes">SNES</string>
+    <string name="console_system_ps1">PS1</string>
+    <string name="console_system_psp">PSP</string>
+    <string name="console_system_3ds">3DS</string>
+    <string name="console_system_name_gba">Game Boy Advance</string>
+    <string name="console_system_name_gb">Game Boy 与 Game Boy Color</string>
+    <string name="console_system_name_nds">Nintendo DS</string>
+    <string name="console_system_name_nes">红白机 (NES)</string>
+    <string name="console_system_name_snes">超级任天堂 (SNES)</string>
+    <string name="console_system_name_ps1">PlayStation (PS1)</string>
+    <string name="console_system_name_psp">PlayStation Portable (PSP)</string>
+    <string name="console_system_name_3ds">Nintendo 3DS</string>
+    <string name="console_touch_input">触屏输入</string>
+    <string name="console_touch_hint">在下屏点按或滑动</string>
+    <string name="console_toggle_on">开</string>
+    <string name="console_toggle_off">关</string>
+    <string name="console_analog_stick">模拟摇杆</string>
+    <string name="console_analog_circle_pad">Circle Pad</string>
+    <string name="gba_pad_btn_x">X</string>
+    <string name="gba_pad_btn_y">Y</string>
+    <string name="gba_pad_cd_x">X 键</string>
+    <string name="gba_pad_cd_y">Y 键</string>
+    <string name="console_pad_btn_l1">L1</string>
+    <string name="console_pad_btn_l2">L2</string>
+    <string name="console_pad_btn_r1">R1</string>
+    <string name="console_pad_btn_r2">R2</string>
+    <string name="console_pad_btn_zl">ZL</string>
+    <string name="console_pad_btn_zr">ZR</string>
+    <string name="console_pad_cd_l1">L1 键</string>
+    <string name="console_pad_cd_l2">L2 键</string>
+    <string name="console_pad_cd_r1">R1 键</string>
+    <string name="console_pad_cd_r2">R2 键</string>
+    <string name="console_pad_cd_zl">ZL 键</string>
+    <string name="console_pad_cd_zr">ZR 键</string>
+    <string name="console_pad_btn_circle">○</string>
+    <string name="console_pad_btn_cross">×</string>
+    <string name="console_pad_btn_triangle">△</string>
+    <string name="console_pad_btn_square">□</string>
+    <string name="console_pad_cd_circle">圆圈键</string>
+    <string name="console_pad_cd_cross">叉键</string>
+    <string name="console_pad_cd_triangle">三角键</string>
+    <string name="console_pad_cd_square">方块键</string>
+    <string name="emulator_library_supported_label">支持的主机</string>
+    <string name="emulator_library_supported_systems">Game Boy Advance、Game Boy 与 Game Boy Color、Nintendo DS、NES、SNES、PlayStation、PSP、Nintendo 3DS</string>
+    <string name="emulator_library_filter_all">全部</string>
+    <string name="emulator_library_system_badge_cd">%1$s 游戏</string>
+    <string name="emulator_setup_title">主机设置</string>
+    <string name="emulator_setup_summary">8 种主机、支持的文件、BIOS 与查词提示</string>
+    <string name="emulator_setup_done">完成</string>
+    <string name="emulator_setup_how_title">查词怎么用</string>
+    <string name="emulator_setup_how_1">添加你自己的游戏。应用不包含任何游戏或 ROM。</string>
+    <string name="emulator_setup_how_2">选择游戏，用对应主机的按键游玩。</string>
+    <string name="emulator_setup_how_3">画面出现文字时点按游戏屏幕，即可阅读、翻译和查词。点按继续游戏即可接着玩，或点按返回回到游戏库。</string>
+    <string name="emulator_setup_systems_title">主机与文件</string>
+    <string name="emulator_setup_formats">文件：%1$s</string>
+    <string name="emulator_setup_bios">可选 BIOS/固件：%1$s</string>
+    <string name="emulator_setup_hint_nds">可选：将你自己的 DS BIOS 和固件文件放入 DS 系统文件夹以获得最佳兼容性。大多数游戏无需这些文件也能运行。</string>
+    <string name="emulator_setup_hint_ps1">可选：将你自己的 PlayStation BIOS 放入 PS1 系统文件夹以获得最佳兼容性。大多数游戏无需它也能运行。对于 .cue + .bin 游戏，请点击“添加 PS1 文件夹”并选择存放 .cue 文件和音轨的文件夹。</string>
+    <string name="emulator_setup_hint_psp">可选：将 PPSSPP 资源文件放入 PSP 系统文件夹以获得最佳兼容性。不需要 BIOS。</string>
+    <string name="emulator_setup_hint_3ds">请使用已解密的 .cia、.3ds、.cci 或 .cxi 文件。.cia 文件会在首次启动时解包。部分游戏需要将你自己 3DS 的系统文件放入 Azahar 文件夹。应用不附带任何系统文件。</string>
+    <string name="emulator_setup_touch_note">在 NDS 和 3DS 上，使用两屏之间的触屏输入开关来点按或滑动下屏。关闭后，点按会读取两个屏幕上的文字。</string>
+    <string name="emulator_setup_controller_note">使用手柄时：按下左摇杆（L3）读取屏幕，按下右摇杆（R3）朗读已捕获的句子，按返回键继续游戏。</string>
+    <string name="emulator_cia_preparing">正在准备游戏…</string>
+    <string name="emulator_cia_encrypted_title">此 3DS 文件已加密</string>
+    <string name="emulator_cia_encrypted_message">请使用已解密的 .cia、.3ds、.cci 或 .cxi 文件。加密文件需要主机密钥，应用不包含这些密钥。</string>
+    <string name="emulator_cia_invalid_message">无法打开此 .cia 文件。它可能已损坏或不受支持。</string>
+    <string name="emulator_core_unavailable_title">主机不可用</string>
+    <string name="emulator_3ds_graphics_title">3DS 需要 OpenGL ES 3.2</string>
+    <string name="emulator_3ds_graphics_message">此设备的图形驱动不支持 OpenGL ES 3.2，而 3DS 模拟器需要它。其他主机仍可正常使用。</string>
+    <string name="emulator_core_unavailable_message">此设备不支持此主机。</string>
+    <string name="add_service_openai_providers_fmt">%1$s (%2$s)</string>
+    <string name="anki_section_header">Anki</string>
+    <string name="app_name">Huabi Lens</string>
+    <string name="bergamot_row_title">Firefox Translations (Bergamot)</string>
+    <string name="claude_display_name">Claude</string>
+    <string name="deepl_display_name">DeepL</string>
+    <string name="deepl_settings_title">DeepL</string>
+    <string name="deepseek_display_name">DeepSeek</string>
+    <string name="detached_bar_anki">Anki</string>
+    <string name="dialog_close_glyph">✕</string>
+    <string name="floating_menu_panel_ocr">OCR</string>
+    <string name="gemini_display_name">Gemini</string>
+    <string name="gemma_e2b_mnn_display_name">Gemma 4 E2B</string>
+    <string name="groq_display_name">Groq</string>
+    <string name="hymt2_display_name">Hy-MT2 1.8B</string>
+    <string name="hymt3_display_name">Hy-MT3 1.8B</string>
+    <string name="hymt_display_name">Hunyuan-MT 1.5 1.8B</string>
+    <string name="index_translate_display_name">Bilibili Index-Translate</string>
+    <string name="lingva_display_name">Lingva</string>
+    <string name="mistral_display_name">Mistral</string>
+    <string name="offline_backend_bergamot_disk">~50 MB</string>
+    <string name="offline_backend_bergamot_ram">&lt; 1 GB</string>
+    <string name="offline_backend_mlkit_disk">~30 MB</string>
+    <string name="offline_backend_mlkit_ram">&lt; 1 GB</string>
+    <string name="openai_display_name">OpenAI</string>
+    <string name="openrouter_display_name">OpenRouter</string>
+    <string name="qwen35_2b_mnn_display_name">Qwen 3.5 2B</string>
+    <string name="qwen_mnn_display_name">Qwen 2.5 1.5B</string>
+    <string name="region_picker_add_glyph">+</string>
+    <string name="settings_cell_sluka">Sluka</string>
+    <string name="settings_cell_yomitan">Yomitan</string>
+    <string name="settings_debug_force_crash_button">崩溃</string>
+    <string name="settings_header_debug">调试</string>
+    <string name="settings_ocr_use_manga_title">MangaOCR</string>
+    <string name="tile_label">Huabi Lens</string>
+    <string name="tts_speed_detent_dot">·</string>
+    <string name="tts_speed_fast_label">2x</string>
+    <string name="tts_speed_slow_label">-2x</string>
+    <string name="update_progress_downloading">%1$s / %2$s</string>
+    <string name="voice_service_preset_breezeblue">BreezeBlue</string>
+    <string name="word_detail_group_tatoeba">Tatoeba</string>
+    <string name="review_kicker">每日复习</string>
+    <string name="review_title">复习卡组</string>
+    <string name="review_subtitle">已保存的单词、抽认卡和测验，全部保存在此设备上。</string>
+    <string name="review_stat_due">待复习</string>
+    <string name="review_stat_total">卡片</string>
+    <string name="review_stat_new">新卡</string>
+    <string name="review_stat_learning">学习中</string>
+    <string name="review_stat_review">复习中</string>
+    <string name="review_start">开始复习</string>
+    <string name="review_practice_all">练习全部</string>
+    <string name="review_quiz">开始测验</string>
+    <string name="review_no_due">现在没有到期的卡片。可以练习全部卡片或做个小测验。</string>
+    <string name="review_empty_title">还没有保存的单词</string>
+    <string name="review_empty_body">在阅读器、新闻或模拟器中把单词标记为“学习中”“认识”或“忽略”，它们就会出现在这里供复习。</string>
+    <string name="review_cards_heading">卡片</string>
+    <string name="review_session_title">复习</string>
+    <string name="review_show_answer">显示答案</string>
+    <string name="review_grade_again">重来</string>
+    <string name="review_grade_hard">困难</string>
+    <string name="review_grade_good">不错</string>
+    <string name="review_grade_easy">简单</string>
+    <string name="review_listen">朗读</string>
+    <string name="review_reveal_loading">正在查找释义...</string>
+    <string name="review_reveal_missing">词典中没有该词的释义。点按卡片可手动添加。</string>
+    <string name="review_session_done_title">复习完成</string>
+    <string name="review_session_done_body">你复习了 %1$d 张卡片。</string>
+    <string name="review_back_to_deck">返回卡组</string>
+    <string name="review_quiz_title">测验</string>
+    <string name="review_quiz_prompt_meaning">这是什么意思？</string>
+    <string name="review_quiz_prompt_word">哪个词符合这个释义？</string>
+    <string name="review_quiz_prompt_cloze">填空</string>
+    <string name="review_quiz_next">下一题</string>
+    <string name="review_quiz_finish">完成</string>
+    <string name="review_quiz_correct">正确！</string>
+    <string name="review_quiz_wrong">正确答案：%1$s</string>
+    <string name="review_quiz_score">你答对了 %1$d / %2$d 题。</string>
+    <string name="review_quiz_again">再试一次</string>
+    <string name="review_quiz_unavailable">至少需要两个带释义的单词才能开始测验。</string>
+    <string name="review_card_edit_title">卡片详情</string>
+    <string name="review_card_gloss_placeholder">释义（可选）</string>
+    <string name="review_save">保存</string>
+    <string name="review_cancel">取消</string>
+    <string name="review_suspend">暂停</string>
+    <string name="review_resume">恢复</string>
+    <string name="review_remove">移除</string>
+    <string name="review_send_anki">发送到 Anki</string>
+    <string name="review_due_now">现在到期</string>
+    <string name="review_due_later">%1$s 后到期</string>
+    <string name="review_minutes">%1$d 分钟</string>
+    <string name="review_days">%1$d 天</string>
+    <string name="review_state_new">新卡</string>
+    <string name="review_state_learning">学习中</string>
+    <string name="review_state_review">复习中</string>
+    <string name="review_state_relearning">重新学习</string>
+    <string name="review_state_suspended">已暂停</string>
+    <string name="review_edit_hint">编辑释义或管理此卡片。</string>
+    <string name="settings_cell_review">复习卡组</string>
+    <string name="settings_cell_review_summary">已保存单词的抽认卡和测验</string>
+    <string name="review_home_summary_due">%1$d 张待复习 · 共 %2$d 张卡片</string>
+    <string name="review_home_summary_total">%1$d 张卡片待复习</string>
+    <string name="settings_cell_backup">备份与恢复</string>
+    <string name="settings_cell_backup_summary">导出或恢复本地数据</string>
+    <string name="backup_kicker">你的数据，由你掌控</string>
+    <string name="backup_title">备份与恢复</string>
+    <string name="backup_subtitle">为你的学习数据、存档和记录创建本地压缩包。不会上传任何内容，也不需要账户。</string>
+    <string name="backup_export">导出备份</string>
+    <string name="backup_restore">恢复备份</string>
+    <string name="backup_exporting">正在创建备份...</string>
+    <string name="backup_restoring">正在恢复...</string>
+    <string name="backup_inspecting">正在检查压缩包...</string>
+    <string name="backup_export_done">备份已保存：%1$d 个文件（%2$s）。</string>
+    <string name="backup_export_failed">无法创建备份：%1$s</string>
+    <string name="backup_preview_title">找到备份</string>
+    <string name="backup_preview_body">创建于 %1$s · 应用 %2$s · %3$d 个文件</string>
+    <string name="backup_preview_invalid">此文件不是有效的 Huabi Lens 备份：%1$s</string>
+    <string name="backup_merge">合并</string>
+    <string name="backup_replace">替换</string>
+    <string name="backup_merge_hint">合并会保留此设备上的数据，并补充缺少的内容。</string>
+    <string name="backup_replace_hint">替换会覆盖此设备上对应的备份数据。</string>
+    <string name="backup_cancel">取消</string>
+    <string name="backup_confirm_replace_title">要替换本地数据吗？</string>
+    <string name="backup_confirm_replace_body">备份中的学习数据、存档、记录和设置将替换此设备上的对应内容。书籍、ROM、API 密钥和其他文件不会受影响。</string>
+    <string name="backup_confirm_replace_action">替换</string>
+    <string name="backup_restore_done">已恢复 %1$d 个文件（跳过 %2$d 个）。</string>
+    <string name="backup_restore_failed">无法恢复备份：%1$s</string>
+    <string name="backup_includes_title">包含的内容</string>
+    <string name="backup_includes_body">单词掌握状态、复习卡片、查询记录、标记、阅读统计、隐藏词、阅读书库和书签、已保存的新闻、模拟器游戏库、游戏存档、即时存档、对话记录和核心系统存档，以及阅读器偏好设置。</string>
+    <string name="backup_excludes_title">绝不包含的内容</string>
+    <string name="backup_excludes_body">书籍、ROM、BIOS 文件、游戏核心、模型和词典包、API 密钥、令牌和翻译历史。</string>
+    <string name="backup_counts_reader_study">学习数据</string>
+    <string name="backup_counts_vocab">隐藏词</string>
+    <string name="backup_counts_reader_library">阅读书库</string>
+    <string name="backup_counts_news">新闻状态</string>
+    <string name="backup_counts_emulator_library">模拟器游戏库</string>
+    <string name="backup_counts_emulator_saves">游戏存档</string>
+    <string name="backup_counts_emulator_states">即时存档</string>
+    <string name="backup_counts_emulator_dialog_logs">对话记录</string>
+    <string name="backup_counts_emulator_core_saves">核心系统存档</string>
+    <string name="backup_counts_reader_prefs">阅读器设置</string>
+    <string name="backup_close">关闭</string>
+    <string name="backup_restart_note">如果某些页面仍显示旧数据，请重新打开 Huabi Lens。</string>
 </resources>

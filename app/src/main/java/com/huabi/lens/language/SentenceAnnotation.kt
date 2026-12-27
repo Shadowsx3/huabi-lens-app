@@ -345,13 +345,20 @@ object JapaneseSentenceSplitter {
 
     private val TERMINATORS = "。．！？!?｡"
 
+    /** Verbs that turn a following clause into a speech attribution, so a
+     *  closing quote belongs with it (「真的吗？」他问。 / 「行く。」と言った。). */
+    private val ATTRIBUTION_MARKERS = listOf(
+        "说", "說", "问", "問", "道", "答", "告诉", "告訴", "回答", "喊", "叫",
+        "表示", "强调", "強調", "解释", "解釋", "写", "寫", "言", "聞", "聞い",
+    )
+
     private val BRACKETS: Map<Char, Char> = mapOf(
         '「' to '」', '『' to '』', '（' to '）', '(' to ')', '【' to '】', '〔' to '〕',
         '〈' to '〉', '《' to '》', '［' to '］', '[' to ']', '｛' to '｝', '{' to '}',
         '\u201C' to '\u201D', '\u2018' to '\u2019',
     )
 
-    private class Frame(val closer: Char, val openedAtStart: Boolean)
+    private class Frame(val opener: Char, val closer: Char, val openedAtStart: Boolean)
 
     fun split(text: String): List<SentenceSlice> {
         if (text.isEmpty()) return emptyList()
@@ -384,7 +391,7 @@ object JapaneseSentenceSplitter {
             }
             val openerCloser = BRACKETS[c]
             if (openerCloser != null) {
-                stack.add(Frame(openerCloser, !sawNonWhitespace))
+                stack.add(Frame(c, openerCloser, !sawNonWhitespace))
                 sawNonWhitespace = true
                 i++
                 continue
@@ -426,16 +433,37 @@ object JapaneseSentenceSplitter {
             var end = -1
             if (stack.isEmpty()) {
                 end = j
-            } else if (closers.isEmpty() && stack.first().openedAtStart) {
+            } else if (closers.isEmpty()) {
+                // The last open quote/bracket just closed. Decide whether the
+                // sentence ends here or the quote is part of a longer sentence:
+                //  - a following binder (『…』を読んだ / 「…」と言った) keeps it;
+                //  - a following speech attribution (「真的吗？」他问。 /
+                //    「你好！」他说。) keeps it;
+                //  - Chinese curly quotes inside a sentence keep the clause
+                //    together (他说：“你好！”然后走了。);
+                //  - otherwise the sentence ends at the closing quote
+                //    (「行く。」次。 / 他說：「你好。」然後走了。).
+                val firstFrame = stack.first()
+                val curly = firstFrame.opener == '\u201C' || firstFrame.opener == '\u2018'
                 if (outerTerminator || hitNewline) {
                     end = j
                 } else {
                     var k = j
                     while (k < n && text[k].isWhitespace() && text[k] != '\n' && text[k] != '\r') k++
                     val next = if (k < n) text[k] else null
+                    val binder = next != null && next in "をはがにでもへのやとよりからまでって"
                     val nextIsBoundary = next == null || next == '\n' || next == '\r' ||
                         TERMINATORS.indexOf(next) >= 0 || BRACKETS.containsKey(next)
-                    if (nextIsBoundary) end = j
+                    var clauseEnd = k
+                    while (clauseEnd < n && text[clauseEnd] != '\n' && text[clauseEnd] != '\r' &&
+                        TERMINATORS.indexOf(text[clauseEnd]) < 0
+                    ) clauseEnd++
+                    val after = text.substring(k, clauseEnd)
+                    val attribution = ATTRIBUTION_MARKERS.any { after.contains(it) }
+                    val keepCurlyMid = curly && !firstFrame.openedAtStart
+                    if (!keepCurlyMid && (nextIsBoundary || (!binder && !attribution))) {
+                        end = j
+                    }
                 }
             }
 

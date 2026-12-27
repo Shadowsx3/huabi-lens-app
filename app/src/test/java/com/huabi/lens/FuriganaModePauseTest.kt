@@ -86,12 +86,12 @@ class FuriganaModePauseTest {
     }
 
     @Test fun `a start during a pause waits it out and starts when the pause ends, with no refresh`() {
-        svc.holdActive = true
+        svc.acquireHold(CaptureService.HoldOwner.GESTURE_HOLD)
         mode.start()
         idle(2_000)
         assertEquals("never into the pause", 0, source.starts)
 
-        svc.holdActive = false
+        svc.releaseHold(CaptureService.HoldOwner.GESTURE_HOLD)
         idle(200)
         assertEquals(1, source.starts)
     }
@@ -102,11 +102,11 @@ class FuriganaModePauseTest {
         assertEquals(1, source.starts)
 
         mode.dismiss()
-        svc.holdActive = true
+        svc.acquireHold(CaptureService.HoldOwner.GESTURE_HOLD)
         idle(Prefs(ctx).captureIntervalMs + 1_000)
         assertEquals("never into the pause", 1, source.starts)
 
-        svc.holdActive = false
+        svc.releaseHold(CaptureService.HoldOwner.GESTURE_HOLD)
         idle(200)
         assertEquals(2, source.starts)
     }
@@ -114,23 +114,23 @@ class FuriganaModePauseTest {
     // A hold's end lifts the pause and refreshes in one go: the refresh
     // replaces the waiting start rather than adding a second loop.
     @Test fun `a refresh when the pause ends replaces the wait, one loop not two`() {
-        svc.holdActive = true
+        svc.acquireHold(CaptureService.HoldOwner.GESTURE_HOLD)
         mode.start()
         idle(500)
 
-        svc.holdActive = false
+        svc.releaseHold(CaptureService.HoldOwner.GESTURE_HOLD)
         mode.refresh()
         idle(2_000)
         assertEquals(1, source.starts)
     }
 
     @Test fun `a stop during the wait leaves no loop to start`() {
-        svc.holdActive = true
+        svc.acquireHold(CaptureService.HoldOwner.GESTURE_HOLD)
         mode.start()
         idle(500)
 
         mode.stop()
-        svc.holdActive = false
+        svc.releaseHold(CaptureService.HoldOwner.GESTURE_HOLD)
         idle(2_000)
         assertEquals(0, source.starts)
     }

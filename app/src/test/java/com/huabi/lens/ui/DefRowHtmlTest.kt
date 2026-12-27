@@ -97,6 +97,52 @@ class DefRowHtmlTest {
         assertTrue(h, h.contains("data-act=\"speak\"><span class=\"spin\"></span></button>"))
     }
 
+    @Test fun `the speak button is named for a screen reader`() {
+        val label = ctx.getString(R.string.word_speak_cd)
+        val h = html()
+        assertTrue(h, h.contains("<button class=\"act speak\" aria-label=\"$label\" data-act=\"speak\">"))
+    }
+
+    @Test fun `a more row is a button for assistive tech`() {
+        val h = pageRow(DefRow.More("m", "Load more"))
+        assertEquals(
+            "<div class=\"row more\" id=\"k7\" data-row data-act=\"more\" role=\"button\">Load more</div>",
+            h,
+        )
+    }
+
+    @Test fun `imported dictionary headers never reach the grammar word class`() {
+        val d = data(
+            senses = listOf(
+                SenseDisplay(listOf("Jitendex \u00b7 n"), "cat (jitendex)", emptyList(), imported = true),
+                SenseDisplay(listOf("noun"), "cat", emptyList()),
+            ),
+        )
+        val lines = WordPopupContent.grammarLines(ctx, d)
+        val wordClass = lines.firstOrNull { it.contains(ctx.localizePos(listOf("noun"))) }
+        assertTrue("word class line: $lines", wordClass != null)
+        assertFalse("imported header leaked: $wordClass", wordClass!!.contains("Jitendex"))
+        val h = pageRow(
+            DefRow.Word(
+                "id", d, tabs = true, ownsTabs = true, showConjTab = true,
+            ),
+        )
+        assertFalse("imported header leaked into grammar tab", h.contains("Jitendex"))
+        assertTrue(h, h.contains(ctx.localizePos(listOf("noun"))))
+    }
+
+    @Test fun `a non-Japanese row draws no empty grammar pane`() {
+        val h = DefRowHtml.html(
+            ctx,
+            DefRow.Word("id", data(word = "\u732b", reading = "m\u0101o")),
+            "k7",
+            emptyMap(),
+            "zh",
+        )
+        assertFalse(h, h.contains("class=\"gram-part\""))
+        assertTrue(h, h.contains("class=\"defs-part\""))
+    }
+
     @Test fun `one reading sits beside the word, in the source language`() {
         val h = html()
         assertTrue(h, h.contains("<div class=\"title\" lang=\"ja\"><span class=\"w\" data-hold=\"copy:w\">食べる</span><span class=\"rd\" data-hold=\"copy:r:0\">たべる</span></div>"))

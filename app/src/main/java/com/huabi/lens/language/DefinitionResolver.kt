@@ -171,28 +171,56 @@ class DefinitionResolver(
         }
         val entry = response.entries.firstOrNull()
         val sourceLang = engine.profile.id.packId.code
-        val headwords = buildSet {
-            entry?.let { e ->
-                e.headwords.forEach { hw ->
-                    hw.written?.let { add(it) }
-                }
-                add(e.slug)
-            }
-            add(word)
+        // Headword order is the lookup order: every written form of the first
+        // entry, then its slug, then the tapped surface. The reading stored on
+        // the entry's headword rides along as a fallback for a tapped surface
+        // whose reading (a conjugated or alternate form hint) differs from the
+        // lemma's reading.
+        val candidates = LinkedHashMap<String, MutableList<String>>()
+        fun addCandidate(written: String, headwordReading: String?) {
+            val readings = candidates.getOrPut(written) { mutableListOf() }
+            if (!headwordReading.isNullOrBlank() && headwordReading !in readings) readings.add(headwordReading)
         }
-        Log.d(TAG, "  Tier 1: sourceLang=$sourceLang, headwords=$headwords, reading=$reading")
-        for (hw in headwords) {
-            val senses = targetGlossDb.lookup(sourceLang, hw, reading)
-            Log.d(TAG, "  Tier 1: lookup($sourceLang, $hw, $reading) -> ${senses?.size ?: "null"}")
-            if (senses != null) {
-                // Native pack hit: the renderer iterates target senses
-                // directly (target-driven mode). No per-sense MT
-                // fallback computed; we save N offline-fallback calls per word
-                // tap and don't pretend non-English senses align with
-                // English ordinals (they don't; see the long
-                // discussion when this path was added).
-                Log.d(TAG, "  -> Native target-driven (${senses.first().source}, ${senses.size} target senses, sourceLang=$sourceLang, targetLang=$targetLang)")
-                return DefinitionResult.Native(response, senses, senses.first().source)
+        entry?.let { e ->
+            e.headwords.forEach { hw ->
+                val written = hw.written ?: hw.reading ?: return@forEach
+                addCandidate(written, hw.reading)
+            }
+            addCandidate(e.slug, e.headwords.firstOrNull()?.reading)
+        }
+        addCandidate(word, null)
+        Log.d(TAG, "  Tier 1: sourceLang=$sourceLang, headwords=${candidates.keys}, reading=$reading")
+        for ((hw, headwordReadings) in candidates) {
+            // A caller reading hint is tried first (it can pin the right
+            // homograph). If it matches nothing, retry with the entry
+            // headword's own lemma readings and finally reading-agnostic, so a
+            // conjugated surface reading (食べた -> 食べる) or a reading hint
+            // spelled differently does not drop a native gloss to machine
+            // translation. A null caller reading keeps the single
+            // reading-agnostic probe.
+            val attempts = ArrayList<String?>()
+            if (reading.isNullOrBlank()) {
+                attempts.add(null)
+            } else {
+                attempts.add(reading)
+                for (headwordReading in headwordReadings) {
+                    if (headwordReading !in attempts) attempts.add(headwordReading)
+                }
+                attempts.add(null)
+            }
+            for (attemptReading in attempts) {
+                val senses = targetGlossDb.lookup(sourceLang, hw, attemptReading)
+                Log.d(TAG, "  Tier 1: lookup($sourceLang, $hw, $attemptReading) -> ${senses?.size ?: "null"}")
+                if (!senses.isNullOrEmpty()) {
+                    // Native pack hit: the renderer iterates target senses
+                    // directly (target-driven mode). No per-sense MT
+                    // fallback computed; we save N offline-fallback calls per word
+                    // tap and don't pretend non-English senses align with
+                    // English ordinals (they don't; see the long
+                    // discussion when this path was added).
+                    Log.d(TAG, "  -> Native target-driven (${senses.first().source}, ${senses.size} target senses, sourceLang=$sourceLang, targetLang=$targetLang)")
+                    return DefinitionResult.Native(response, senses, senses.first().source)
+                }
             }
         }
         Log.d(TAG, "  Tier 1: no match in target DB")

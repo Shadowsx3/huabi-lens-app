@@ -1,5 +1,7 @@
 package com.huabi.lens.ui.emulator
 
+import com.huabi.lens.emulator.ConsoleSystem
+import com.huabi.lens.emulator.GbaRom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -139,5 +141,59 @@ class GbaLibraryLogicTest {
     @Test
     fun `language choices order and canonical tags`() {
         assertEquals(listOf(null, "ja", "zh-CN", "zh-TW", "ko", "en"), GBA_LANGUAGE_CHOICES)
+    }
+
+    // -----------------------------------------------------------------------
+    // Multi-console library helpers
+    // -----------------------------------------------------------------------
+
+    private fun rom(id: String, system: ConsoleSystem = ConsoleSystem.GBA) = GbaRom(
+        id = id,
+        title = id,
+        fileName = "$id.rom",
+        sizeBytes = 1024L,
+        importedAtMs = 1L,
+        system = system,
+    )
+
+    @Test
+    fun `present systems follow console order and skip absent ones`() {
+        val roms = listOf(
+            rom("a", ConsoleSystem.N3DS),
+            rom("b", ConsoleSystem.GBA),
+            rom("c", ConsoleSystem.NES),
+            rom("d", ConsoleSystem.GBA),
+            rom("e", ConsoleSystem.PSP),
+        )
+        assertEquals(
+            listOf(ConsoleSystem.GBA, ConsoleSystem.NES, ConsoleSystem.PSP, ConsoleSystem.N3DS),
+            gbaPresentSystems(roms),
+        )
+        assertEquals(listOf(ConsoleSystem.GB), gbaPresentSystems(listOf(rom("g", ConsoleSystem.GB))))
+        assertEquals(emptyList<ConsoleSystem>(), gbaPresentSystems(emptyList()))
+        // Legacy ROMs without an explicit system default to GBA.
+        assertEquals(listOf(ConsoleSystem.GBA), gbaPresentSystems(listOf(rom("legacy"))))
+    }
+
+    @Test
+    fun `filter shows all games for null blank or absent systems`() {
+        val roms = listOf(
+            rom("a", ConsoleSystem.N3DS),
+            rom("b", ConsoleSystem.GBA),
+            rom("c", ConsoleSystem.NES),
+            rom("d", ConsoleSystem.GBA),
+            rom("e", ConsoleSystem.GB),
+            rom("f", ConsoleSystem.GB),
+        )
+        assertEquals(listOf("a", "b", "c", "d", "e", "f"), gbaFilterRoms(roms, null).map { it.id })
+        assertEquals(listOf("a", "b", "c", "d", "e", "f"), gbaFilterRoms(roms, "  ").map { it.id })
+        assertEquals(listOf("b", "d"), gbaFilterRoms(roms, "gba").map { it.id })
+        assertEquals(listOf("e", "f"), gbaFilterRoms(roms, "gb").map { it.id })
+        assertEquals(listOf("a"), gbaFilterRoms(roms, "3ds").map { it.id })
+        // A filter with no matching games (for example after a delete) falls
+        // back to the full list instead of an empty library.
+        assertEquals(6, gbaFilterRoms(roms, "psp").size)
+        assertEquals(6, gbaFilterRoms(roms, "unknown").size)
+        assertEquals(emptyList<GbaRom>(), gbaFilterRoms(emptyList(), "gba"))
     }
 }

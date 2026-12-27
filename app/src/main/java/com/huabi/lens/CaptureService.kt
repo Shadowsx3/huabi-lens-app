@@ -968,6 +968,12 @@ class CaptureService : Service() {
         if (Prefs(this).translationLogEnabled) translationLog.onSessionStarted(displayId)
     }
 
+    /** End the Translation Log's Auto Definitions session when compact Auto
+     *  stops for any reason (pause, capture, rotation, language change). */
+    fun onAutoScanSessionStopped() {
+        if (translationLogLazy.isInitialized()) translationLog.onSessionStopped()
+    }
+
     /** The settings toggle / reset rows call this when the pref changes. */
     fun onTranslationLogPrefChanged() {
         if (Prefs(this).translationLogEnabled || translationLogLazy.isInitialized()) {
@@ -998,11 +1004,11 @@ class CaptureService : Service() {
     internal fun onTranslationLogEditorFinished() = onOverlayAreaEditorFinished()
 
     internal fun onOverlayAreaEditorStarted() {
-        holdActive = true
+        acquireHold(HoldOwner.OVERLAY_EDITOR)
     }
 
     internal fun onOverlayAreaEditorFinished() {
-        holdActive = false
+        releaseHold(HoldOwner.OVERLAY_EDITOR)
         if (isLive) refreshLiveOverlay()
     }
 
@@ -2761,7 +2767,29 @@ class CaptureService : Service() {
     /** One-shot: capture, OCR, translate, show overlay (not live mode). */
 
     /** True while a hold gesture or modal UI is active — suppresses overlay display in live mode. */
-    var holdActive = false
+    /**
+     * Every surface that holds live capture paused while it is up: the
+     * floating menu, the region editor, the overlay-area editor, a touch
+     * hold and a hotkey hold. Kept as owners rather than one flag so that
+     * one surface ending (a menu closing, an editor finishing, a finger
+     * lifting) never lifts another surface's pause.
+     */
+    enum class HoldOwner { QUICK_MENU, REGION_EDITOR, OVERLAY_EDITOR, GESTURE_HOLD, HOTKEY_HOLD }
+
+    private val holdOwners = java.util.EnumSet.noneOf(HoldOwner::class.java)
+
+    /** Whether any surface currently holds live capture paused. */
+    val holdActive: Boolean get() = holdOwners.isNotEmpty()
+
+    /** Pause live capture on [owner]'s behalf; ending it is [releaseHold]. */
+    fun acquireHold(owner: HoldOwner) {
+        holdOwners.add(owner)
+    }
+
+    /** End [owner]'s pause, leaving every other holder's in place. */
+    fun releaseHold(owner: HoldOwner) {
+        holdOwners.remove(owner)
+    }
 
     /** Global live-cycle pause: a hold-preview in progress OR the slow-OCR
      *  rescue alert on screen. The alert must pause cycles for two reasons:
@@ -2820,8 +2848,8 @@ class CaptureService : Service() {
      * placeholders during the one-shot, and also prevents the live loop's
      * hide/restore cycle from racing with the one-shot's own clean capture.
      */
-    private fun beginHoldPreview(mode: OverlayMode?, displayId: Int) {
-        beginHoldPreview(mode, setOf(displayId), displayId)
+    private fun beginHoldPreview(owner: HoldOwner, mode: OverlayMode?, displayId: Int) {
+        beginHoldPreview(owner, mode, setOf(displayId), displayId)
     }
 
     /** Multi-display variant — used by the in-app translate button hold and
@@ -2829,6 +2857,7 @@ class CaptureService : Service() {
      *  display. The floating-icon path still uses the single-display
      *  overload so its hold stays scoped to the icon's own display. */
     private fun beginHoldPreview(
+        owner: HoldOwner,
         mode: OverlayMode?,
         displayIds: Set<Int>,
         panelDisplayId: Int,
@@ -2842,7 +2871,7 @@ class CaptureService : Service() {
         // start ends a capture, so the triggers' own reads of it before this
         // never meet one.)
         CaptureBackendResolver.activeOverlayUi?.endCaptures(CaptureTakeover.HOLD_PREVIEW, displayIds)
-        holdActive = true
+        acquireHold(owner)
         if (isLive) {
             // Hold pause is global — stop every per-display loop and hide
             // every translation overlay. Each fan-out cycle then paints its
@@ -2927,9 +2956,9 @@ class CaptureService : Service() {
      * so a gesture whose lift never arrives (window destroyed mid-hold) still
      * ends up disarmed.
      */
-    private fun endHoldPreview() {
+    private fun endHoldPreview(owner: HoldOwner) {
         oneShotManager.cancel()
-        holdActive = false
+        releaseHold(owner)
         setHoldLoading(false)
         if (isLive) {
             // Refresh every per-display mode — hold paused them all globally.
@@ -2961,7 +2990,9 @@ class CaptureService : Service() {
         // PinholeOverlayMode's cycle polls [holdActive] and pauses itself.
         val isFurigana = liveModes.values.any { it.flavor == OverlayFlavor.FURIGANA }
         if (isLive && !isFurigana && !isInAppOnly) {
-            holdActive = true
+            acquireHold(HoldOwner.GESTURE_HOLD)
+            // The dismissed menu's own pause hands over to the gesture's.
+            releaseHold(HoldOwner.QUICK_MENU)
             CaptureBackendResolver.activeOverlayUi?.hideTranslationOverlay()
             return
         }
@@ -2971,7 +3002,8 @@ class CaptureService : Service() {
         } else {
             null
         }
-        beginHoldPreview(forced, displayId)
+        beginHoldPreview(HoldOwner.GESTURE_HOLD, forced, displayId)
+        releaseHold(HoldOwner.QUICK_MENU)
     }
 
     /**
@@ -2993,13 +3025,21 @@ class CaptureService : Service() {
             // Live translation overlay peek — hide so user can see game
             // underneath. Pure UI gesture, doesn't depend on fanout
             // targets (fires even when multi-display + everything
-            // skip-eligible would otherwise no-op the capture path).
-            holdActive = true
+            // skip-eligible would otherwise no-op the capture path). The
+            // menu window was dismissed above, so its own pause hands over
+            // to the gesture's.
+            acquireHold(HoldOwner.GESTURE_HOLD)
+            releaseHold(HoldOwner.QUICK_MENU)
             CaptureBackendResolver.activeOverlayUi?.hideTranslationOverlay()
             return
         }
         val targets = oneShotFanoutDisplayIds()
-        if (targets.isEmpty()) return
+        if (targets.isEmpty()) {
+            // Nothing to fan out to: the menu's hold goes with its dismissal
+            // instead of staying armed with no gesture left to end it.
+            releaseHold(HoldOwner.QUICK_MENU)
+            return
+        }
         val panelTarget = oneShotPanelDisplayId(targets)
         lastInteractedDisplayId = panelTarget
         setHoldLoading(true)
@@ -3008,12 +3048,13 @@ class CaptureService : Service() {
         } else {
             null
         }
-        beginHoldPreview(forced, targets, panelTarget)
+        beginHoldPreview(HoldOwner.GESTURE_HOLD, forced, targets, panelTarget)
+        releaseHold(HoldOwner.QUICK_MENU)
     }
 
     /** End a hold-to-preview gesture (in-app translate button). */
     fun holdEnd() {
-        endHoldPreview()
+        endHoldPreview(HoldOwner.GESTURE_HOLD)
     }
 
     /**
@@ -3024,7 +3065,7 @@ class CaptureService : Service() {
      * back to its normal render cycle.
      */
     fun holdCancel() {
-        endHoldPreview()
+        endHoldPreview(HoldOwner.GESTURE_HOLD)
     }
 
     // ── Hotkey hold ─────────────────────────────────────────────────────
@@ -3048,7 +3089,7 @@ class CaptureService : Service() {
         // hotkeyHoldEnd unwinds cleanly via its own gate.
         if (targets.isEmpty()) return
         val panelTarget = oneShotPanelDisplayId(targets)
-        beginHoldPreview(mode, targets, panelTarget)
+        beginHoldPreview(HoldOwner.HOTKEY_HOLD, mode, targets, panelTarget)
     }
 
     /** End a hotkey hold-to-preview. */
@@ -3056,7 +3097,7 @@ class CaptureService : Service() {
         if (!hotkeyActive) return
         hotkeyActive = false
         DetectionLog.log("Hotkey END (live=$isLive)")
-        endHoldPreview()
+        endHoldPreview(HoldOwner.HOTKEY_HOLD)
     }
 
     /**

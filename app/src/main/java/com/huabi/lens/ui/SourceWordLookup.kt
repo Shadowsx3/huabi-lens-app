@@ -575,7 +575,7 @@ object SourceWordLookup {
         val resolvedLookupReading = numericMatch?.reading ?: reading.ifEmpty { null }
         return Resolved(
             word = word,
-            reading = popupReading,
+            reading = popupReading ?: resolvedLookupReading.takeIf { source == SourceLangId.KO },
             surface = numericMatch?.surface ?: surface,
             lookupForm = resolvedLookupForm,
             lookupReading = resolvedLookupReading,

@@ -945,7 +945,8 @@ object JitenGrammar {
         normalized: String,
         deconjugator: JitenDeconjugator,
     ): JitenGrammarNote? {
-        val marker = "なさすぎ"
+        val marker = listOf("なさすぎ", "なさ過ぎ")
+            .firstOrNull { normalized.contains(it) } ?: return null
         val at = normalized.indexOf(marker)
         if (at <= 0) return null
         val prefix = normalized.substring(0, at)

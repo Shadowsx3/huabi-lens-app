@@ -53,6 +53,7 @@ fun ReaderLookupCard(
     onSave: (() -> Unit)? = null,
     wordStatus: KnowledgeStatus? = null,
     onSetStatus: ((KnowledgeStatus) -> Unit)? = null,
+    onAddToAnki: (() -> Unit)? = null,
 ) {
     if (state is ReaderLookupUiState.Idle) return
     val retro = LocalRetroStyle.current
@@ -109,6 +110,7 @@ fun ReaderLookupCard(
                 onClose = onClose,
                 wordStatus = wordStatus,
                 onSetStatus = onSetStatus,
+                onAddToAnki = onAddToAnki,
             )
         }
     }
@@ -132,6 +134,7 @@ private fun LookupResultBody(
     onClose: () -> Unit,
     wordStatus: KnowledgeStatus?,
     onSetStatus: ((KnowledgeStatus) -> Unit)?,
+    onAddToAnki: (() -> Unit)?,
 ) {
     val retro = LocalRetroStyle.current
     val model = state.model
@@ -155,7 +158,7 @@ private fun LookupResultBody(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = reading,
-                    color = retro.accent,
+                    color = retro.panelAccent,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
@@ -191,7 +194,82 @@ private fun LookupResultBody(
                 compact = true,
                 modifier = Modifier.weight(1f),
             )
+            if (onAddToAnki != null) {
+                ReaderActionButton(
+                    text = stringResource(R.string.reader_anki_button),
+                    onClick = onAddToAnki,
+                    fill = retro.panelSoft,
+                    compact = true,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
+
+        // Grading sits right under Save / Close so a learner can mark the
+        // word without scrolling past a long definition or sentence.
+        if (onSetStatus != null) {
+            Spacer(Modifier.height(10.dp))
+            LookupStatusRow(wordStatus = wordStatus, onSetStatus = onSetStatus)
+        }
+
+        val sentence = model.sentence
+        if (sentence != null) {
+            Spacer(Modifier.height(10.dp))
+            LookupSectionLabel(stringResource(R.string.reader_lookup_sentence))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = sentence,
+                color = retro.text,
+                fontSize = 14.sp,
+                lineHeight = 21.sp,
+            )
+            Spacer(Modifier.height(6.dp))
+            when {
+                model.sentenceTranslation != null -> {
+                    Text(
+                        text = stringResource(R.string.reader_lookup_translation),
+                        color = retro.textMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = model.sentenceTranslation,
+                        color = retro.titleTeal,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                }
+                model.sentenceTranslationLoading -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ReaderIndeterminateBar(Modifier.width(44.dp).height(7.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.reader_lookup_translating_sentence),
+                            color = retro.textMuted,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+                model.sentenceTranslationUnavailable -> {
+                    Text(
+                        text = stringResource(R.string.reader_lookup_translation_unavailable),
+                        color = retro.textMuted,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+            if (model.sentenceGrammarLines.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                LookupSectionLabel(stringResource(R.string.reader_lookup_sentence_grammar))
+                Spacer(Modifier.height(6.dp))
+                model.sentenceGrammarLines.forEach { line ->
+                    LookupBulletLine(line)
+                    Spacer(Modifier.height(4.dp))
+                }
+            }
+        }
+
 
         val error = state.error
         if (error != null) {
@@ -319,7 +397,7 @@ private fun LookupResultBody(
                         if (ch.readings.isNotBlank()) {
                             Text(
                                 text = ch.readings,
-                                color = retro.accent,
+                                color = retro.panelAccent,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp,
                             )
@@ -357,64 +435,6 @@ private fun LookupResultBody(
             }
         }
 
-        val sentence = model.sentence
-        if (sentence != null) {
-            Spacer(Modifier.height(10.dp))
-            LookupSectionLabel(stringResource(R.string.reader_lookup_sentence))
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = sentence,
-                color = retro.text,
-                fontSize = 14.sp,
-                lineHeight = 21.sp,
-            )
-            Spacer(Modifier.height(6.dp))
-            when {
-                model.sentenceTranslation != null -> {
-                    Text(
-                        text = stringResource(R.string.reader_lookup_translation),
-                        color = retro.textMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = model.sentenceTranslation,
-                        color = retro.titleTeal,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
-                    )
-                }
-                model.sentenceTranslationLoading -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ReaderIndeterminateBar(Modifier.width(44.dp).height(7.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.reader_lookup_translating_sentence),
-                            color = retro.textMuted,
-                            fontSize = 12.sp,
-                        )
-                    }
-                }
-                model.sentenceTranslationUnavailable -> {
-                    Text(
-                        text = stringResource(R.string.reader_lookup_translation_unavailable),
-                        color = retro.textMuted,
-                        fontSize = 12.sp,
-                    )
-                }
-            }
-            if (model.sentenceGrammarLines.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                LookupSectionLabel(stringResource(R.string.reader_lookup_sentence_grammar))
-                Spacer(Modifier.height(6.dp))
-                model.sentenceGrammarLines.forEach { line ->
-                    LookupBulletLine(line)
-                    Spacer(Modifier.height(4.dp))
-                }
-            }
-        }
-
         if (!model.hasEntry) {
             Spacer(Modifier.height(10.dp))
             Text(
@@ -425,35 +445,46 @@ private fun LookupResultBody(
             )
         }
 
-        if (onSetStatus != null) {
-            Spacer(Modifier.height(10.dp))
-            LookupSectionLabel(stringResource(R.string.reader_word_status))
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                ReaderChipButton(
-                    text = stringResource(R.string.reader_status_known),
-                    onClick = { onSetStatus(KnowledgeStatus.KNOWN) },
-                    selected = wordStatus == KnowledgeStatus.KNOWN,
-                    modifier = Modifier.weight(1f),
-                )
-                ReaderChipButton(
-                    text = stringResource(R.string.reader_status_learning),
-                    onClick = { onSetStatus(KnowledgeStatus.LEARNING) },
-                    selected = wordStatus == KnowledgeStatus.LEARNING || wordStatus == KnowledgeStatus.REVIEWING,
-                    modifier = Modifier.weight(1f),
-                )
-                ReaderChipButton(
-                    text = stringResource(R.string.reader_status_ignored),
-                    onClick = { onSetStatus(KnowledgeStatus.IGNORED) },
-                    selected = wordStatus == KnowledgeStatus.IGNORED,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
 
+    }
+}
+
+@Composable
+private fun LookupStatusRow(
+    wordStatus: KnowledgeStatus?,
+    onSetStatus: (KnowledgeStatus) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ReaderChipButton(
+            text = stringResource(R.string.reader_status_known),
+            onClick = { onSetStatus(KnowledgeStatus.KNOWN) },
+            selected = wordStatus == KnowledgeStatus.KNOWN,
+            modifier = Modifier.weight(1f),
+        )
+        ReaderChipButton(
+            text = stringResource(R.string.reader_status_learning),
+            onClick = { onSetStatus(KnowledgeStatus.LEARNING) },
+            selected = wordStatus == KnowledgeStatus.LEARNING,
+            modifier = Modifier.weight(1f),
+        )
+        if (wordStatus == KnowledgeStatus.REVIEWING) {
+            ReaderChipButton(
+                text = stringResource(R.string.reader_status_reviewing),
+                onClick = { },
+                selected = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        ReaderChipButton(
+            text = stringResource(R.string.reader_status_ignored),
+            onClick = { onSetStatus(KnowledgeStatus.IGNORED) },
+            selected = wordStatus == KnowledgeStatus.IGNORED,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -487,7 +518,7 @@ private fun LookupBulletLine(text: String) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "-",
-            color = retro.accent,
+            color = retro.panelAccent,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.width(12.dp),

@@ -51,6 +51,12 @@ class GbaModelsTest {
         assertNull(rom.languageOverride)
         assertNull(rom.detectedLanguage)
         assertEquals(0L, rom.playTimeMs)
+        assertEquals(ConsoleSystem.GBA, rom.system)
+
+        // Positional construction with the original fields still defaults to GBA.
+        val positional = GbaRom("abc", "Title", "title.gba", 192L, 10L)
+        assertEquals(rom, positional)
+        assertEquals(ConsoleSystem.GBA, positional.system)
 
         assertTrue(GbaCheat("c1", "Name", "code").enabled)
         val slot = GbaSaveSlotInfo("auto", 0L, hasState = false, hasScreenshot = false)

@@ -1,6 +1,7 @@
 package com.huabi.lens.ui
 
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -99,7 +100,9 @@ class SlukaSettingsActivity : SettingsSubPageActivity() {
         if (savedInstanceState != null) {
             server = savedInstanceState.getString(STATE_SERVER).orEmpty()
             user = savedInstanceState.getString(STATE_USER).orEmpty()
-            password = savedInstanceState.getString(STATE_PASSWORD).orEmpty()
+            // The password is intentionally never put in saved instance state:
+            // it lives only in this Activity's memory while the user types it.
+            password = ""
             statusMessage = savedInstanceState.getString(STATE_STATUS).orEmpty()
         } else {
             server = SlukaStore.serverUrl(this)
@@ -114,7 +117,6 @@ class SlukaSettingsActivity : SettingsSubPageActivity() {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_SERVER, server)
         outState.putString(STATE_USER, user)
-        outState.putString(STATE_PASSWORD, password)
         outState.putString(STATE_STATUS, statusMessage)
     }
 
@@ -179,8 +181,9 @@ class SlukaSettingsActivity : SettingsSubPageActivity() {
                 )
             }
             result.onFailure { e ->
+                Log.w(TAG, "Sluka connect failed", e)
                 busy = false
-                statusMessage = e.message ?: getString(R.string.sluka_status_not_connected)
+                statusMessage = failureStatus(SlukaFailureKind.CONNECT)
                 render()
             }.onSuccess { info ->
                 password = ""
@@ -196,7 +199,8 @@ class SlukaSettingsActivity : SettingsSubPageActivity() {
                 statusMessage = getString(R.string.sluka_status_syncing)
                 SlukaStore.refresh(this@SlukaSettingsActivity, lang)
                     .onFailure { e ->
-                        statusMessage = e.message ?: getString(R.string.sluka_status_not_connected)
+                        Log.w(TAG, "Sluka refresh after connect failed", e)
+                        statusMessage = failureStatus(SlukaFailureKind.SYNC)
                     }
                     .onSuccess { statusMessage = connectedStatus() }
                 busy = false
@@ -216,11 +220,25 @@ class SlukaSettingsActivity : SettingsSubPageActivity() {
         lifecycleScope.launch {
             SlukaStore.refresh(this@SlukaSettingsActivity, lang)
                 .onFailure { e ->
-                    statusMessage = e.message ?: getString(R.string.sluka_status_not_connected)
+                    Log.w(TAG, "Sluka sync failed", e)
+                    statusMessage = failureStatus(SlukaFailureKind.SYNC)
                 }
                 .onSuccess { statusMessage = connectedStatus() }
             busy = false
             render()
+        }
+    }
+
+    /** Typed failure kinds so the status line never shows raw store text. */
+    private enum class SlukaFailureKind { CONNECT, SYNC }
+
+    /** Localized status copy for a failed Sluka call. */
+    private fun failureStatus(kind: SlukaFailureKind): String = when (kind) {
+        SlukaFailureKind.CONNECT -> getString(R.string.sluka_status_not_connected)
+        SlukaFailureKind.SYNC -> if (SlukaStore.isConnected(this)) {
+            getString(R.string.sluka_grade_sync_failed_generic)
+        } else {
+            getString(R.string.sluka_status_not_connected)
         }
     }
 
@@ -266,9 +284,9 @@ class SlukaSettingsActivity : SettingsSubPageActivity() {
     }
 
     companion object {
+        private const val TAG = "SlukaSettings"
         private const val STATE_SERVER = "sluka_field_server"
         private const val STATE_USER = "sluka_field_user"
-        private const val STATE_PASSWORD = "sluka_field_password"
         private const val STATE_STATUS = "sluka_field_status"
     }
 }

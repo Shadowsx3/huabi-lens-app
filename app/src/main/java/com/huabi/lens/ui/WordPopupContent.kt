@@ -169,15 +169,23 @@ internal object WordPopupLogic {
         return out
     }
 
+    /** End of a sentence or clause: CJK full stops and a Latin period that
+     *  ends a word (so decimals like 3.14 and domains do not split). */
+    private val SENTENCE_END = Regex("[。！？!?]|\\.(?=\\s|$)")
+
+    /** Splits clauses at sentence-ending punctuation, keeping a Latin period
+     *  only where it closes a word. */
+    private val SENTENCE_SPLIT = Regex("[。！？!?]+|\\.(?=\\s|$)|(?<=[。！？!?])")
+
     /** True when [text] holds more than one sentence (two sentence-ending
      *  marks with content after one, or a line break between clauses). */
     fun isMultiSentence(text: String): Boolean {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return false
-        val endings = trimmed.count { it == '。' || it == '！' || it == '？' || it == '!' || it == '?' || it == '.' }
-        if (endings > 1) return true
-        if (endings == 1) {
-            val idx = trimmed.indexOfLast { it == '。' || it == '！' || it == '？' || it == '!' || it == '?' || it == '.' }
+        val endings = SENTENCE_END.findAll(trimmed).toList()
+        if (endings.size > 1) return true
+        if (endings.size == 1) {
+            val idx = endings[0].range.last
             if (idx >= 0 && trimmed.substring(idx + 1).any { it.isLetterOrDigit() }) return true
         }
         return trimmed.contains('\n') && trimmed.lines().count { it.isNotBlank() } > 1
@@ -191,7 +199,7 @@ internal object WordPopupLogic {
 
     /** Splits [text] into clauses/sentences for a fallback grammar match. */
     fun splitSentences(text: String): List<String> =
-        text.split(Regex("(?<=[。！？!?\\.])|\\n+"))
+        text.split(Regex("(?<=[。！？!?])|(?<=\\.)(?=\\s|$)|\\n+"))
             .map { it.trim() }
             .filter { it.isNotEmpty() }
 
@@ -204,11 +212,11 @@ internal object WordPopupLogic {
     fun compositionSegments(text: String): List<String> {
         val clean = text.trim()
         if (clean.isEmpty()) return emptyList()
-        val clauses = clean.split(Regex("[。！？!?]+|(?<=[。！？!?])"))
-            .map { it.trim().trimEnd('。', '！', '？', '!', '?') }
+        val clauses = clean.split(SENTENCE_SPLIT)
+            .map { it.trim().trimEnd('。', '！', '？', '!', '?', '.') }
             .filter { it.isNotEmpty() }
         val parts = if (clauses.size > 1) clauses else {
-            val single = clauses.singleOrNull() ?: clean.trimEnd('。', '！', '？', '!', '?')
+            val single = clauses.singleOrNull() ?: clean.trimEnd('。', '！', '？', '!', '?', '.')
             val commas = single.split(Regex("[、,，;；:：]+")).map { it.trim() }.filter { it.isNotEmpty() }
             if (commas.size > 1) commas else single.split(Regex("\\s+")).map { it.trim() }.filter { it.isNotEmpty() }
         }
@@ -310,7 +318,8 @@ internal object WordPopupContent {
         val base = data.lookupForm.ifBlank { data.word }.trim()
         val surface = data.inflectedForms.firstOrNull { it.surface.trim() != base }?.surface?.trim()
             ?: data.inflectedForms.firstOrNull()?.surface?.trim().orEmpty()
-        val posLabels = data.senses.flatMap { it.pos }.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val posLabels = data.senses.filterNot { it.imported }.flatMap { it.pos }
+            .map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         val kinds = posLabels.mapNotNull(WordPopupLogic::classifyPos).toSet()
         if (posLabels.isNotEmpty()) {
             out += ctx.getString(R.string.word_popup_word_class, ctx.localizePos(posLabels))
@@ -409,12 +418,17 @@ internal object WordPopupContent {
      * no translator serves the pair or the result is empty: the card then
      * shows the unavailable state with a retry.
      */
-    suspend fun translateSentence(ctx: Context, sentence: String, screenText: String? = null): String? {
+    suspend fun translateSentence(
+        ctx: Context,
+        sentence: String,
+        screenText: String? = null,
+        sourceLangId: SourceLangId? = null,
+    ): String? {
         val text = sentence.trim()
         if (text.isEmpty()) return null
         val prefs = Prefs(ctx.applicationContext)
         val target = prefs.targetLang.ifBlank { "en" }
-        val source = prefs.sourceLangId
+        val source = sourceLangId ?: prefs.sourceLangId
         val sourceCode = com.huabi.lens.language.SourceLanguageProfiles[source].translationCode
         if (sourceCode.equals(target, ignoreCase = true)) {
             // Same-language Chinese pairs honor the target script choice; all
@@ -427,7 +441,8 @@ internal object WordPopupContent {
             }
             return null
         }
-        val key = "${source.code}|$target|$text"
+        val variant = if (target == "zh") prefs.targetChineseVariant.code else ""
+        val key = "${source.code}|$target|$variant|$text"
         cached(key)?.let { return it }
         // Route through the app's shared sentence translation chain first
         // (the same offline tiers + configured online service the capture,
@@ -479,12 +494,15 @@ internal object WordPopupContent {
     }
 
     /** Whether [sentence] is translatable in principle (target differs from
-     *  the source language). */
-    fun canTranslate(ctx: Context): Boolean {
+     *  the source language). [sourceLangId] overrides the app source language
+     *  for a lookup opened from content in another language. */
+    fun canTranslate(ctx: Context, sourceLangId: SourceLangId? = null): Boolean {
         val prefs = Prefs(ctx.applicationContext)
-        return !prefs.sourceLangId.code.equals(prefs.targetLang, ignoreCase = true)
+        val source = sourceLangId ?: prefs.sourceLangId
+        return !source.code.equals(prefs.targetLang, ignoreCase = true)
     }
 
     /** Source language tag for markup that marks Japanese / Chinese text. */
-    fun sourceCode(ctx: Context): SourceLangId = Prefs(ctx.applicationContext).sourceLangId
+    fun sourceCode(ctx: Context, sourceLangId: SourceLangId? = null): SourceLangId =
+        sourceLangId ?: Prefs(ctx.applicationContext).sourceLangId
 }

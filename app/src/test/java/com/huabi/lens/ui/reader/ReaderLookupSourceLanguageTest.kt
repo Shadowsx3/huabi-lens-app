@@ -67,8 +67,10 @@ class ReaderLookupSourceLanguageTest {
         assertEquals("书。", request.contextAfter)
         assertEquals("中文", model.word)
         assertEquals("zhōngwén", model.reading)
-        // A non-Japanese book must not fall back to Japanese sentence grammar.
-        assertTrue(model.sentenceGrammarLines.isEmpty())
+        // A Chinese book gets Chinese sentence grammar (HSK), never a
+        // Japanese fallback from the Japanese grammar database.
+        assertTrue(model.sentenceGrammarLines.isNotEmpty())
+        assertTrue(model.sentenceGrammarLines.all { it.contains("(HSK ") })
     }
 
     @Test

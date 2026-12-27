@@ -357,6 +357,23 @@ class ScreenshotCropPage(private val state: AnkiScreenshotState) : WorkspacePage
     }
 }
 
+/**
+ * The card mode of the mixed word/sentence review editor ([WordAnkiReviewBinder]):
+ * SENTENCE only when the editor actually carries a meaningful sentence and the
+ * remembered toggle state is Sentence. Mirrors the binder's own seed rule so
+ * card-type pickers get the mode the editor is showing, not always WORD.
+ */
+internal fun editorCardMode(ctx: Context, args: Bundle?): CardMode {
+    val word = args?.getString(WordAnkiReviewBinder.ARG_WORD).orEmpty()
+    val sentence = args?.getString(WordAnkiReviewBinder.ARG_SENTENCE_ORIGINAL)
+    val hasSentenceData = sentence != null && !sentenceIsJustTheWord(sentence, word)
+    return if (hasSentenceData && Prefs(ctx).ankiPreferredCardMode == CardMode.SENTENCE) {
+        CardMode.SENTENCE
+    } else {
+        CardMode.WORD
+    }
+}
+
 // ── The word/sentence editor ─────────────────────────────────────────────
 
 /** The full review editor (Sentence/Word toggle, deck section, curatable
@@ -493,7 +510,7 @@ class AnkiEditorPage(private val args: Bundle) : WorkspacePage {
         }
 
         override fun openCardTypePicker(onPicked: (Long, String) -> Unit) {
-            host.push(AnkiCardTypePickerPage(CardMode.WORD, onPicked))
+            host.push(AnkiCardTypePickerPage(editorCardMode(ctx, args), onPicked))
         }
 
         override fun openFieldMapping(model: AnkiManager.ModelInfo, mode: CardMode) {
@@ -677,7 +694,7 @@ class AnkiSentenceEditorPage(
         sendBtn.setOnClickListener {
             // The app and its deck as they are at this tap: what the card
             // goes to, whatever is chosen while it is being made.
-            val deck = Prefs(ctx).ankiDeckTarget
+            val deck = AnkiDeckRouter.deckTarget(Prefs(ctx))
             if (!deck.hasDeck) {
                 Toast.makeText(ctx, ctx.getString(R.string.anki_no_deck_selected), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -755,7 +772,7 @@ class AnkiSentenceEditorPage(
 
     private fun refreshDeckSubtitle(ctx: Context) {
         val sub = deckSubtitleView ?: return
-        val deckName = Prefs(ctx).ankiDeckName.ifBlank { ctx.getString(R.string.anki_deck_row_empty) }
+        val deckName = AnkiDeckRouter.displayDeckName(Prefs(ctx)).ifBlank { ctx.getString(R.string.anki_deck_row_empty) }
         sub.text = ctx.getString(R.string.anki_deck_label_format, deckName)
     }
 

@@ -19,6 +19,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.Normalizer
 
 /**
  * Read-only SQLite dictionary for Wiktionary-derived source packs. Shares
@@ -86,6 +87,13 @@ class WiktionaryDictionaryManager private constructor(
 
     suspend fun preload() = ensureOpen()
 
+    /** Pack keys are NFC-lowercased with the language's locale (Turkish
+     *  I/İ differ from Unicode default). Lookup and prefix search normalize
+     *  the same way so decomposed input, surrounding whitespace and uppercase
+     *  diacritics reach the stored headwords. */
+    private fun normalizeKey(text: String): String =
+        Normalizer.normalize(text.trim(), Normalizer.Form.NFC).lowercase(locale)
+
     /**
      * Cascade: [surface] first, then [folded] (Arabic casual/variant-spelling
      * key, if supplied), then [stemmed] (if different) as a last fallback.
@@ -114,9 +122,10 @@ class WiktionaryDictionaryManager private constructor(
         stemmed: String?,
         folded: String? = null,
     ): DictionaryResponse? = withContext(Dispatchers.IO) {
+        val surfaceLower = normalizeKey(surface)
+        if (surfaceLower.isEmpty()) return@withContext null
         val database = ensureOpen() ?: return@withContext null
 
-        val surfaceLower = surface.lowercase(locale)
         val surfaceIds = queryEntryIds(database, surfaceLower)
         if (surfaceIds.isNotEmpty()) {
             return@withContext buildResponse(database, surfaceIds, surfaceLower = surfaceLower)
@@ -130,15 +139,18 @@ class WiktionaryDictionaryManager private constructor(
         // canonical or alias headword from being surfaced and mislabeled
         // [variant].
         if (folded != null) {
-            val foldedIds = queryEntryIds(database, folded.lowercase(locale), foldedTier = true)
-            if (foldedIds.isNotEmpty()) {
-                return@withContext buildResponse(database, foldedIds, forceNote = "variant")
+            val foldedKey = normalizeKey(folded)
+            if (foldedKey.isNotEmpty()) {
+                val foldedIds = queryEntryIds(database, foldedKey, foldedTier = true)
+                if (foldedIds.isNotEmpty()) {
+                    return@withContext buildResponse(database, foldedIds, forceNote = "variant")
+                }
             }
         }
 
         if (stemmed != null) {
-            val stemmedLower = stemmed.lowercase(locale)
-            if (stemmedLower != surfaceLower) {
+            val stemmedLower = normalizeKey(stemmed)
+            if (stemmedLower.isNotEmpty() && stemmedLower != surfaceLower) {
                 val stemIds = queryEntryIds(database, stemmedLower)
                 if (stemIds.isNotEmpty()) {
                     // The key is the stem, but the readings are of the SURFACE: a
@@ -167,9 +179,10 @@ class WiktionaryDictionaryManager private constructor(
      * headwords (so Turkish `İ`/`I` fold the same way the pack built them).
      */
     suspend fun searchPrefix(query: String, limit: Int = 20): List<String> = withContext(Dispatchers.IO) {
-        val database = ensureOpen() ?: return@withContext emptyList()
-        val q = query.trim().lowercase(locale)
+        if (limit <= 0) return@withContext emptyList()
+        val q = normalizeKey(query)
         if (q.isEmpty()) return@withContext emptyList()
+        val database = ensureOpen() ?: return@withContext emptyList()
         val upper = prefixUpperBound(q) ?: return@withContext emptyList()
         val words = mutableListOf<String>()
         database.rawQuery(
@@ -177,7 +190,7 @@ class WiktionaryDictionaryManager private constructor(
                 "MAX(e.freq_score + (CASE WHEN h.text = ? THEN $PREFIX_EXACT_BONUS ELSE 0 END)) AS s " +
                 "FROM headword h JOIN entry e ON e.id = h.entry_id " +
                 "WHERE h.position = 0 AND h.text >= ? AND h.text < ? " +
-                "GROUP BY h.text ORDER BY s DESC LIMIT ?",
+                "GROUP BY h.text ORDER BY s DESC, MIN(e.id) ASC LIMIT ?",
             arrayOf(q, q, upper, limit.toString()),
         ).use { c -> while (c.moveToNext()) words.add(c.getString(0)) }
         words
@@ -205,7 +218,7 @@ class WiktionaryDictionaryManager private constructor(
     suspend fun phrasesExist(candidates: Set<String>): Set<String> = withContext(Dispatchers.IO) {
         if (candidates.isEmpty()) return@withContext emptySet()
         val database = ensureOpen() ?: return@withContext emptySet()
-        val byLower = candidates.groupBy { it.lowercase(locale) }
+        val byLower = candidates.groupBy { normalizeKey(it) }
         phrasesExistQuery(database, byLower.keys)
             .flatMapTo(mutableSetOf()) { byLower[it].orEmpty() }
     }
@@ -479,9 +492,9 @@ class WiktionaryDictionaryManager private constructor(
         ).use { c ->
             while (c.moveToNext()) {
                 val sensePos  = c.getInt(0)
-                val posList   = PosVocabulary.parse(c.getString(1))
-                val glossList = c.getString(2).split('\t').filter { it.isNotBlank() }
-                val miscList  = c.getString(3).split('\t').filter { it.isNotBlank() }
+                val posList   = PosVocabulary.parse(c.getString(1).orEmpty())
+                val glossList = c.getString(2).orEmpty().split('\t').filter { it.isNotBlank() }
+                val miscList  = c.getString(3).orEmpty().split('\t').filter { it.isNotBlank() }
                 // The marker is withheld when the entry carries labelled readings
                 // of the surface: the conjugation line then says what the
                 // bracket token only hinted at.
@@ -525,7 +538,8 @@ class WiktionaryDictionaryManager private constructor(
         val out = HashMap<Int, Set<String>>()
         database.rawQuery("SELECT id, tags FROM inflection_tagset", null).use { c ->
             while (c.moveToNext()) {
-                out[c.getInt(0)] = c.getString(1).split(' ').filterTo(LinkedHashSet()) { it.isNotEmpty() }
+                out[c.getInt(0)] = c.getString(1).orEmpty()
+                    .split(' ').filterTo(LinkedHashSet()) { it.isNotEmpty() }
             }
         }
         out
@@ -549,10 +563,11 @@ class WiktionaryDictionaryManager private constructor(
         } catch (_: android.database.sqlite.SQLiteException) {
             null // pack built before the inflection tables
         } ?: return null
-        return blob.lineSequence().mapNotNull { line ->
+        return blob.lineSequence().mapNotNull { rawLine ->
+            val line = rawLine.removeSuffix("\r")
             val tab = line.indexOf('\t')
             if (tab <= 0) return@mapNotNull null
-            val tags = line.substring(0, tab).toIntOrNull()?.let(tagsets::get) ?: return@mapNotNull null
+            val tags = line.substring(0, tab).trim().toIntOrNull()?.let(tagsets::get) ?: return@mapNotNull null
             InflectionForm(line.substring(tab + 1), tags)
         }.toList()
     }

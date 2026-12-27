@@ -147,7 +147,11 @@ object OcrLineReadingBuilder {
     private fun arrangeLines(lines: List<SourceLine>, orientation: TextOrientation): List<SourceLine> {
         if (lines.size <= 1) return lines
         if (lines.any { it.bounds == null }) return lines
-        return if (orientation == TextOrientation.VERTICAL) arrangeVertical(lines) else arrangeHorizontal(lines)
+        return if (orientation == TextOrientation.VERTICAL) {
+            arrangeVertical(lines).map { it.copy(orientation = TextOrientation.VERTICAL) }
+        } else {
+            arrangeHorizontal(lines).map { it.copy(orientation = TextOrientation.HORIZONTAL) }
+        }
     }
 
     private fun arrangeHorizontal(lines: List<SourceLine>): List<SourceLine> {

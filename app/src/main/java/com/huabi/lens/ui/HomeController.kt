@@ -25,6 +25,8 @@ import com.huabi.lens.language.ChineseScriptVariant
 import com.huabi.lens.language.LanguagePackStore
 import com.huabi.lens.language.PackUpgradeOrchestrator
 import com.huabi.lens.language.SourceLanguageProfiles
+import com.huabi.lens.review.ReviewDeckStore
+import com.huabi.lens.language.SourceLangId
 import com.huabi.lens.language.StalePack
 import com.huabi.lens.ocr.core.OcrBox
 import com.huabi.lens.sluka.SlukaStore
@@ -82,6 +84,13 @@ class HomeController(
         val updatePacksSubtitle: String = "",
         val offlineNeeded: Boolean = false,
         val offlineSubtitle: String = "",
+        val dictionaryNeeded: Boolean = false,
+        val dictionarySubtitle: String = "",
+    )
+
+    data class ReviewUi(
+        val due: Int = 0,
+        val total: Int = 0,
     )
 
     data class ToolsUi(
@@ -108,6 +117,7 @@ class HomeController(
         val capture: CaptureUi = CaptureUi(),
         val language: LanguageUi = LanguageUi(),
         val tools: ToolsUi = ToolsUi(),
+        val review: ReviewUi = ReviewUi(),
         val debug: DebugUi = DebugUi(),
         val revision: Int = 0,
     )
@@ -116,6 +126,7 @@ class HomeController(
     val state: StateFlow<HomeUi> = _state.asStateFlow()
 
     private var languageJob: Job? = null
+    private var reviewJob: Job? = null
 
     init {
         refreshAll()
@@ -128,7 +139,33 @@ class HomeController(
         refreshLanguageWarnings()
         refreshTools()
         refreshDebug()
+        refreshReview()
         _state.update { it.copy(revision = it.revision + 1) }
+    }
+
+    /** Keeps the Home Review row's due/total counts current without blocking
+     *  composition; cards are synced from word knowledge first so grading a
+     *  word anywhere in the app is reflected here. */
+    fun refreshReview() {
+        reviewJob?.cancel()
+        reviewJob = scope.launch {
+            val (due, total) = withContext(Dispatchers.IO) {
+                val now = System.currentTimeMillis()
+                var due = 0
+                var total = 0
+                val codes = SourceLangId.entries.map { it.code }.distinct()
+                for (code in codes) {
+                    runCatching { ReviewDeckStore.syncFromWordKnowledge(ctx.applicationContext, code, now) }
+                    val counts = runCatching {
+                        ReviewDeckStore.counts(ctx.applicationContext, code, now)
+                    }.getOrNull() ?: continue
+                    due += counts.due
+                    total += counts.total
+                }
+                due to total
+            }
+            _state.update { it.copy(review = ReviewUi(due = due, total = total)) }
+        }
     }
 
     fun refreshCapture() {
@@ -179,6 +216,28 @@ class HomeController(
                 language = it.language.copy(
                     stalePacks = stale,
                     updatePacksSubtitle = updateSubtitle,
+                ),
+            )
+        }
+        // A missing dictionary pack is the most common "lookup did nothing"
+        // surprise on a fresh install, so surface it right beside the
+        // offline-model warning with a direct path to Language setup.
+        val dictionaryInstalled = runCatching {
+            LanguagePackStore.isInstalled(ctx, prefs.sourceLangId)
+        }.getOrDefault(true)
+        val dictionarySubtitle = if (dictionaryInstalled) {
+            ""
+        } else {
+            ctx.getString(
+                R.string.lang_section_dictionary_missing_subtitle,
+                prefs.sourceLangId.displayName(),
+            )
+        }
+        _state.update {
+            it.copy(
+                language = it.language.copy(
+                    dictionaryNeeded = !dictionaryInstalled,
+                    dictionarySubtitle = dictionarySubtitle,
                 ),
             )
         }

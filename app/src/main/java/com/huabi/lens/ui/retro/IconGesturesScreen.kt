@@ -194,7 +194,7 @@ fun IconGesturesScreen(
                 ) {
                     Text(
                         text = ui.warningTitle,
-                        color = retro.danger,
+                        color = retro.warningInk,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                     )
@@ -275,7 +275,7 @@ fun IconGesturesScreen(
             iconRes = R.drawable.ic_warning_triangle,
             titleBarColor = retro.titleYellow,
             confirmFill = retro.danger,
-            confirmTextColor = retro.titleInk,
+            confirmTextColor = onFillInk(retro.danger),
         )
     }
 }

@@ -29,7 +29,7 @@
 
     <string name="accessibility_dialog_title">إذن إمكانية الوصول مطلوب</string>
 
-    <string name="accessibility_dialog_message">يحتاج <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> إلى إذن إمكانية الوصول لالتقاط صور لشاشة اللعبة على الشاشة العلوية مع بقائه مفتوحًا على الشاشة السفلية.\n\nلا يقرأ <xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> أي محتوى للواجهة، ولا يراقب الإدخال، ولا يصل إلى أي بيانات شخصية — فهو يلتقط الصور فقط عند الضغط على ترجمة أو بدء الوضع المباشر.\n\nانتقل إلى الإعدادات ← إمكانية الوصول ← التطبيقات التي تم تنزيلها ← <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> ← تفعيل.</string>
+    <string name="accessibility_dialog_message">يحتاج <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> إلى إذن إمكانية الوصول لالتقاط صور لشاشة اللعبة على الشاشة العلوية مع بقائه مفتوحًا على الشاشة السفلية.\n\nلا يقرأ <xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> أي محتوى للواجهة، ولا يراقب الإدخال، ولا يصل إلى أي بيانات شخصية · فهو يلتقط الصور فقط عند الضغط على ترجمة أو بدء الوضع المباشر.\n\nانتقل إلى الإعدادات ← إمكانية الوصول ← التطبيقات التي تم تنزيلها ← <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> ← تفعيل.</string>
 
     <string name="accessibility_dialog_open">فتح إعدادات إمكانية الوصول</string>
 
@@ -243,7 +243,7 @@
 
     <string name="pack_upgrade_mandatory_title">التحديث مطلوب</string>
 
-    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nهذا التحديث إلزامي — الإصدار المثبَّت لم يعد مدعومًا. حدّث الآن، أو احذفه لاختيار لغة أخرى.</string>
+    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nهذا التحديث إلزامي · الإصدار المثبَّت لم يعد مدعومًا. حدّث الآن، أو احذفه لاختيار لغة أخرى.</string>
 
     <string name="pack_upgrade_button_delete">حذف</string>
 
@@ -261,7 +261,7 @@
 
     <string name="lang_section_update_packs_title">تحديث حزم اللغة</string>
     <string name="lang_section_offline_models_title">تنزيل النماذج دون اتصال</string>
-    <string name="lang_section_offline_models_subtitle">لم يتم تنزيل الترجمة دون اتصال (<xliff:g id="source_language" example="Japanese">%1$s</xliff:g> ← <xliff:g id="target_language" example="English">%2$s</xliff:g>). لا يزال التطبيق يعمل عبر الإنترنت.</string>
+    <string name="lang_section_offline_models_subtitle">لم يتم بعد تنزيل الترجمة دون اتصال (<xliff:g id="source_language" example="Japanese">%1$s</xliff:g> ← <xliff:g id="target_language" example="English">%2$s</xliff:g>). نزّل النموذج دون اتصال للترجمة بدون اتصال بالإنترنت. تبقى الترجمة عبر الإنترنت متوقفة حتى تضيف خدمة.</string>
 
     <string name="settings_no_displays_found">لم يتم العثور على أي شاشات</string>
 
@@ -273,14 +273,14 @@
 
     <!-- ═══ TRANSLATION FALLBACK NOTES ═══ -->
 
-    <string name="note_mlkit_no_internet">⚠ لا يوجد اتصال بالإنترنت — يتم عرض الترجمة دون اتصال (جودة أقل).</string>
+    <string name="note_mlkit_no_internet">⚠ لا يوجد اتصال بالإنترنت · يتم عرض الترجمة دون اتصال (جودة أقل).</string>
 
-    <string name="note_mlkit_service_unavailable">⚠ خدمة الترجمة غير متاحة — يتم عرض الترجمة دون اتصال (جودة أقل).</string>
+    <string name="note_mlkit_service_unavailable">⚠ خدمة الترجمة غير متاحة · يتم عرض الترجمة دون اتصال (جودة أقل).</string>
     <string name="note_mlkit_service_cooldown">⚠ خدمة الترجمة غير متاحة مؤقتًا. يتم عرض الترجمة دون اتصال (جودة أقل) حتى <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_quota_exhausted">⚠ تم استهلاك حصة الترجمة. يتم عرض الترجمة دون اتصال (جودة أقل) حتى <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_account_issue">⚠ مشكلة في حساب خدمة الترجمة (الفوترة أو الرصيد). يتم عرض الترجمة دون اتصال (جودة أقل). يرجى مراجعة الخدمة في الإعدادات.</string>
 
-    <string name="note_low_memory_fallback">⚠ ذاكرة منخفضة — يتم عرض الترجمة دون اتصال (جودة أقل).</string>
+    <string name="note_low_memory_fallback">⚠ ذاكرة منخفضة · يتم عرض الترجمة دون اتصال (جودة أقل).</string>
 
     <string name="translation_source_label">تمت الترجمة بواسطة <xliff:g id="backend_name" example="DeepL">%1$s</xliff:g></string>
 
@@ -308,11 +308,11 @@
 
     <string name="error_live_mode_unsupported_backend">الوضع المباشر غير متاح مع طريقة التقاط الشاشة الحالية.</string>
 
-    <string name="error_screen_capture_denied">تم إيقاف الوضع المباشر — تم رفض إذن التقاط الشاشة.</string>
+    <string name="error_screen_capture_denied">تم إيقاف الوضع المباشر · تم رفض إذن التقاط الشاشة.</string>
 
-    <string name="error_single_app_not_fullscreen">الترجمة متوقفة مؤقتًا — التطبيق الملتقَط لا يملأ الشاشة. ستُستأنف عندما يعود التطبيق إلى وضع ملء الشاشة.</string>
+    <string name="error_single_app_not_fullscreen">الترجمة متوقفة مؤقتًا · التطبيق الملتقَط لا يملأ الشاشة. ستُستأنف عندما يعود التطبيق إلى وضع ملء الشاشة.</string>
 
-    <string name="error_capture_blocked_secure">لا يمكن قراءة أي شيء — المحتوى المحمي يحظر التقاط الشاشة.</string>
+    <string name="error_capture_blocked_secure">لا يمكن قراءة أي شيء · المحتوى المحمي يحظر التقاط الشاشة.</string>
 
     <string name="probe_initializing">جارٍ التهيئة…</string>
 
@@ -627,7 +627,7 @@
 
     <string name="anki_game_audio_row_subtitle">احتفظ بآخر بضع دقائق من صوت اللعبة لتتمكن بطاقات الجمل الجديدة من استخدام الصوت الأصلي للجملة</string>
 
-    <string name="anki_game_audio_permission_denied">تم رفض الإذن — يبقى تسجيل صوت اللعبة معطّلًا</string>
+    <string name="anki_game_audio_permission_denied">تم رفض الإذن · يبقى تسجيل صوت اللعبة معطّلًا</string>
 
     <string name="anki_audio_offer_title">تسجيل صوت اللعبة؟</string>
 
@@ -637,7 +637,7 @@
 
     <string name="audio_source_game_ready">من جلسة اللعب الأخيرة</string>
 
-    <string name="audio_source_game_enable_hint">التسجيل متوقف — فعّله لتسجيل صوت اللعبة للبطاقات المستقبلية</string>
+    <string name="audio_source_game_enable_hint">التسجيل متوقف · فعّله لتسجيل صوت اللعبة للبطاقات المستقبلية</string>
 
     <string name="game_audio_zoom_hint">قرّب إصبعيك أو باعد بينهما لعرض مقدار أكبر أو أقل من الصوت</string>
 
@@ -663,7 +663,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">تعديل تعيين الحقول</string>
 
-    <string name="anki_field_mapping_title">تكوين <xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g></string>
+    <string name="anki_field_mapping_title">تكوين <xliff:g id="card_type_name" example="قالب الجمل sentence">%1$s</xliff:g></string>
 
     <string name="anki_field_mapping_save">حفظ</string>
 
@@ -675,7 +675,7 @@
 
     <string name="anki_models_unavailable">تعذّر الوصول إلى تطبيق <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> لديك لجلب أنواع البطاقات. حاول مرة أخرى بعد قليل.</string>
 
-    <string name="anki_card_type_basic_no_mapping">أنواع البطاقات الأساسية لا تحتاج إلى تعيين حقول — تتم تعبئة الوجه الأمامي والخلفي تلقائيًا بناءً على ما إذا كنت تحفظ كلمة أو جملة.</string>
+    <string name="anki_card_type_basic_no_mapping">أنواع البطاقات الأساسية لا تحتاج إلى تعيين حقول · تتم تعبئة الوجه الأمامي والخلفي تلقائيًا بناءً على ما إذا كنت تحفظ كلمة أو جملة.</string>
 
     <string name="anki_content_source_pick_title">تعيين «<xliff:g id="field_name" example="Expression">%1$s</xliff:g>»</string>
 
@@ -684,7 +684,7 @@
     <!-- ═══ CONTENT SOURCE LABELS ═══ -->
 
     <string name="anki_content_none">فارغ</string>
-    <string name="anki_content_none_desc">لا يرسل شيئًا — يبقى حقل <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> فارغًا.</string>
+    <string name="anki_content_none_desc">لا يرسل شيئًا · يبقى حقل <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> فارغًا.</string>
 
     <string name="anki_content_expression">الكلمة / المدخل</string>
     <string name="anki_content_expression_desc">الصيغة القاموسية للكلمة المميَّزة، دون أقواس. مثال: 聞く</string>
@@ -731,33 +731,33 @@
     <!-- ═══ YOMITAN PITCH / FREQUENCY CONTENT SOURCES ═══ -->
 
     <string name="anki_content_pitch_position">موضع النبرة الصوتية</string>
-    <string name="anki_content_pitch_position_desc">مواضع هبوط النبرة الصوتية للكلمة المميَّزة، مفصولة بفواصل. لحقل «PitchPosition» في <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> أو «PAOverride» في <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>. مثال: 0,2</string>
+    <string name="anki_content_pitch_position_desc">مواضع هبوط النبرة الصوتية للكلمة المميَّزة، مفصولة بفواصل. لحقل «PitchPosition» في <xliff:g id="brand_lapis" example="قالب الجمل">قالب الجمل</xliff:g> أو «PAOverride» في <xliff:g id="brand_jpmn" example="قالب التعدين">قالب التعدين</xliff:g>. مثال: 0,2</string>
 
     <string name="anki_content_frequency_values">قائمة التكرار</string>
-    <string name="anki_content_frequency_values_desc">تقييم النجوم ★ إضافةً إلى كل قيمة تكرار من قواميس التكرار للكلمة المميَّزة، على شكل قائمة. لحقل «Frequency» في <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_frequency_values_desc">تقييم النجوم ★ إضافةً إلى كل قيمة تكرار من قواميس التكرار للكلمة المميَّزة، على شكل قائمة. لحقل «Frequency» في <xliff:g id="brand_lapis" example="قالب الجمل">قالب الجمل</xliff:g>.</string>
 
-    <string name="anki_content_frequency_stylized">قائمة التكرار (نمط JPMN)</string>
-    <string name="anki_content_frequency_stylized_desc">قائمة التكرار نفسها، مُخرَجة بالتنسيق المُنمَّق الخاص بـ <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> لحقل «FrequenciesStylized». استخدمها فقط في بطاقات <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_stylized">قائمة التكرار (نمط قالب التعدين)</string>
+    <string name="anki_content_frequency_stylized_desc">قائمة التكرار نفسها، مُخرَجة بالتنسيق المُنمَّق الخاص بـ <xliff:g id="brand_jpmn" example="قالب التعدين">قالب التعدين</xliff:g> لحقل «FrequenciesStylized». استخدمها فقط في بطاقات <xliff:g id="brand_jpmn" example="قالب التعدين">قالب التعدين</xliff:g>.</string>
 
     <string name="anki_content_frequency_harmonic">رقم ترتيب التكرار</string>
-    <string name="anki_content_frequency_harmonic_desc">رقم واحد لترتيب البطاقات حسب التكرار، وهو المتوسط التوافقي لتكرارات الكلمة في القواميس (الأقل = الأكثر تكرارًا). لحقل «FreqSort» في <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> أو «FrequencySort» في <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_harmonic_desc">رقم واحد لترتيب البطاقات حسب التكرار، وهو المتوسط التوافقي لتكرارات الكلمة في القواميس (الأقل = الأكثر تكرارًا). لحقل «FreqSort» في <xliff:g id="brand_lapis" example="قالب الجمل">قالب الجمل</xliff:g> أو «FrequencySort» في <xliff:g id="brand_jpmn" example="قالب التعدين">قالب التعدين</xliff:g>.</string>
     <string name="anki_content_glossary">التعريفات (بتنسيق <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_desc">تعريفات كل القواميس للكلمة المميَّزة، مكتوبةً بالطريقة التي يكتبها بها <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. لحقول أنواع البطاقات المصمَّمة لـ <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>، مثل حقل «Glossary» في <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_desc">تعريفات كل القواميس للكلمة المميَّزة، مكتوبةً بالطريقة التي يكتبها بها <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. لحقول أنواع البطاقات المصمَّمة لـ <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>، مثل حقل «Glossary» في <xliff:g id="brand_lapis" example="قالب الجمل">قالب الجمل</xliff:g>.</string>
     <string name="anki_content_glossary_primary">القاموس الرئيسي (بتنسيق <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_primary_desc">تعريفات قاموس واحد فقط، هو أول قاموس في ترتيبك يحتوي على الكلمة المميَّزة، مكتوبةً بالطريقة التي يكتبها بها <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. لحقل «MainDefinition» في <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_primary_desc">تعريفات قاموس واحد فقط، هو أول قاموس في ترتيبك يحتوي على الكلمة المميَّزة، مكتوبةً بالطريقة التي يكتبها بها <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. لحقل «MainDefinition» في <xliff:g id="brand_lapis" example="قالب الجمل">قالب الجمل</xliff:g>.</string>
     <string name="anki_content_notes">الملاحظات</string>
     <string name="anki_content_notes_desc">الملاحظة التي تكتبها على البطاقة قبل حفظها. يبقى الحقل فارغًا إذا لم تكتب أي ملاحظة.</string>
 
     <!-- ═══ CARD-TYPE STATE FLAGS ═══ -->
 
     <string name="anki_content_flag_vocabulary">علامة بطاقة المفردات (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">تُخرِج «x» فقط في عمليات الإرسال بوضع الكلمة — استخدمها لحقول القوالب مثل «Is Vocabulary Card» في <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g>.</string>
+    <string name="anki_content_flag_vocabulary_desc">تُخرِج «x» فقط في عمليات الإرسال بوضع الكلمة · استخدمها لحقول القوالب مثل «Is Vocabulary Card» في <xliff:g id="brand_migaku" example="قالب المفردات">قالب المفردات</xliff:g>.</string>
 
     <string name="anki_content_flag_sentence">علامة بطاقة الجملة (x)</string>
-    <string name="anki_content_flag_sentence_desc">تُخرِج «x» فقط في عمليات الإرسال بوضع الجملة — استخدمها لحقول القوالب مثل «IsSentenceCard» في <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> أو <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_sentence_desc">تُخرِج «x» فقط في عمليات الإرسال بوضع الجملة · استخدمها لحقول القوالب مثل «IsSentenceCard» في <xliff:g id="brand_lapis" example="قالب الجمل">قالب الجمل</xliff:g> أو <xliff:g id="brand_jpmn" example="قالب التعدين">قالب التعدين</xliff:g>.</string>
 
     <string name="anki_content_flag_targeted_sentence">علامة بطاقة الجملة المستهدفة (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">تُخرِج «x» في عمليات إرسال الجمل التي تحتوي على كلمة هدف مميَّزة — استخدمها لـ «IsTargetedSentenceCard» في <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_targeted_sentence_desc">تُخرِج «x» في عمليات إرسال الجمل التي تحتوي على كلمة هدف مميَّزة · استخدمها لـ «IsTargetedSentenceCard» في <xliff:g id="brand_jpmn" example="قالب التعدين">قالب التعدين</xliff:g>.</string>
 
     <string name="anki_content_flag_always_on">علامة دائمة التفعيل (x)</string>
     <string name="anki_content_flag_always_on_desc">تُخرِج «x» دائمًا. استخدمها لحقول القوالب التي تريد تفعيلها دون شروط.</string>
@@ -813,7 +813,7 @@
 
     <string name="llm_backend_base_url_label">عنوان URL مخصص</string>
     <string name="llm_backend_base_url_custom_hint">أدخل عنوان URL الخاص بخادمك</string>
-    <string name="llm_backend_base_url_invalid">استخدم https:// — لا يُسمح بـ http:// إلا لعنوان محلي أو ضمن الشبكة المحلية (LAN)</string>
+    <string name="llm_backend_base_url_invalid">استخدم https:// · لا يُسمح بـ http:// إلا لعنوان محلي أو ضمن الشبكة المحلية (LAN)</string>
 
     <string name="llm_backend_get_key_title_fmt">الحصول على مفتاح API لـ <xliff:g id="backend_name" example="OpenAI">%1$s</xliff:g></string>
     <string name="llm_backend_thinking_title">وضع التفكير</string>
@@ -875,9 +875,9 @@
 
     <string name="llm_prompt_invalid_title">تعذّر حفظ هذا الموجّه</string>
     <string name="llm_prompt_fatal_blank">لا يمكن أن يكون الموجّه فارغًا.</string>
-    <string name="llm_prompt_fatal_missing_text">يجب أن يتضمن الموجّه {text} — فبدون ذلك، لن تُرسَل العبارة المراد ترجمتها إلى النموذج أبدًا.</string>
-    <string name="llm_prompt_fatal_missing_strings">يجب أن يتضمن الموجّه {strings} — فبدون ذلك، لن تُرسَل العبارات المراد ترجمتها إلى النموذج أبدًا.</string>
-    <string name="llm_prompt_fatal_missing_word">يجب أن يتضمن الموجّه {word} — فبدون ذلك، لن يُبلَّغ النموذج أبدًا بالكلمة التي سألت عنها.</string>
+    <string name="llm_prompt_fatal_missing_text">يجب أن يتضمن الموجّه {text} · فبدون ذلك، لن تُرسَل العبارة المراد ترجمتها إلى النموذج أبدًا.</string>
+    <string name="llm_prompt_fatal_missing_strings">يجب أن يتضمن الموجّه {strings} · فبدون ذلك، لن تُرسَل العبارات المراد ترجمتها إلى النموذج أبدًا.</string>
+    <string name="llm_prompt_fatal_missing_word">يجب أن يتضمن الموجّه {word} · فبدون ذلك، لن يُبلَّغ النموذج أبدًا بالكلمة التي سألت عنها.</string>
 
     <string name="llm_prompt_warning_title">راجِع هذا الموجّه</string>
     <string name="llm_prompt_advisory_missing_source">لا يوجد {source} أو {source_code}: لن يُبلَّغ النموذج باللغة التي يترجم منها.</string>
@@ -1117,7 +1117,7 @@
 
     <string name="hymt_legal_message">نموذج <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> من <xliff:g id="brand_tencent" example="Tencent">Tencent</xliff:g> مُرخَّص بموجب <xliff:g id="license_name" example="Tencent HY Community License Agreement">Tencent HY Community License Agreement</xliff:g>. يستثني هذا الترخيص الاستخدام داخل الاتحاد الأوروبي والمملكة المتحدة وكوريا الجنوبية.\n\nبالضغط على «أوافق»، فإنك تؤكد وتضمن أن:\n\n(1) أنت لا تقيم ولا تتواجد حاليًا داخل الاتحاد الأوروبي أو المملكة المتحدة أو كوريا الجنوبية.\n\n(2) لن تستخدم مخرجات هذا النموذج لتحسين أي نموذج ذكاء اصطناعي آخر (وفقًا لـ <xliff:g id="license_section" example="§5(b)">§5(b)</xliff:g> من الترخيص).</string>
 
-    <string name="hymt_legal_agree">أوافق — تفعيل <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
+    <string name="hymt_legal_agree">أوافق · تفعيل <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
 
     <string name="hymt_legal_cancel">إلغاء</string>
 
@@ -1148,15 +1148,15 @@
 
     <!-- ═══ WARNING-TONE LLM STATUS LINE ═══ -->
 
-    <string name="llm_status_low_memory_badge">ذاكرة منخفضة — الترجمة باستخدام بديل</string>
+    <string name="llm_status_low_memory_badge">ذاكرة منخفضة · الترجمة باستخدام بديل</string>
 
     <!-- ═══ FLOATING-ICON MENU WARNING PILL ═══ -->
 
-    <string name="degraded_warning_offline">دون اتصال — جودة الترجمة منخفضة</string>
+    <string name="degraded_warning_offline">دون اتصال · جودة الترجمة منخفضة</string>
     <string name="degraded_warning_cooldown">الخدمة غير متاحة حتى <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>. الجودة منخفضة</string>
     <string name="degraded_warning_quota">الحصة مستهلكة حتى <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>. الجودة منخفضة</string>
     <string name="degraded_warning_account">مشكلة في حساب الخدمة. الجودة منخفضة</string>
-    <string name="degraded_warning_low_memory">ذاكرة منخفضة — جودة الترجمة منخفضة</string>
+    <string name="degraded_warning_low_memory">ذاكرة منخفضة · جودة الترجمة منخفضة</string>
 
     <!-- ═══ TRANSLATION ERROR PILL ═══ -->
 
@@ -1331,7 +1331,7 @@
 
     <string name="settings_hide_overlays_during_auto_mode">إخفاء التراكبات أثناء الوضع التلقائي</string>
 
-    <string name="settings_hide_overlays_ignored_multi_display">يتم التجاهل عند تحديد أكثر من شاشة واحدة — تظهر التراكبات على كل منها.</string>
+    <string name="settings_hide_overlays_ignored_multi_display">يتم التجاهل عند تحديد أكثر من شاشة واحدة · تظهر التراكبات على كل منها.</string>
 
     <string name="settings_touches_refresh_title">لمس الشاشة يحدّث الترجمة</string>
 
@@ -1433,7 +1433,7 @@
 
     <string name="crash_email_subject">تعطّل <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> – v<xliff:g id="version" example="2.2.0">%1$s</xliff:g></string>
 
-    <string name="crash_email_body">خطوات إعادة الإنتاج:\n\n(اختياري — صف ما كنت تفعله عند حدوث ذلك.)\n\nمعلومات الجهاز مُضمَّنة في الملف المرفق.</string>
+    <string name="crash_email_body">خطوات إعادة الإنتاج:\n\n(اختياري · صف ما كنت تفعله عند حدوث ذلك.)\n\nمعلومات الجهاز مُضمَّنة في الملف المرفق.</string>
 
     <string name="crash_email_chooser_title">إرسال تقرير التعطل</string>
 
@@ -1735,7 +1735,7 @@
 
     <string name="yomitan_delete_message">يؤدي هذا إلى إزالة القاموس المستورَد من التطبيق.</string>
 
-    <string name="yomitan_delete_message_multi">يظهر هذا القاموس في عدة أقسام — وستتم إزالته منها جميعًا.</string>
+    <string name="yomitan_delete_message_multi">يظهر هذا القاموس في عدة أقسام · وستتم إزالته منها جميعًا.</string>
 
     <string name="yomitan_delete_confirm">حذف</string>
 
@@ -1951,7 +1951,7 @@
     <string name="settings_hotkeys_furigana">فوريغانا</string>
     <string name="settings_hotkeys_pinyin">بينيين</string>
 
-    <string name="settings_anki_digest">المجموعة <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · نوع البطاقة <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">المجموعة <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · نوع البطاقة <xliff:g id="card_type_name" example="قالب الجمل sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">افتراضي</string>
     <string name="settings_anki_setup_summary">احفظ الكلمات والجمل كبطاقات تعليمية</string>
 
@@ -1992,7 +1992,7 @@
 
     <string name="tts_no_engine_dialog_title">لا يوجد تحويل نص إلى كلام</string>
 
-    <string name="tts_no_engine_dialog_message">لا يوجد محرك تحويل نص إلى كلام متاح لقراءة الكلمات بصوت عالٍ. ثبّت واحدًا — أو، إذا كان جهازك يحتوي بالفعل على محرك، فعّله في إعدادات Android.</string>
+    <string name="tts_no_engine_dialog_message">لا يوجد محرك تحويل نص إلى كلام متاح لقراءة الكلمات بصوت عالٍ. ثبّت واحدًا · أو، إذا كان جهازك يحتوي بالفعل على محرك، فعّله في إعدادات Android.</string>
 
     <string name="tts_no_engine_get_google">الحصول على Google TTS</string>
 
@@ -2040,7 +2040,7 @@
 
     <!-- ═══ SETTINGS — Capture Display section ═══ -->
 
-    <string name="capture_display_row_label">الشاشة <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">الشاشة <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══ SETTINGS — Online Translations (cooldown / unavailable states) ═══ -->
 

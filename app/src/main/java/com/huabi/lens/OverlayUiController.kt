@@ -1275,8 +1275,17 @@ class OverlayUiController(
         var lastSample: IntArray? = null
         var refreshJob: Job? = null
         var refreshSession: CaptureSession? = null
+        /** One opening "still watching" toast when Auto starts on a screen with no text. */
+        var openingNoTextTold: Boolean = false
+        /** One opening failure toast when Auto's first read cannot run. */
+        var openingFailedTold: Boolean = false
+        /** True once the opening read reached a terminal state; the Auto
+         *  refresh loop waits for this so it never cancels the opening scan. */
+        var openingSettled: Boolean = false
     }
     private var compactCapture: CompactCapture? = null
+    /** Pending relaunch of Auto Definitions after a display turn/resize. */
+    private var autoLookupRelaunchJob: Job? = null
 
     /** Auto mode's interactive analysis-region window: transparent, sized to
      *  the configured touch region, NOT_TOUCH_MODAL so every touch outside
@@ -2792,6 +2801,8 @@ class OverlayUiController(
      *  for Now, a reconcile while they're suppressed, the task swiped away),
      *  and then the pills stay (2026-09-27). */
     fun hideFloatingIcon(reason: String, endsCapture: Boolean) {
+        autoLookupRelaunchJob?.cancel()
+        autoLookupRelaunchJob = null
         if (endsCapture) {
             endErrorPillSession()
             // Capture is ending: what the capture over the game took is
@@ -2879,14 +2890,24 @@ class OverlayUiController(
         menu.exitFlow = CaptureLifecycle.hasActivateControl(context)
 
         // Suppress live captures while menu is open.
-        CaptureService.instance?.holdActive = true
+        CaptureService.instance?.acquireHold(CaptureService.HoldOwner.QUICK_MENU)
         hideTranslationOverlay()
-        endCaptures(CaptureTakeover.QUICK_MENU)
+        // Keep a running Auto Definitions session alive across the menu: its
+        // loop pauses on holdActive and resumes when the menu closes, as
+        // auto-translate does. Everything else (a one-shot lookup, a sheet)
+        // ends so the menu can offer Auto cleanly.
+        endCaptures(CaptureTakeover.QUICK_MENU, skipAutoLookup = true)
 
         val hintKind = SourceLanguageProfiles[prefs.sourceLangId].hintTextKind
-        menu.hintModeLabel = hintModeLabelFor(prefs.overlayMode, hintKind)
-        menu.isLiveMode = CaptureService.instance?.isLive == true ||
-            compactCapture?.autoLookup == true
+        val autoLookupRunning = compactCapture?.autoLookup == true
+        // The title chip names the mode actually running: Auto Definitions
+        // reads its own mode, whatever the saved overlay mode says.
+        menu.hintModeLabel = if (autoLookupRunning) {
+            hintModeLabelFor(OverlayMode.DEFINITIONS, hintKind)
+        } else {
+            hintModeLabelFor(prefs.overlayMode, hintKind)
+        }
+        menu.isLiveMode = CaptureService.instance?.isLive == true || autoLookupRunning
         menu.captureHighlighted = captureIsPreferredPrimary
 
         // Expanded settings-panel table: the quick settings' rows.
@@ -2930,12 +2951,24 @@ class OverlayUiController(
             toggleLiveFromOverlay()
         }
         menu.activeRegion = CaptureService.instance?.activeRegionForDisplay(display.displayId)
-        menu.onRegionSelected = { region ->
+        menu.onRegionSelected = { picked ->
+            val autoLookupActive = compactCapture?.autoLookup == true
             dismissFloatingMenu()
+            // Persist the choice before using it so the same region is
+            // selected the next time the menu/picker/capture opens.
+            val region = Prefs(context).rememberRegionSelection(display.displayId, picked)
             CaptureService.instance?.configureOverride(display.displayId, region)
             if (CaptureService.instance?.isLive == true) {
                 hideTranslationOverlay()
                 CaptureService.instance?.refreshLiveOverlay()
+            } else if (autoLookupActive) {
+                // Changing the region while Auto Definitions runs restarts the
+                // Auto session on the new area instead of replacing it with a
+                // one-shot capture.
+                handleRegionSelection(
+                    display.displayId, region,
+                    modeOverride = OverlayMode.DEFINITIONS, autoLookup = true,
+                )
             } else {
                 if (effectivelySingleScreen()) {
                     handleRegionSelection(display.displayId, region)
@@ -3112,7 +3145,21 @@ class OverlayUiController(
                 // the menu keeps live mode paused, so nothing captures until the
                 // menu closes, whichever way it closes.
                 val svc = CaptureService.instance
-                if (svc?.isLive == true) {
+                val compact = compactCapture?.takeIf { it.autoLookup }
+                if (compact != null) {
+                    // Auto Definitions is running: switch it to the mode the
+                    // row now names instead of leaving the old scan under a
+                    // new label (as the icon swap and tap hotkeys do).
+                    autoLookupRelaunchJob?.cancel()
+                    autoLookupRelaunchJob = null
+                    closeCompactCapture(compact, CaptureDebt.NO_RESTART)
+                    if (svc?.isLive == true) {
+                        switchLiveOverlayMode(svc, next, "menu_overlays_row")
+                    } else {
+                        prefs.overlayMode = next
+                        if (next != OverlayMode.DEFINITIONS) startLiveFromOverlay()
+                    }
+                } else if (svc?.isLive == true) {
                     switchLiveOverlayMode(svc, next, "menu_overlays_row")
                 } else {
                     prefs.overlayMode = next
@@ -3234,7 +3281,7 @@ class OverlayUiController(
         floatingMenu = null
         floatingMenuDisplayId = null
         if (wasShowing && clearHoldActive) {
-            CaptureService.instance?.holdActive = false
+            CaptureService.instance?.releaseHold(CaptureService.HoldOwner.QUICK_MENU)
         }
     }
 
@@ -3441,6 +3488,13 @@ class OverlayUiController(
         // Auto-translate becomes the most-recently-used primary, mirroring the
         // floating menu's Auto button.
         captureIsPreferredPrimary = false
+        if (autoLookupRelaunchJob?.isActive == true) {
+            // Auto Definitions was interrupted by a rotation and is waiting
+            // to come back: this tap means stop it instead.
+            autoLookupRelaunchJob?.cancel()
+            autoLookupRelaunchJob = null
+            return
+        }
         if (mode == OverlayMode.DEFINITIONS) {
             prefs.overlayMode = mode
             val active = compactCapture?.takeIf { it.autoLookup }
@@ -3482,6 +3536,11 @@ class OverlayUiController(
         // Auto-translate becomes the most-recently-used primary.
         captureIsPreferredPrimary = false
         val prefs = Prefs(context)
+        if (autoLookupRelaunchJob?.isActive == true) {
+            autoLookupRelaunchJob?.cancel()
+            autoLookupRelaunchJob = null
+            return true
+        }
         if (prefs.overlayMode == OverlayMode.DEFINITIONS) {
             val active = compactCapture?.takeIf { it.autoLookup }
             if (active != null) {
@@ -3507,11 +3566,32 @@ class OverlayUiController(
     /** Start Auto as an OCR + tap lookup session: boxes over the game, tap a
      *  word for its card, no translation request. Uses the compact lookup
      *  presentation, which already auto-refreshes boxes as the screen changes. */
-    private fun startAutoLookupFromOverlay() {
-        val displayId = CaptureService.instance?.primaryGameDisplayId() ?: Display.DEFAULT_DISPLAY
+    private fun startAutoLookupFromOverlay(
+        displayId: Int = CaptureService.instance?.primaryGameDisplayId() ?: Display.DEFAULT_DISPLAY,
+    ) {
         val region = CaptureService.instance?.activeRegionForDisplay(displayId)
             ?: CaptureService.DEFAULT_REGION
         handleRegionSelection(displayId, region, modeOverride = OverlayMode.DEFINITIONS, autoLookup = true)
+    }
+
+    /** Close a compact capture whose display geometry changed, and bring Auto
+     *  Definitions back on the new layout shortly after it settles. */
+    private fun closeCompactForGeometry(capture: CompactCapture) {
+        val auto = capture.autoLookup
+        val displayId = capture.displayId
+        closeCompactCapture(capture, CaptureDebt.RESTART)
+        if (!auto) return
+        autoLookupRelaunchJob?.cancel()
+        autoLookupRelaunchJob = scope.launch {
+            delay(500)
+            if (compactCapture != null || sheetCapture != null || appCapture != null || captureWindow != null) {
+                return@launch
+            }
+            val svc = CaptureService.instance ?: return@launch
+            if (svc.isLive || svc.isLiveStartPending || svc.holdActive) return@launch
+            if (Prefs(context).overlayMode != OverlayMode.DEFINITIONS) return@launch
+            startAutoLookupFromOverlay(displayId)
+        }
     }
 
     /**
@@ -3529,6 +3609,8 @@ class OverlayUiController(
         captureIsPreferredPrimary = false
         val svc = CaptureService.instance
         val prefs = Prefs(context)
+        autoLookupRelaunchJob?.cancel()
+        autoLookupRelaunchJob = null
         compactCapture?.takeIf { it.autoLookup }?.let { active ->
             closeCompactCapture(active, CaptureDebt.NO_RESTART)
             if (svc?.isLive == true) stopLiveRouted()
@@ -3938,6 +4020,10 @@ class OverlayUiController(
         modeOverride: OverlayMode? = null,
         autoLookup: Boolean = false,
     ): Boolean {
+        // A region drawn on the fly or picked from the menu is remembered as
+        // this display's selected region, so the next open uses it again.
+        val remembered = Prefs(context).rememberRegionSelection(displayId, region)
+        val region = remembered
         val wasLive = CaptureService.instance?.let { it.isLive || it.isLiveStartPending } == true
         // Left up, the menu would sit over the capture, still holding live
         // capture paused.
@@ -4180,9 +4266,13 @@ class OverlayUiController(
             val frame = CaptureBackendResolver.active().captureSource?.requestClean(displayId)
             val bitmap = frame?.bitmap
             val curGeometry = context.displayGeometryOf(displayId)
-            if (compactCapture !== capture || curGeometry != launchGeometry) {
+            if (compactCapture !== capture) {
                 bitmap?.recycle()
-                if (compactCapture === capture) closeCompactCapture(capture, CaptureDebt.RESTART)
+                return@launch
+            }
+            if (curGeometry != launchGeometry) {
+                bitmap?.recycle()
+                closeCompactForGeometry(capture)
                 return@launch
             }
             capture.geometry = launchGeometry
@@ -4194,6 +4284,7 @@ class OverlayUiController(
                 onNothingToShow = { if (!capture.autoLookup) closeCompactCapture(capture, CaptureDebt.RESTART) },
                 onModePicked = { /* compact: no mode pill */ },
                 compact = true,
+                autoLookup = capture.autoLookup,
             )
             capture.window = window
             capture.wm = wm
@@ -4236,12 +4327,14 @@ class OverlayUiController(
                         is CaptureState.InProgress -> Unit
                         is CaptureState.Translating -> {
                             val data = state.overlayData ?: return@collect
-                            showCompactWindow(capture, data, shotPath, capturedAt)
+                            if (compactLookupBusy(capture, null)) capture.lastSample = null
+                            else showCompactWindow(capture, data, shotPath, capturedAt)
                         }
                         is CaptureState.Done -> {
                             val data = state.overlayData
                             if (data != null) {
-                                showCompactWindow(capture, data, shotPath, capturedAt)
+                                if (compactLookupBusy(capture, null)) capture.lastSample = null
+                                else showCompactWindow(capture, data, shotPath, capturedAt)
                             } else if (!capture.windowAdded && !capture.autoLookup) {
                                 closeCompactCapture(capture, CaptureDebt.RESTART)
                             }
@@ -4250,9 +4343,21 @@ class OverlayUiController(
                             if (capture.autoLookup) {
                                 // Continuous auto scan: a screen with no text
                                 // (a loading screen, a menu) is a gap, not the
-                                // end of the session. Keep the refresh loop
-                                // running; the next readable screen reappears.
-                                capture.window?.showScanStatus(R.string.compact_scan_no_text, busy = false, autoHideMs = 1600L)
+                                // end of the session. The next readable screen
+                                // brings the window up; tell the user once on
+                                // the opening miss so Auto does not look dead.
+                                if (!compactLookupBusy(capture, null)) {
+                                    if (!capture.windowAdded) {
+                                        if (!capture.openingNoTextTold) {
+                                            capture.openingNoTextTold = true
+                                            android.widget.Toast.makeText(
+                                                context, R.string.compact_scan_waiting, android.widget.Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    } else {
+                                        capture.window?.showScanStatus(R.string.compact_scan_no_text, busy = false, autoHideMs = 1600L)
+                                    }
+                                }
                             } else {
                                 closeCompactCapture(capture, CaptureDebt.RESTART)
                                 android.widget.Toast.makeText(context, state.message, android.widget.Toast.LENGTH_SHORT).show()
@@ -4261,6 +4366,12 @@ class OverlayUiController(
                         is CaptureState.Failed -> {
                             if (capture.autoLookup) {
                                 capture.lastSample = null
+                                if (!capture.windowAdded && !capture.openingFailedTold) {
+                                    capture.openingFailedTold = true
+                                    android.widget.Toast.makeText(
+                                        context, R.string.compact_scan_failed_watch, android.widget.Toast.LENGTH_LONG,
+                                    ).show()
+                                }
                             } else {
                                 closeCompactCapture(capture, CaptureDebt.RESTART)
                                 android.widget.Toast.makeText(context, state.message, android.widget.Toast.LENGTH_SHORT).show()
@@ -4268,11 +4379,17 @@ class OverlayUiController(
                         }
                         CaptureState.Cancelled -> closeCompactCapture(capture, CaptureDebt.NO_RESTART)
                     }
+                    if (state is CaptureState.Done || state is CaptureState.NoText ||
+                        state is CaptureState.Failed || state is CaptureState.Cancelled
+                    ) {
+                        capture.openingSettled = true
+                    }
                 }
             }
-            // While tap-to-lookup stays open, keep scanning for changed text
-            // so the next line is already boxed and tappable.
-            startCompactAutoRefresh(capture)
+            // Only Auto Definitions keeps scanning for changed text in the
+            // background. A tap-to-lookup one-shot stays a still snapshot
+            // until the user closes it, so it never loops OCR on its own.
+            if (autoLookup) startCompactAutoRefresh(capture)
         }
     }
 
@@ -4313,6 +4430,18 @@ class OverlayUiController(
     }
 
     /**
+     * True while the user is reading something over the game: the compact
+     * layer's own word card, or any Content window (drag lens, word-detail
+     * workspace page, picker, alert). The auto-scan loop must not sample,
+     * OCR, move boxes or spin the "Scanning screen..." pill while this holds.
+     */
+    private fun compactLookupBusy(capture: CompactCapture, window: CaptureOverlayWindow?): Boolean {
+        val w = window ?: capture.window
+        if (capture.windowAdded && w?.layer?.hasCard == true) return true
+        return overlayHost.hasContentWindowOn(capture.displayId)
+    }
+
+    /**
      * Auto-refresh for the open compact tap-to-lookup presentation: every few
      * seconds a clean capture is sampled; only when the screen visibly changed
      * is it OCR'd again and the tappable boxes updated in place. A card that
@@ -4330,6 +4459,13 @@ class OverlayUiController(
                     delay(500)
                     continue
                 }
+                // Wait for the opening read to settle before polling again:
+                // starting a refresh while the opening session is still
+                // running would cancel it and tear down Auto.
+                if (!capture.openingSettled) {
+                    delay(300)
+                    continue
+                }
                 // Tap-to-lookup waits until its first window is up. Auto mode
                 // must keep scanning even when the opening read found no text
                 // (no window yet): the next readable screen is what adds it.
@@ -4337,12 +4473,15 @@ class OverlayUiController(
                     delay(500)
                     continue
                 }
-                if (capture.windowAdded && window.layer.hasCard) {
-                    // A card is open: never sample or rescan. The card and the
-                    // word spotlight are our own overlay, so sampling would see
-                    // our pixels as a "screen change"; the boxes stay put and
-                    // tappable underneath until the card closes.
-                    delay(700)
+                if (compactLookupBusy(capture, window) || svc.livePaused) {
+                    // A word card, word-detail page or region editor is open
+                    // (or another hold paused capture): never sample, rescan
+                    // or leave the "Scanning screen..." pill spinning while
+                    // the user is reading. Resume on the first poll after it
+                    // closes; clear the sample so a changed scene is noticed.
+                    window.hideScanStatus()
+                    capture.lastSample = null
+                    delay(if (svc.livePaused) 400 else 250)
                     continue
                 }
                 // Touching a word/box is an interaction, not a scene change:
@@ -4354,7 +4493,7 @@ class OverlayUiController(
                 }
                 val currentGeometry = context.displayGeometryOf(capture.displayId)
                 if (capture.geometry != null && capture.geometry != currentGeometry) {
-                    closeCompactCapture(capture, CaptureDebt.RESTART)
+                    closeCompactForGeometry(capture)
                     break
                 }
                 val interval = (Prefs(context).captureIntervalSec * 1000f).toLong().coerceIn(1500L, 4000L)
@@ -4408,6 +4547,13 @@ class OverlayUiController(
                     delay(interval)
                     continue
                 }
+                if (compactLookupBusy(capture, window) || svc.livePaused) {
+                    frame.recycle()
+                    capture.lastSample = null
+                    window.hideScanStatus()
+                    delay(250)
+                    continue
+                }
                 val capturedAt = System.currentTimeMillis()
                 val shotPath = com.huabi.lens.ui.LookupCapture.saveScreenshot(
                     context, frame.bitmap, "compact_lookup.jpg",
@@ -4440,14 +4586,28 @@ class OverlayUiController(
                         is CaptureState.Done -> state.overlayData
                         else -> null
                     }
-                    if (data != null && !window.layer.hasCard) {
+                    if (data != null && !compactLookupBusy(capture, window)) {
                         showCompactWindow(capture, data, shotPath, capturedAt)
                     } else if (data != null) {
-                        // A card opened during OCR: keep its boxes stable and
-                        // retry once the card is closed.
+                        // A card or page opened during OCR: keep its boxes
+                        // stable, hide the pill, and retry once it closes.
                         capture.lastSample = null
+                        window.hideScanStatus()
+                    } else if (!compactLookupBusy(capture, window)) {
+                        // NoText is a real empty screen (keep the sample so a
+                        // static screen is not re-OCR'd); a failure, cancel or
+                        // 7 s timeout clears the sample so the next poll retries.
+                        val retryable = state == null ||
+                            state is CaptureState.Failed || state is CaptureState.Cancelled
+                        if (retryable) capture.lastSample = null
+                        window.showScanStatus(
+                            if (retryable) R.string.compact_scan_refresh_failed
+                            else R.string.compact_scan_no_text,
+                            busy = false,
+                            autoHideMs = 1800L,
+                        )
                     } else {
-                        window.showScanStatus(R.string.compact_scan_no_text, busy = false, autoHideMs = 1600L)
+                        window.hideScanStatus()
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
@@ -4456,6 +4616,7 @@ class OverlayUiController(
                     // refresh cycle; keep the previous boxes up and retry.
                     capture.refreshSession?.cancel()
                     capture.refreshSession = null
+                    capture.lastSample = null
                     if (compactCapture === capture) window.hideScanStatus()
                 }
                 delay(interval)
@@ -4473,6 +4634,14 @@ class OverlayUiController(
     ) {
         val window = capture.window ?: return
         val wm = capture.wm ?: return
+        // Never rebind boxes, change the frame or flash an "updated" status
+        // under a word card or another content window (a page open while the
+        // opening read or a refresh OCR was in flight).
+        if (compactLookupBusy(capture, window)) {
+            window.hideScanStatus()
+            capture.lastSample = null
+            return
+        }
         // The frame may have been laid out for a display that turned or
         // resized while OCR ran: boxes projected from that frame would sit
         // over other text. Bail instead of adding misplaced boxes.
@@ -4481,7 +4650,7 @@ class OverlayUiController(
         if ((frameGeometry != null && frameGeometry != currentGeometry) ||
             capture.geometry != currentGeometry
         ) {
-            closeCompactCapture(capture, CaptureDebt.RESTART)
+            closeCompactForGeometry(capture)
             return
         }
         if (!capture.windowAdded) {
@@ -4505,19 +4674,34 @@ class OverlayUiController(
                 return
             }
             capture.windowAdded = true
-            window.showScanStatus(R.string.compact_scan_ready, busy = false, autoHideMs = 2400L)
+            val autoTouchable = !capture.autoLookup || Prefs(context).autoTouchRegionEnabled
+            val readyRes = when {
+                !capture.autoLookup -> R.string.compact_scan_ready_once
+                autoTouchable -> R.string.compact_scan_ready
+                else -> R.string.compact_scan_ready_display
+            }
+            window.showScanStatus(readyRes, busy = false, autoHideMs = 2400L)
             bringFloatingIconsToFront(capture.displayId)
             val prefs = Prefs(context)
             if (!prefs.compactLookupHintShown) {
                 prefs.compactLookupHintShown = true
                 android.widget.Toast.makeText(
-                    context, R.string.compact_lookup_first_hint, android.widget.Toast.LENGTH_LONG,
+                    context,
+                    if (capture.autoLookup) R.string.compact_lookup_first_hint_auto
+                    else R.string.compact_lookup_first_hint,
+                    android.widget.Toast.LENGTH_LONG,
                 ).show()
             }
         } else {
             window.update(data)
             if (screenshotPath != null) window.setFrame(screenshotPath, capturedAt)
-            window.showScanStatus(R.string.compact_scan_updated, busy = false, autoHideMs = 1500L)
+            val autoTouchable = !capture.autoLookup || Prefs(context).autoTouchRegionEnabled
+            window.showScanStatus(
+                if (capture.autoLookup && !autoTouchable) R.string.compact_scan_updated_display
+                else R.string.compact_scan_updated,
+                busy = false,
+                autoHideMs = 1500L,
+            )
             if (window.showsNothing && !capture.autoLookup) closeCompactCapture(capture, CaptureDebt.RESTART)
         }
     }
@@ -4533,6 +4717,9 @@ class OverlayUiController(
         if (compactCapture !== capture) return
         compactCapture = null
         removeAutoTouchRegion()
+        // Auto Definitions started the Translation Log's live session; stop
+        // it with the compact session so no stale "live" log stays floating.
+        if (capture.autoLookup) CaptureService.instance?.onAutoScanSessionStopped()
         capture.setup?.cancel()
         capture.setup = null
         capture.refreshJob?.cancel()
@@ -4772,13 +4959,17 @@ class OverlayUiController(
         takeover: CaptureTakeover,
         displayIds: Set<Int>? = null,
         heir: LookupPause? = null,
+        skipAutoLookup: Boolean = false,
     ) {
         fun ends(shown: Boolean, displayId: Int, mode: OverlayMode): Boolean =
             (if (shown) takeover.phases.shown else takeover.phases.onItsWay) &&
                 (displayIds == null || displayId in displayIds) &&
                 (!takeover.definitionsOnly || mode == OverlayMode.DEFINITIONS)
         val compact = compactCapture
-        if (compact != null && ends(compact.windowAdded, compact.displayId, OverlayMode.DEFINITIONS)) {
+        if (compact != null &&
+            !(skipAutoLookup && compact.autoLookup) &&
+            ends(compact.windowAdded, compact.displayId, OverlayMode.DEFINITIONS)
+        ) {
             closeCompactCapture(compact, takeover.debt, heir)
         }
         val sheet = sheetCapture
@@ -4821,7 +5012,10 @@ class OverlayUiController(
             if (compact.windowAdded && changedDisplayId == compact.displayId) {
                 val built = compact.geometry ?: return@let
                 val now = context.displayGeometryOf(changedDisplayId) ?: return@let
-                if (now != built) endCaptures(CaptureTakeover.DISPLAY_TURN, setOf(changedDisplayId))
+                if (now != built) {
+                    if (compact.autoLookup) closeCompactForGeometry(compact)
+                    else endCaptures(CaptureTakeover.DISPLAY_TURN, setOf(changedDisplayId))
+                }
             }
         }
         val capture = sheetCapture ?: return

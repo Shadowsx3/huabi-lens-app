@@ -52,7 +52,11 @@ fun pillToggleFitWidthPx(ctx: Context, labels: List<String>): Int {
     val metrics = ctx.resources.displayMetrics
     val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LABEL_SP.toFloat(), metrics)
-        typeface = (HuabiFonts.typeface(ctx, bold=true) ?: Typeface.create("sans-serif-medium", Typeface.BOLD))
+        // Measure with the exact typeface the segments draw in (see
+        // buildPillToggle): a narrower custom font here under-measured the
+        // bold selected label, so "Translation" auto-shrank to 12sp even
+        // when the pill had room to spare.
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
     }
     val widest = labels.maxOfOrNull { paint.measureText(it) } ?: 0f
     val segment = ceil(widest).toInt() + 2 * segmentPadPx(labels.size, metrics.density)

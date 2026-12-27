@@ -104,7 +104,10 @@ internal object RegionEditorControls {
                 textSize = 22f
                 gravity = Gravity.CENTER
                 background = buttonBg(cardColor)
+                contentDescription = viewCtx.getString(R.string.btn_cancel)
                 isFocusable = true
+                minimumWidth = btnSize
+                minimumHeight = btnSize
                 layoutParams = LinearLayout.LayoutParams(btnSize, btnSize).apply { marginEnd = gap }
                 setOnClickListener { onCancel() }
             },
@@ -120,6 +123,8 @@ internal object RegionEditorControls {
                     contentDescription = viewCtx.getString(R.string.btn_clear)
                     background = buttonBg(cardColor)
                     isFocusable = true
+                    minimumWidth = btnSize
+                    minimumHeight = btnSize
                     layoutParams = LinearLayout.LayoutParams(btnSize, btnSize).apply { marginEnd = gap }
                     setOnClickListener { onClear() }
                 },
@@ -132,7 +137,10 @@ internal object RegionEditorControls {
                 textSize = 22f
                 gravity = Gravity.CENTER
                 background = buttonBg(themed.themeColor(R.attr.ptAccent))
+                contentDescription = viewCtx.getString(R.string.btn_save)
                 isFocusable = true
+                minimumWidth = btnSize
+                minimumHeight = btnSize
                 layoutParams = LinearLayout.LayoutParams(btnSize, btnSize)
                 setOnClickListener { onConfirm() }
             },

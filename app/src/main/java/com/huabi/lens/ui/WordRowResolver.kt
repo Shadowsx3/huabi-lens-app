@@ -208,7 +208,8 @@ suspend fun resolveWordRows(
             // which case we honor what the user saw.
             val display = entry.headwordDisplay(primary, token.surface)
             val displayWord = display.written
-            val reading = display.reading ?: ""
+            val hangulSurface = token.surface.any { it in '\uAC00'..'\uD7A3' }
+            val reading = display.reading ?: token.reading.takeIf { hangulSurface }.orEmpty()
             val freqScore = entry.freqScore
 
             // Imported term-dictionary lines (one per line, source in

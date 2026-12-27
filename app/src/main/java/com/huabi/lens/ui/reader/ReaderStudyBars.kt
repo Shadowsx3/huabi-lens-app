@@ -62,7 +62,7 @@ fun ReaderAudioRow(
             text = playLabel,
             onClick = onPlayPause,
             fill = retro.accent,
-            textColor = retro.titleInk,
+            textColor = com.huabi.lens.ui.retro.onFillInk(retro.accent),
         )
         ReaderChipButton(
             text = stringResource(R.string.reader_audio_stop),
@@ -87,14 +87,14 @@ fun ReaderAudioRow(
                 onClick = onToggleAudioMode,
                 selected = !fullMode,
                 fill = if (!fullMode) retro.accent else retro.panel,
-                textColor = if (!fullMode) retro.titleInk else retro.text,
+                textColor = if (!fullMode) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
             )
             ReaderChipButton(
                 text = stringResource(R.string.reader_sentence_mode),
                 onClick = onToggleSentenceMode,
                 selected = sentenceMode,
                 fill = if (sentenceMode) retro.accent else retro.panel,
-                textColor = if (sentenceMode) retro.titleInk else retro.text,
+                textColor = if (sentenceMode) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
             )
             ReaderChipButton(
                 text = stringResource(R.string.reader_words),
@@ -124,7 +124,7 @@ fun ReaderAudioRow(
                 onClick = onToggleTranslationVisible,
                 selected = translationVisible,
                 fill = if (translationVisible) retro.accent else retro.panel,
-                textColor = if (translationVisible) retro.titleInk else retro.text,
+                textColor = if (translationVisible) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
             )
         }
     }
@@ -144,6 +144,7 @@ fun ReaderSentenceBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -153,7 +154,6 @@ fun ReaderSentenceBar(
             color = retro.text,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
             maxLines = 1,
         )
         ReaderChipButton(

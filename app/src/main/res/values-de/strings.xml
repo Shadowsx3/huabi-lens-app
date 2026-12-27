@@ -267,7 +267,7 @@
 
     <string name="lang_section_update_packs_title">Sprachpakete aktualisieren</string>
     <string name="lang_section_offline_models_title">Offline-Modelle herunterladen</string>
-    <string name="lang_section_offline_models_subtitle">Die Offline-Übersetzung für <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> ist nicht heruntergeladen. Die App funktioniert weiterhin online.</string>
+    <string name="lang_section_offline_models_subtitle">Die Offline-Übersetzung für <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> ist noch nicht heruntergeladen. Lade das Offline-Modell herunter, um ohne Verbindung zu übersetzen. Die Online-Übersetzung bleibt aus, bis du einen Dienst hinzufügst.</string>
 
     <string name="settings_no_displays_found">Keine Displays gefunden</string>
 
@@ -682,7 +682,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">Feldzuordnung bearbeiten</string>
 
-    <string name="anki_field_mapping_title"><xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g> konfigurieren</string>
+    <string name="anki_field_mapping_title"><xliff:g id="card_type_name" example="Satzvorlage sentence">%1$s</xliff:g> konfigurieren</string>
 
     <string name="anki_field_mapping_save">Speichern</string>
 
@@ -750,20 +750,20 @@
     <string name="anki_content_words_table_desc">Eine formatierte Liste aller Wörter, die <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> im Satz erkannt hat, mit Lesungen und Definitionen.</string>
 
     <string name="anki_content_pitch_position">Position des Tonhöhenakzents</string>
-    <string name="anki_content_pitch_position_desc">Position(en) des Abfalls im Tonhöhenakzent für das hervorgehobene Wort, durch Kommas getrennt. Für „PitchPosition“ von <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> oder „PAOverride“ von <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>. Beispiel: 0,2</string>
+    <string name="anki_content_pitch_position_desc">Position(en) des Abfalls im Tonhöhenakzent für das hervorgehobene Wort, durch Kommas getrennt. Für „PitchPosition“ von <xliff:g id="brand_lapis" example="Satzvorlage">Satzvorlage</xliff:g> oder „PAOverride“ von <xliff:g id="brand_jpmn" example="Mining-Vorlage">Mining-Vorlage</xliff:g>. Beispiel: 0,2</string>
 
     <string name="anki_content_frequency_values">Häufigkeitsliste</string>
-    <string name="anki_content_frequency_values_desc">Die ★-Bewertung sowie jeder Wert aus den Häufigkeitswörterbüchern für das hervorgehobene Wort als Liste. Für „Frequency“ von <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_frequency_values_desc">Die ★-Bewertung sowie jeder Wert aus den Häufigkeitswörterbüchern für das hervorgehobene Wort als Liste. Für „Frequency“ von <xliff:g id="brand_lapis" example="Satzvorlage">Satzvorlage</xliff:g>.</string>
 
-    <string name="anki_content_frequency_stylized">Häufigkeitsliste (JPMN-Stil)</string>
-    <string name="anki_content_frequency_stylized_desc">Dieselbe Häufigkeitsliste, ausgegeben im eigenen Stilformat von <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> für dessen Feld „FrequenciesStylized“. Nur auf <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>-Karten verwenden.</string>
+    <string name="anki_content_frequency_stylized">Häufigkeitsliste (Mining-Vorlage-Stil)</string>
+    <string name="anki_content_frequency_stylized_desc">Dieselbe Häufigkeitsliste, ausgegeben im eigenen Stilformat von <xliff:g id="brand_jpmn" example="Mining-Vorlage">Mining-Vorlage</xliff:g> für dessen Feld „FrequenciesStylized“. Nur auf <xliff:g id="brand_jpmn" example="Mining-Vorlage">Mining-Vorlage</xliff:g>-Karten verwenden.</string>
 
     <string name="anki_content_frequency_harmonic">Häufigkeits-Sortierzahl</string>
-    <string name="anki_content_frequency_harmonic_desc">Eine einzelne Zahl, um Karten nach Häufigkeit zu ordnen – das harmonische Mittel der Wörterbuch-Häufigkeiten des Wortes (niedriger = häufiger). Für „FreqSort“ von <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> oder „FrequencySort“ von <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_harmonic_desc">Eine einzelne Zahl, um Karten nach Häufigkeit zu ordnen – das harmonische Mittel der Wörterbuch-Häufigkeiten des Wortes (niedriger = häufiger). Für „FreqSort“ von <xliff:g id="brand_lapis" example="Satzvorlage">Satzvorlage</xliff:g> oder „FrequencySort“ von <xliff:g id="brand_jpmn" example="Mining-Vorlage">Mining-Vorlage</xliff:g>.</string>
     <string name="anki_content_glossary">Definitionen (<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>-Format)</string>
-    <string name="anki_content_glossary_desc">Die Definitionen aller Wörterbücher für das hervorgehobene Wort, so geschrieben, wie <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> sie schreibt. Für Kartentypen, die für <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g> gemacht sind, etwa „Glossary“ von <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_desc">Die Definitionen aller Wörterbücher für das hervorgehobene Wort, so geschrieben, wie <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> sie schreibt. Für Kartentypen, die für <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g> gemacht sind, etwa „Glossary“ von <xliff:g id="brand_lapis" example="Satzvorlage">Satzvorlage</xliff:g>.</string>
     <string name="anki_content_glossary_primary">Hauptwörterbuch (<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>-Format)</string>
-    <string name="anki_content_glossary_primary_desc">Nur das erste Wörterbuch in deiner Reihenfolge, das das hervorgehobene Wort enthält, so geschrieben, wie <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> es schreibt. Für „MainDefinition“ von <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_primary_desc">Nur das erste Wörterbuch in deiner Reihenfolge, das das hervorgehobene Wort enthält, so geschrieben, wie <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> es schreibt. Für „MainDefinition“ von <xliff:g id="brand_lapis" example="Satzvorlage">Satzvorlage</xliff:g>.</string>
     <string name="anki_content_notes">Anmerkungen</string>
     <string name="anki_content_notes_desc">Die Anmerkung, die du vor dem Speichern auf der Karte eingibst. Leer, wenn du keine eingibst.</string>
 
@@ -772,13 +772,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">Vokabelkarten-Markierung (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">Gibt nur beim Senden im Wortmodus „x“ aus – für Vorlagenfelder wie „Is Vocabulary Card“ von <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g> verwenden.</string>
+    <string name="anki_content_flag_vocabulary_desc">Gibt nur beim Senden im Wortmodus „x“ aus – für Vorlagenfelder wie „Is Vocabulary Card“ von <xliff:g id="brand_migaku" example="Vokabelvorlage">Vokabelvorlage</xliff:g> verwenden.</string>
 
     <string name="anki_content_flag_sentence">Satzkarten-Markierung (x)</string>
-    <string name="anki_content_flag_sentence_desc">Gibt nur beim Senden im Satzmodus „x“ aus – für Vorlagenfelder wie „IsSentenceCard“ von <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> oder <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> verwenden.</string>
+    <string name="anki_content_flag_sentence_desc">Gibt nur beim Senden im Satzmodus „x“ aus – für Vorlagenfelder wie „IsSentenceCard“ von <xliff:g id="brand_lapis" example="Satzvorlage">Satzvorlage</xliff:g> oder <xliff:g id="brand_jpmn" example="Mining-Vorlage">Mining-Vorlage</xliff:g> verwenden.</string>
 
     <string name="anki_content_flag_targeted_sentence">Markierung für gezielte Satzkarte (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">Gibt „x“ beim Senden von Satzkarten mit einem hervorgehobenen Zielwort aus – für „IsTargetedSentenceCard“ von <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> verwenden.</string>
+    <string name="anki_content_flag_targeted_sentence_desc">Gibt „x“ beim Senden von Satzkarten mit einem hervorgehobenen Zielwort aus – für „IsTargetedSentenceCard“ von <xliff:g id="brand_jpmn" example="Mining-Vorlage">Mining-Vorlage</xliff:g> verwenden.</string>
 
     <string name="anki_content_flag_always_on">Immer-aktiv-Markierung (x)</string>
     <string name="anki_content_flag_always_on_desc">Gibt immer „x“ aus. Für Vorlagenfelder verwenden, die du bedingungslos aktivieren möchtest.</string>
@@ -2001,7 +2001,7 @@
     <string name="settings_hotkeys_furigana">Furigana</string>
     <string name="settings_hotkeys_pinyin">Pinyin</string>
 
-    <string name="settings_anki_digest">Stapel <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Kartentyp <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">Stapel <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Kartentyp <xliff:g id="card_type_name" example="Satzvorlage sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">Standard</string>
     <string name="settings_anki_setup_summary">Wörter und Sätze als Karten anlegen</string>
 
@@ -2098,7 +2098,7 @@
          SETTINGS — Capture Display section
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="capture_display_row_label">Bildschirm <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">Bildschirm <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states)

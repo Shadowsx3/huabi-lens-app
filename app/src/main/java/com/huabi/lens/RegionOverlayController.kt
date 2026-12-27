@@ -6,6 +6,7 @@ import androidx.core.graphics.withSave
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import com.huabi.lens.overlay.OverlayEnvironment
@@ -46,6 +47,10 @@ class RegionOverlayController(
 
     private var regionEditorBar: View? = null
     private var regionEditorLabel: View? = null
+    /** Temporary accessibility key-filter hook that lets Back cancel the
+     *  over-game region editor instead of reaching the game below. */
+    private var backKeyInterceptor: ((KeyEvent) -> Boolean)? = null
+    private var previousKeyEventListener: ((KeyEvent) -> Boolean)? = null
 
     /** The display whose over-game region editor ([showRegionEditor]) is
      *  open, or null. A real state with one writer each way, since
@@ -182,6 +187,20 @@ class RegionOverlayController(
             private val labelPadV = 4f * dp
             private val labelRadius = 6f * dp
             private val labelMargin = 8f * dp
+            private val labelEllipsis = "…"
+
+            /** Fit [text] into [maxTextWidth], ending with an ellipsis when
+             *  it has to be cut. Returns "" when there is no room at all. */
+            private fun ellipsize(text: String, maxTextWidth: Float): String {
+                if (text.isEmpty() || maxTextWidth <= 0f) return ""
+                if (textPaint.measureText(text) <= maxTextWidth) return text
+                val ellipsisW = textPaint.measureText(labelEllipsis)
+                if (ellipsisW > maxTextWidth) return ""
+                val available = maxTextWidth - ellipsisW
+                val count = textPaint.breakText(text, true, available, null)
+                if (count <= 0) return labelEllipsis
+                return text.substring(0, count).trimEnd() + labelEllipsis
+            }
 
             override fun onDraw(canvas: android.graphics.Canvas) {
                 val w = width.toFloat()
@@ -214,31 +233,45 @@ class RegionOverlayController(
                 val half = borderPaint.strokeWidth / 2f
                 canvas.drawRect(l - half, t - half, r + half, b + half, borderPaint)
 
-                // Label with accent background, centered above (or below) the region
+                // Label with accent background, centered above (or below) the
+                // region, clamped inside the display and ellipsized when the
+                // text is wider than the space the display leaves.
                 val cx = (l + r) / 2f
-                val textW = textPaint.measureText(liveLabel)
                 val textH = textPaint.descent() - textPaint.ascent()
-                val pillW = textW + labelPadH * 2
                 val pillH = textH + labelPadV * 2
+                val maxPillW = (w - labelMargin * 2f).coerceAtLeast(0f)
+                if (maxPillW > 0f) {
+                    val maxTextW = (maxPillW - labelPadH * 2f).coerceAtLeast(0f)
+                    val labelText = ellipsize(liveLabel, maxTextW)
+                    val textW = textPaint.measureText(labelText)
+                    val pillW = (textW + labelPadH * 2f).coerceAtMost(maxPillW)
+                    val pillLeft = (cx - pillW / 2f).coerceIn(
+                        labelMargin,
+                        (w - labelMargin - pillW).coerceAtLeast(labelMargin),
+                    )
+                    val pillRight = pillLeft + pillW
 
-                val aboveY = t - labelMargin - pillH
-                val labelTop = if (aboveY >= 0) aboveY else b + labelMargin
-                val labelBottom = labelTop + pillH
+                    val aboveY = t - labelMargin - pillH
+                    val rawTop = if (aboveY >= labelMargin) aboveY else b + labelMargin
+                    val maxTop = (h - labelMargin - pillH).coerceAtLeast(labelMargin)
+                    val labelTop = rawTop.coerceIn(labelMargin, maxTop)
+                    val labelBottom = labelTop + pillH
 
-                // Pill drop shadow, then the pill background on top
-                canvas.drawRoundRect(
-                    cx - pillW / 2, labelTop + labelShadowDy,
-                    cx + pillW / 2, labelBottom + labelShadowDy,
-                    labelRadius, labelRadius, labelShadowPaint
-                )
-                canvas.drawRoundRect(
-                    cx - pillW / 2, labelTop, cx + pillW / 2, labelBottom,
-                    labelRadius, labelRadius, labelBgPaint
-                )
+                    // Pill drop shadow, then the pill background on top
+                    canvas.drawRoundRect(
+                        pillLeft, labelTop + labelShadowDy,
+                        pillRight, labelBottom + labelShadowDy,
+                        labelRadius, labelRadius, labelShadowPaint
+                    )
+                    canvas.drawRoundRect(
+                        pillLeft, labelTop, pillRight, labelBottom,
+                        labelRadius, labelRadius, labelBgPaint
+                    )
 
-                // Label text
-                val textY = labelTop + labelPadV - textPaint.ascent()
-                canvas.drawText(liveLabel, cx, textY, textPaint)
+                    // Label text, centered in the (possibly clamped) pill
+                    val textY = labelTop + labelPadV - textPaint.ascent()
+                    canvas.drawText(labelText, (pillLeft + pillRight) / 2f, textY, textPaint)
+                }
             }
         }
 
@@ -337,7 +370,7 @@ class RegionOverlayController(
 
     fun showRegionEditor(display: Display) {
         hideRegionEditor()
-        CaptureService.instance?.holdActive = true
+        CaptureService.instance?.acquireHold(CaptureService.HoldOwner.REGION_EDITOR)
         hideTranslationOverlay()
         hideRegionOverlay()
 
@@ -360,12 +393,7 @@ class RegionOverlayController(
 
         val bar = RegionEditorControls.bar(
             ctx, themed,
-            onCancel = {
-                hideRegionEditor()
-                if (CaptureService.instance?.isLive == true) {
-                    CaptureService.instance?.refreshLiveOverlay()
-                }
-            },
+            onCancel = { cancelRegionEditor() },
             onClear = {
                 hideRegionEditor()
                 onRegionCleared(display.displayId)
@@ -377,7 +405,10 @@ class RegionOverlayController(
                 val dv = dragView ?: return@bar
                 // Unnamed: RegionEntry.displayName resolves the empty label to
                 // the generic "Capture region".
-                val drawnRegion = RegionEntry("", dv.topFraction, dv.bottomFraction, dv.leftFraction, dv.rightFraction)
+                val drawnRegion = Prefs(context).rememberRegionSelection(
+                    display.displayId,
+                    RegionEntry("", dv.topFraction, dv.bottomFraction, dv.leftFraction, dv.rightFraction),
+                )
                 hideRegionEditor()
                 CaptureService.instance?.configureOverride(display.displayId, drawnRegion)
                 if (CaptureService.instance?.isLive == true) {
@@ -463,6 +494,7 @@ class RegionOverlayController(
         // The editor is up on this display from here: its chrome is what
         // closes it, so the state is set only once the chrome exists.
         regionEditorDisplayId = display.displayId
+        installBackInterceptor()
 
         dragView?.let { drag ->
             drag.onDragEnd = {
@@ -474,13 +506,61 @@ class RegionOverlayController(
         }
     }
 
+    /** Cancel the over-game region editor: same teardown as the bar's ✕. */
+    private fun cancelRegionEditor() {
+        if (!isRegionEditorActive && regionEditorDisplayId == null) return
+        hideRegionEditor()
+        if (CaptureService.instance?.isLive == true) {
+            CaptureService.instance?.refreshLiveOverlay()
+        }
+    }
+
+    /**
+     * Intercept system Back while the editor is open so it cancels the editor
+     * instead of pressing a button in the game underneath. Uses the
+     * accessibility service's existing key-filter listener slot (the same
+     * hook hotkey capture uses), chaining to any previous listener and
+     * consuming the Back key so it never reaches the game.
+     */
+    private fun installBackInterceptor() {
+        removeBackInterceptor()
+        val service = HuabiAccessibilityService.instance ?: return
+        val previous = service.onKeyEventListener
+        previousKeyEventListener = previous
+        val interceptor: (KeyEvent) -> Boolean = { event ->
+            if (previous?.invoke(event) == true) {
+                true
+            } else if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_UP) {
+                    regionIndicatorHandler.post { cancelRegionEditor() }
+                }
+                true
+            } else {
+                false
+            }
+        }
+        backKeyInterceptor = interceptor
+        service.onKeyEventListener = interceptor
+    }
+
+    private fun removeBackInterceptor() {
+        val interceptor = backKeyInterceptor ?: return
+        backKeyInterceptor = null
+        val service = HuabiAccessibilityService.instance
+        if (service != null && service.onKeyEventListener === interceptor) {
+            service.onKeyEventListener = previousKeyEventListener
+        }
+        previousKeyEventListener = null
+    }
+
     fun hideRegionEditor() {
+        removeBackInterceptor()
         hideRegionDragOverlay()
         regionEditorBar?.let { overlayHost.removeOverlayWindow(it) }
         regionEditorBar = null
         regionEditorLabel?.let { overlayHost.removeOverlayWindow(it) }
         regionEditorLabel = null
-        CaptureService.instance?.holdActive = false
+        CaptureService.instance?.releaseHold(CaptureService.HoldOwner.REGION_EDITOR)
         regionEditorDisplayId = null
     }
 

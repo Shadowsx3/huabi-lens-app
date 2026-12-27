@@ -39,6 +39,11 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
 
     private val yomitan = YomitanEnrichment(appContext, SourceLangId.KO.yomitanConsumingLang())
 
+    /** Bundled Kengdic fallback for common words the downloaded pack misses. */
+    private val supplement: KoreanSupplementDictionary by lazy {
+        KoreanSupplementDictionary(appContext)
+    }
+
     /**
      * KOMORAN instance with the LIGHT model (4 files, ~1.75 MB). FULL
      * exists for newspaper-grade text; game dialogue doesn't need it.
@@ -103,6 +108,12 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
         // map [nfcToOrig] translates KOMORAN's NFC indices back to the
         // caller's character positions.
         val (normalized, nfcToOrig) = normalizeWithOffsets(text)
+        // Mask chat slurs (ㅋㅋ/ㅎㅎ/ㅠㅠ) after Hangul with neutral
+        // punctuation in the analysis copy only: offsets stay identical, so
+        // spans still map back to the original text, but KOMORAN sees
+        // 좋아요!! (좋아요 + SF) instead of an NA blob 좋아요ㅋㅋ or bogus
+        // ㅎ/XSA syllables.
+        val analysisText = maskSlursForAnalysis(normalized)
 
         val result = mutableListOf<TokenSpan>()
         // Dedupe near-identical tokens (same span + same lookupForm). KOMORAN
@@ -111,8 +122,20 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
         val seenSpans = mutableSetOf<Pair<Int, Int>>()
 
         synchronized(komoranLock) {
-            val tokens = komoran.analyze(normalized).tokenList
+            // KOMORAN tags a whole eojeol as NA when trailing whitespace
+            // follows punctuation; trimming the end leaves all earlier
+            // token offsets unchanged.
+            val analysisInput = analysisText.trimEnd()
+            val tokens: List<Token> = if (analysisInput.isEmpty()) {
+                emptyList()
+            } else {
+                komoran.analyze(analysisInput).tokenList
+            }
+            // Tokens absorbed into a preceding compound (NNG/XR + 하/되)
+            // must not be emitted again as overlapping XSV/XSA spans.
+            val absorbed = BooleanArray(tokens.size)
             for (i in tokens.indices) {
+                if (absorbed[i]) continue
                 val token = tokens[i]
                 val pos = token.pos ?: continue
                 val next = tokens.getOrNull(i + 1)
@@ -123,11 +146,12 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
                     next.beginIndex == token.endIndex &&
                     (next.pos == "XSA" || next.pos == "XSV") &&
                     (next.morph == "하" || next.morph == "되")
+                if (xrCompound) absorbed[i + 1] = true
                 if (!isLookupWorthyPos(pos) && !xrCompound) continue
 
                 val beginNfc = token.beginIndex
                 val tokenEndNfc = token.endIndex
-                if (beginNfc < 0 || tokenEndNfc > normalized.length || beginNfc >= tokenEndNfc) continue
+                if (beginNfc < 0 || tokenEndNfc > analysisText.length || beginNfc >= tokenEndNfc) continue
                 // A bare copula vowel tagged VCP on the trailing 요 of another
                 // word (이거요, 잠시만요) is not a tappable 이다 token.
                 if (pos == "VCP" && normalized.substring(beginNfc, tokenEndNfc) == "요") continue
@@ -155,6 +179,7 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
                         stem += m
                         end = t.endIndex
                         stemEndNfc = end
+                        absorbed[k] = true
                         k++
                     }
                 }
@@ -164,14 +189,16 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
                 // verb/adjective (공부하다, 사용되다, etc.) that must be queried
                 // under the compound lemma — not bare 공부 or bare 하다.
                 val compoundSuffix = if (xrCompound) null else detectCompoundSuffix(pos, next, tokenEndNfc, normalized)
+                if (compoundSuffix != null) absorbed[i + 1] = true
                 var lookupForm = when {
                     xrCompound -> stem + "다"
                     compoundSuffix != null -> citationForm(stem + compoundSuffix, "VV")
                     else -> citationForm(stem, pos)
                 }
-                // Noun + derivational XSA (자랑+스럽다, 자유+롭다, 남자+답다) and
-                // the 경험치 case where LIGHT tags the real syllable 치 as 하:
-                // keep the actual lemma instead of a bare noun or fake 하다 verb.
+                // Noun + derivational XSA (자랑+스럽다, 자유+롭다, 남자+답다),
+                // causative 시키다 and the 경험치 case where LIGHT tags the
+                // real syllable 치 as 하: keep the actual lemma instead of a
+                // bare noun or fake 하다 verb, and absorb the suffix token.
                 if (!xrCompound && compoundSuffix == null &&
                     (pos == "NNG" || pos == "NNP") && next != null &&
                     next.beginIndex == stemEndNfc && (next.pos == "XSA" || next.pos == "XSV")
@@ -180,10 +207,15 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
                     val slice = normalized.substring(next.beginIndex, next.endIndex.coerceAtMost(normalized.length))
                     if (morph == "스럽" || morph == "롭" || morph == "답") {
                         lookupForm = stem + morph + "다"
+                        absorbed[i + 1] = true
+                    } else if (morph.startsWith("시키")) {
+                        lookupForm = stem + "시키다"
+                        absorbed[i + 1] = true
                     } else if (slice.isNotEmpty() &&
                         !isHaSyllable(slice[0]) && !isDoeSyllable(slice[0])
                     ) {
                         lookupForm = stem + slice
+                        absorbed[i + 1] = true
                     }
                 }
 
@@ -197,11 +229,12 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
                 // capping at any subsequent content-POS token inside it is
                 // robust to both overlapping contractions and KOMORAN
                 // segmentation quirks.
-                val eojeolEndNfc = findEojeolEndNfc(normalized, tokenEndNfc)
+                val eojeolEndNfc = findEojeolEndNfc(analysisText, tokenEndNfc)
                 var endNfc = eojeolEndNfc
                 for (k in i + 1 until tokens.size) {
                     val nxt = tokens[k]
                     if (nxt.beginIndex >= eojeolEndNfc) break
+                    if (absorbed[k]) continue
                     val nxtPos = nxt.pos ?: continue
                     if (nxt.beginIndex < tokenEndNfc) continue  // overlapping contraction
                     // Cap at the next content word so compound nouns like
@@ -227,18 +260,33 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
                 // 추워졌어요) emit one chip: the first (primary) analysis wins.
                 if (!seenSpans.add(beginOrig to endOrig)) continue
 
-                // Repair two KOMORAN LIGHT quirks on the lemma:
-                //  - a whole inflected word tagged NNP/IC (사랑해요, 감사합니다)
-                //    recovers its predicate lemma only when the rule-based
-                //    fallback finds a clear -하다 / -되다 form; interjections
-                //    like 안녕하세요 keep their surface;
+                // Repair KOMORAN LIGHT quirks on the lemma:
+                //  - a whole inflected word tagged IC/NNP/NNG (좋아요, 아니야,
+                //    그래, 가요, 갈래) recovers a citation candidate ending in
+                //    다; greetings like 안녕하세요 keep their surface because
+                //    lookupCandidates offers no fake -다 candidate;
                 //  - 가세요 / 드세요 mis-tagged as noun+요 recover 가다 / 드시다.
                 var finalLookup = lookupForm
-                if (finalLookup == token.morph && (pos == "NNP" || pos == "IC")) {
+                if (finalLookup == token.morph && (pos == "NNP" || pos == "NNG" || pos == "IC")) {
                     val recovered = KoreanMorphology.lookupCandidates(surface).firstOrNull {
-                        it != surface && (it.endsWith("하다") || it.endsWith("되다"))
+                        it != surface && it.length >= 2 && it.endsWith("다")
                     }
                     if (recovered != null) finalLookup = recovered
+                }
+                if (pos == "VV" || pos == "VA") {
+                    val tokenSlice = normalized.substring(beginNfc, tokenEndNfc)
+                    if (isSpeakerLabelContext(normalized, beginNfc, tokenEndNfc)) {
+                        // 미나: 여기서 ... - a colon-terminated dialogue label
+                        // is a name, not a conjugated verb (밀다 + 나).
+                        finalLookup = tokenSlice
+                    } else if (prefersNounOverPredicate(tokenSlice, next?.pos, next?.morph) &&
+                        next != null && next.beginIndex == tokenEndNfc
+                    ) {
+                        // 검을 / 알을: the ETM 을/를 is the object particle on a
+                        // noun homograph (검 sword, 알 egg), not an adnominal
+                        // verb ending.
+                        finalLookup = tokenSlice
+                    }
                 }
                 if (surface.endsWith("세요") && next != null && next.morph == "요" &&
                     next.beginIndex == tokenEndNfc
@@ -250,12 +298,18 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
                     finalLookup = "계시다"
                 }
                 // Common irregular/honorific homographs KOMORAN LIGHT spells
-                // with the wrong stem: 들었→듣다 (not 들다), 드세요/드셨어요→드시다,
-                // 가셨어요→가다, 지었어요→짓다, 나아요→낫다.
+                // with the wrong stem: 들다/듣다 (disambiguated from the
+                // preceding object: 손을 들었어요 → 들다, 노래를 들었어요 →
+                // 듣다), 드세요/드셨어요 → 드시다, 가셨어요 → 가다,
+                // 지었어요 → 짓다, 나아요 → 낫다.
                 finalLookup = when {
-                    finalLookup == "들다" && (surface.startsWith("들었") || surface.startsWith("들으")) -> "듣다"
+                    finalLookup == "들다" &&
+                        (surface.startsWith("들었") || surface.startsWith("들으") ||
+                            surface.startsWith("들어")) ->
+                        resolveDeuldaOrDeutda(surface, normalized.substring(0, beginNfc))
                     surface.startsWith("드셨") || surface.startsWith("드세") || surface.startsWith("드시") -> "드시다"
-                    finalLookup == "가시다" && surface.startsWith("가셨") -> "가다"
+                    finalLookup == "가시다" &&
+                        (surface.startsWith("가셨") || surface.startsWith("가십")) -> "가다"
                     finalLookup == "지다" && (surface.startsWith("지었") || surface.startsWith("지어")) -> "짓다"
                     finalLookup == "나다" && surface.startsWith("나아") -> "낫다"
                     else -> finalLookup
@@ -280,7 +334,28 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
         // NFC-normalize so a query of decomposed jamo matches the pack's
         // composed-syllable lemmas — same normalization [lookup] applies.
         val normalized = Normalizer.normalize(query, Normalizer.Form.NFC)
-        return dict.searchPrefix(normalized, limit)
+        val fromPack = dict.searchPrefix(normalized, limit)
+        // The bundled supplement is consulted even when the pack fills the
+        // result limit: common words the pack misses (일본, 한국) must not be
+        // pushed out by longer prefixed words, and an exact headword always
+        // ranks first.
+        val fromSupplement = supplement.searchPrefix(normalized, limit)
+        val merged = ArrayList<String>(limit)
+        if (fromPack.firstOrNull() == normalized || fromSupplement.firstOrNull() == normalized ||
+            normalized in fromPack || normalized in fromSupplement
+        ) {
+            merged.add(normalized)
+        }
+        for (word in fromPack) {
+            if (merged.size >= limit) break
+            if (word !in merged) merged.add(word)
+        }
+        for (word in fromSupplement) {
+            if (merged.size >= limit) break
+            if (word !in merged) merged.add(word)
+        }
+        return merged
+            .take(limit)
             .map {
                 val reading = KoreanRomanizer.romanize(it)
                 TokenSpan(surface = it, lookupForm = it, reading = reading.ifBlank { null })
@@ -300,13 +375,22 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
             normalized, reading = null, fallbackForms = emptyList(),
         )
         if (direct?.entries?.isNotEmpty() == true) return direct
-        for (candidate in KoreanMorphology.lookupCandidates(normalized)) {
-            if (candidate == normalized) continue
+        val ordered = prioritizeLookupCandidates(
+            normalized,
+            KoreanMorphology.lookupCandidates(normalized),
+        )
+        for (candidate in ordered) {
             val response = dict.lookup(surface = candidate, stemmed = null) ?: continue
             val enriched = yomitan.applyTo(
                 response, candidate, reading = null, fallbackForms = emptyList(),
             )
             if (enriched?.entries?.isNotEmpty() == true) return enriched
+        }
+        // Bundled Kengdic supplement: common words the Wiktionary pack misses
+        // (일본, 한국, ...), tried for the surface and then morphology candidates.
+        for (candidate in listOf(normalized) + ordered) {
+            val extra = supplement.lookup(candidate) ?: continue
+            if (extra.entries.isNotEmpty()) return extra
         }
         return direct
     }
@@ -315,6 +399,7 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
         // KOMORAN does not expose a close() — the Komoran instance holds
         // model resources until GC'd. Only the dict needs explicit cleanup.
         dict.close()
+        supplement.close()
     }
 
     /**
@@ -332,6 +417,7 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
         "NP",                   // pronoun (나, 너, 우리, 이것)
         "NR",                   // numeral word (하나, 둘, 백)
         "VV", "VA",             // verb + adjective
+        "XSV", "XSA",           // standalone predicate suffixes (하/되 not absorbed into a noun/XR)
         "VX",                   // auxiliary verb/adj (e.g. 하다 in 공부하다)
         "VCP", "VCN",           // copulas 이다 (positive) / 아니다 (negative)
         "MM",                   // determiner (이, 그, 저, 이런)
@@ -428,11 +514,136 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
      */
     private fun citationForm(stem: String, pos: String): String {
         val needsCitationSuffix = pos == "VV" || pos == "VA" || pos == "VX" ||
-            pos == "VCP" || pos == "VCN"
+            pos == "VCP" || pos == "VCN" || pos == "XSV" || pos == "XSA"
         return if (needsCitationSuffix) stem + "다" else stem
     }
 
     companion object {
+        private val SLUR_CHARS = setOf('ㅋ', 'ㅎ', 'ㅠ', 'ㅜ')
+
+        /**
+         * Replace chat slur jamo after Hangul with ! (same length) so that
+         * KOMORAN splits 좋아요ㅋㅋ as 좋아요 + punctuation rather than
+         * a single NA token or bogus ㅎ/XSA syllables.
+         */
+        internal fun maskSlursForAnalysis(normalized: String): String {
+            if (normalized.none { it in SLUR_CHARS }) return normalized
+            val sb = StringBuilder(normalized.length)
+            var seenHangul = false
+            for (ch in normalized) {
+                if (ch.isWhitespace()) {
+                    seenHangul = false
+                    sb.append(ch)
+                } else if (ch in SLUR_CHARS && seenHangul) {
+                    sb.append('!')
+                } else {
+                    sb.append(ch)
+                    if (ch in '\uAC00'..'\uD7A3') seenHangul = true
+                }
+            }
+            return sb.toString()
+        }
+
+        /**
+         * Dictionary lookup tries citation forms (ending in 다) before bare
+         * stems/particle leftovers, so 그래요 tries 그러다 before 그래.
+         * The normalized input itself is omitted (callers already tried it).
+         */
+        internal fun prioritizeLookupCandidates(
+            normalized: String,
+            candidates: List<String>,
+        ): List<String> {
+            val citations = ArrayList<String>(candidates.size)
+            val others = ArrayList<String>(candidates.size)
+            for (c in candidates) {
+                if (c == normalized) continue
+                if (c.length >= 2 && c.endsWith("다")) citations += c else others += c
+            }
+            return citations + others
+        }
+
+        private val SOUND_NOUNS = setOf(
+            "노래", "음악", "소리", "말", "이야기", "소문", "라디오", "방송", "소식",
+            "목소리", "음성", "강의", "수업", "연설", "앨범", "음반", "새소리", "발소리",
+            "음향", "벨소리", "전화", "통화", "소음", "박수", "음악소리",
+        )
+
+        private val LIFT_NOUNS = setOf(
+            "손", "가방", "짐", "우산", "컵", "접시", "책", "상자", "바구니", "물건",
+            "아기", "아이", "고양이", "강아지", "꽃", "편지", "신문", "잡지", "병",
+            "물통", "마음", "꿈", "쓰레기", "돌", "나무", "의자", "탁자", "박스",
+            "봉투", "옷", "신발", "모자", "펜", "연필", "가위", "칼", "검", "그릇",
+        )
+
+        private fun splitKoreanParticle(word: String): Pair<String, String> {
+            val particles = listOf(
+                "에서는", "에서도", "에서만", "에게서", "한테서", "으로서", "으로써",
+                "까지는", "부터는", "한테", "에게", "에서", "으로", "까지", "부터",
+                "처럼", "같이", "밖에", "마다", "조차", "마저", "이나", "이라도",
+                "이란", "이라는", "으로는", "으로도", "을", "를", "이", "가",
+                "은", "는", "에", "도", "만", "와", "과", "의", "로",
+            )
+            for (p in particles) {
+                if (word.length > p.length && word.endsWith(p)) {
+                    return word.substring(0, word.length - p.length) to p
+                }
+            }
+            return word to ""
+        }
+
+        /**
+         * Contextual disambiguation for 듣다 (hear/listen) vs 들다
+         * (lift/take), which share 들었어요/들어요/들으세요. Sound/content
+         * objects (노래를, 음악을, 말을) select 듣다; hand/object nouns
+         * (손을, 가방을, 마음에) select 들다; otherwise 듣다 is the safer
+         * daily-speech default.
+         */
+        internal fun resolveDeuldaOrDeutda(surface: String, precedingText: String): String {
+            if (!(surface.startsWith("들었") || surface.startsWith("들으") ||
+                    surface.startsWith("들어"))
+            ) {
+                return "들다"
+            }
+            var end = precedingText.length
+            while (end > 0 && precedingText[end - 1].isWhitespace()) end--
+            var start = end
+            while (start > 0 && !precedingText[start - 1].isWhitespace()) start--
+            if (start >= end) return "듣다"
+            var prev = precedingText.substring(start, end)
+            while (prev.isNotEmpty() && prev.last() in ".,!?~") {
+                prev = prev.dropLast(1)
+            }
+            if (prev.isEmpty()) return "듣다"
+            val (noun, _) = splitKoreanParticle(prev)
+            return when {
+                noun in SOUND_NOUNS -> "듣다"
+                noun in LIFT_NOUNS -> "들다"
+                else -> "듣다"
+            }
+        }
+
+        /** True when a token is a dialogue speaker label followed by a colon. */
+        internal fun isSpeakerLabelContext(normalized: String, tokenStart: Int, tokenEnd: Int): Boolean {
+            if (tokenEnd < 0 || tokenEnd >= normalized.length) return false
+            val next = normalized[tokenEnd]
+            if (next != ':' && next != '：') return false
+            return tokenStart == 0 || normalized[tokenStart - 1].isWhitespace()
+        }
+
+        private val NOUN_HOMOGRAPH_STEMS = setOf("검", "알")
+
+        /**
+         * VV/VA + ETM 을/를 where the surface stem is a common noun homograph
+         * (검 sword, 알 egg) should be looked up as the noun.
+         */
+        internal fun prefersNounOverPredicate(
+            stemSurface: String,
+            nextPos: String?,
+            nextMorph: String?,
+        ): Boolean = nextPos == "ETM" &&
+            (nextMorph == "을" || nextMorph == "를") &&
+            stemSurface in NOUN_HOMOGRAPH_STEMS
+
         /**
          * Returns an NFC-normalized copy of [text] paired with an offset map:
          * `nfcToOrig[i]` is the offset in [text] where the NFC character at

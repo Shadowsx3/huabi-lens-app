@@ -25,7 +25,7 @@ import com.huabi.lens.dictionary.deinflect.Rule.WholeWord
 /**
  * Yomitan's Japanese deinflection table as data: 22 conditions and 55
  * upstream transforms holding 894 rules (886 suffix, 8 whole-word), in
- * upstream order, plus six local extension transforms (16 rules) prepended by
+ * upstream order, plus six local extension transforms (24 rules) prepended by
  * hand for common negative-stem contractions and classical べし (see
  * [transformExtensionSugiru]). The table's helper spreads are expanded in
  * place, so a rule's position in its transform's list is its upstream rule
@@ -204,6 +204,14 @@ internal object JapaneseTransforms {
         rules = listOf(
             WholeWord("すべき", "する", emptyList(), listOf("vs")),
             WholeWord("為べき", "為る", emptyList(), listOf("vs")),
+            WholeWord("すべからず", "する", emptyList(), listOf("vs")),
+            WholeWord("すべからざる", "する", emptyList(), listOf("vs")),
+            WholeWord("すべからぬ", "する", emptyList(), listOf("vs")),
+            WholeWord("為べからず", "為る", emptyList(), listOf("vs")),
+            WholeWord("為べからざる", "為る", emptyList(), listOf("vs")),
+            WholeWord("為べからぬ", "為る", emptyList(), listOf("vs")),
+            Suffix("べからざる", "", emptyList(), listOf("v")),
+            Suffix("べからぬ", "", emptyList(), listOf("v")),
             Suffix("べからず", "", emptyList(), listOf("v")),
             Suffix("べから", "", emptyList(), listOf("v")),
             Suffix("べけれ", "", emptyList(), listOf("v")),

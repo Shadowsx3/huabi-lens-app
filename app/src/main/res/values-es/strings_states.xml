@@ -17,4 +17,5 @@
     <!-- Recuentos y filtros locales del registro de palabras. -->
     <string name="word_log_filter_reviewing">Repasando</string>
     <string name="word_log_stats_local">En este dispositivo: %1$d conocidas, %2$d aprendiendo, %3$d repasando, %4$d ignoradas</string>
+    <string name="word_log_stats_reading">Páginas leídas hoy: %1$d · Palabras consultadas: %2$d</string>
 </resources>

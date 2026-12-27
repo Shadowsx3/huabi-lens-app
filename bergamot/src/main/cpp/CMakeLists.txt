@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # --------------------------------------------------------------------------
 # Vendored, patched slimt fork at <module-root>/third-party/slimt
 # Path from this CMakeLists: cpp/ -> ../../../ (module root) -> third-party/slimt
-# Android build patches for slimt:
+# Fork patches (dominostars/slimt @ playtranslate-android):
 #   - 3rd-party/xsimd vendored at 11.2.0 (the 2023 gemmology needs the old API)
 #   - QMM.cc prefers gemmology for int8 while ruy is kept for float sgemm
 #   - -Werror -> -Wno-error

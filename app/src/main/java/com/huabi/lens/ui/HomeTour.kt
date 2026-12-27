@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,6 +72,7 @@ import com.huabi.lens.ui.retro.LocalRetroStyle
 import com.huabi.lens.ui.retro.PixelRule
 import com.huabi.lens.ui.retro.RetroButton
 import com.huabi.lens.ui.retro.RetroWindow
+import com.huabi.lens.ui.retro.onFillInk
 import kotlinx.coroutines.delay
 
 /**
@@ -129,6 +131,7 @@ val HOME_TOUR_STEPS: List<HomeTourStep> = listOf(
     HomeTourStep("home.gestures", R.string.home_tour_3_title, R.string.home_tour_3_body),
     HomeTourStep("home.language", R.string.home_tour_4_title, R.string.home_tour_4_body),
     HomeTourStep("home.reading", R.string.home_tour_reading_title, R.string.home_tour_reading_body),
+    HomeTourStep("home.play", R.string.home_tour_play_title, R.string.home_tour_play_body),
     HomeTourStep(null, R.string.home_tour_5_title, R.string.home_tour_5_body, HomeTourDemo.WORD_CARD),
     HomeTourStep("home.configure", R.string.home_tour_6_title, R.string.home_tour_6_body),
     HomeTourStep("home.learning", R.string.home_tour_7_title, R.string.home_tour_7_body),
@@ -174,26 +177,27 @@ fun HomeTourInviteCard(
                     lineHeight = 20.sp,
                 )
                 Spacer(Modifier.height(10.dp))
-                Row(
+                FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     RetroButton(
                         onClick = onStart,
                         fill = retro.accent,
                         corner = 10.dp,
                         elevation = 2.dp,
-                        modifier = Modifier.height(44.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text(
                             stringResource(R.string.home_tour_start),
-                            color = retro.titleInk,
+                            color = onFillInk(retro.accent),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center,
                         )
                     }
-                    TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 44.dp)) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(
                             stringResource(R.string.home_tour_not_now),
                             color = retro.textMuted,
@@ -403,7 +407,7 @@ private fun HomeTourCard(
             )
             Box(
                 Modifier
-                    .size(30.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = onClose)
                     .semantics {
@@ -455,29 +459,34 @@ private fun HomeTourCard(
                         color = retro.divider,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
+                    // Progress dots sit on their own slim row so 11 steps
+                    // never collide with Skip/Back/Next on narrow phones.
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(top = 8.dp, start = 16.dp, end = 16.dp),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // Progress dots.
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            repeat(total) { i ->
-                                Box(
-                                    Modifier
-                                        .size(if (i == stepIndex) 9.dp else 7.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (i == stepIndex) retro.accent
-                                            else retro.divider,
-                                        ),
-                                )
-                            }
+                        repeat(total) { i ->
+                            Box(
+                                Modifier
+                                    .size(if (i == stepIndex) 9.dp else 7.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (i == stepIndex) retro.accent
+                                        else retro.divider,
+                                    ),
+                            )
                         }
+                    }
+                    FlowRow(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         if (!last) {
                             TextButton(
                                 onClick = onClose,
@@ -504,19 +513,19 @@ private fun HomeTourCard(
                                 )
                             }
                         }
-                        Spacer(Modifier.width(4.dp))
                         RetroButton(
                             onClick = onNext,
                             fill = retro.accent,
                             corner = 11.dp,
                             elevation = 2.dp,
-                            modifier = Modifier.height(44.dp),
+                            modifier = Modifier.heightIn(min = 44.dp),
                         ) {
                             Text(
                                 stringResource(if (last) R.string.home_tour_finish else R.string.home_tour_next),
-                                color = retro.titleInk,
+                                color = onFillInk(retro.accent),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
@@ -532,7 +541,7 @@ private fun HomeTourDemoArt(demo: HomeTourDemo) {
     val retro = LocalRetroStyle.current
     when (demo) {
         HomeTourDemo.MODES -> {
-            Row(
+            FlowRow(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
@@ -540,7 +549,7 @@ private fun HomeTourDemoArt(demo: HomeTourDemo) {
                     .border(2.dp, retro.ink, RoundedCornerShape(12.dp))
                     .padding(horizontal = 10.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 DemoChip(stringResource(R.string.overlay_mode_option_definitions), active = true, retro = retro)
                 DemoChip(stringResource(R.string.overlay_mode_option_translation), active = false, retro = retro)
@@ -572,7 +581,7 @@ private fun HomeTourDemoArt(demo: HomeTourDemo) {
                     ) {
                         Text(
                             ctxString(R.string.home_tour_5_demo_tabs),
-                            color = retro.titleInk,
+                            color = onFillInk(retro.accent),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
                         )
@@ -622,7 +631,7 @@ private fun ctxString(@StringRes id: Int): String = stringResource(id)
 private fun DemoChip(label: String, active: Boolean, retro: com.huabi.lens.ui.retro.RetroStyle) {
     Text(
         label,
-        color = if (active) retro.titleInk else retro.textMuted,
+        color = if (active) onFillInk(retro.accent) else retro.textMuted,
         fontSize = 11.sp,
         fontWeight = FontWeight.ExtraBold,
         textAlign = TextAlign.Center,

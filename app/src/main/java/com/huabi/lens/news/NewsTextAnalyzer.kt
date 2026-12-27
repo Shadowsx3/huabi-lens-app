@@ -85,8 +85,15 @@ data class ReaderToken(
     val lookupForm: String,
     val reading: String = "",
     val inflections: List<InflectionTag> = emptyList(),
+    /**
+     * True when no tokenizer was available (or it returned nothing) and this
+     * token is the whole sentence as plain reading text rather than a single
+     * dictionary-lookup box. Such tokens render wrapped, unbounded and are
+     * never tappable for lookup.
+     */
+    val isFallback: Boolean = false,
 ) {
-    val isWord: Boolean get() = surface.any { it.isLetterOrDigit() }
+    val isWord: Boolean get() = !isFallback && surface.any { it.isLetterOrDigit() }
 }
 
 data class ReaderSentence(
@@ -136,8 +143,15 @@ object NewsTextAnalyzer {
      * terminators and closing quotes), and at line breaks. ASCII periods are
      * not break points so decimals and abbreviations survive.
      */
-    fun splitSentences(text: String): List<String> {
+    fun splitSentences(text: String, language: String? = null): List<String> {
         if (text.isBlank()) return emptyList()
+        val lang = language?.trim()?.lowercase().orEmpty()
+        if (lang.startsWith("ko")) {
+            // Korean uses whitespace: ASCII periods are real sentence ends.
+            return com.huabi.lens.ui.reader.ReaderSentences.splitMultilingual(text)
+                .map { SPACE_RUN.replace(it.text, " ").trim() }
+                .filter { sentence -> sentence.isNotEmpty() && sentence.any { it.isLetterOrDigit() } }
+        }
         // Shared, quote/bracket-balanced splitter: never drops half-width
         // closers or splits inside 「」/『』/（） pairs.
         return com.huabi.lens.language.JapaneseSentenceSplitter.split(text)
@@ -183,6 +197,24 @@ object NewsTextAnalyzer {
         "朋友", "学校", "老师", "学生", "吃饭", "喝水", "公园", "一起", "开心", "快乐", "漂亮", "早上",
     )
 
+    // Korean uses the CEFR bands (A1-C2) instead of JLPT: there is no Korean
+    // JLPT, Hangul carries none of the kanji-density signal, and grammar
+    // matching is skipped. Grading leans on sentence/article length plus a
+    // small formal-vs-easy vocabulary signal, like Chinese.
+    private val KOREAN_LEVELS = listOf("A1", "A2", "B1", "B2", "C1", "C2")
+    private const val KOREAN_DEFAULT_LEVEL = "B1"
+    private val KOREAN_FORMAL_WORDS = listOf(
+        "정부", "대통령", "국회", "정당", "정책", "경제", "사회", "기업", "시장", "산업",
+        "발표", "밝혔다", "전했다", "설명했다", "관계자", "기자", "조사", "연구", "검토",
+        "계획", "문제", "상황", "영향", "지원", "강화", "확대", "협력", "발생", "우려",
+        "전망", "대책", "논의", "요구", "결정", "확인", "주장", "지적", "시행", "마련",
+    )
+    private val KOREAN_EASY_WORDS = listOf(
+        "오늘", "내일", "어제", "날씨", "우리", "친구", "학교", "선생님", "학생", "가족",
+        "좋아요", "재미있어요", "감사합니다", "안녕하세요", "먹어요", "가요", "와요",
+        "봐요", "해요", "있어요", "없어요", "많아요", "커요", "작아요",
+    )
+
     /**
      * Heuristic difficulty estimate. Not an official JLPT rating and never
      * presented as one: the UI labels it "estimate". Longer sentences, denser
@@ -201,6 +233,9 @@ object NewsTextAnalyzer {
         language: String? = null,
     ): LevelEstimate {
         val clean = text.trim()
+        if (NewsLanguages.isKorean(language)) {
+            return estimateKoreanLevel(clean, sourceLevel, clampToSource)
+        }
         val chinese = NewsLanguages.isChinese(language)
         val normalizedSource = sourceLevel?.trim()?.uppercase()?.takeIf { it in LEVELS }
         if (clean.isEmpty()) {
@@ -317,6 +352,87 @@ object NewsTextAnalyzer {
         return LevelEstimate(level = level, label = level, isEstimate = true, confidence = confidence, reasons = reasons)
     }
 
+    /**
+     * Korean difficulty estimate on the CEFR scale. Never returns a JLPT
+     * band: Korean has no JLPT, no kana/kanji density signal and no grammar
+     * matches here. Sentence length and article length set the base, and a
+     * small formal/easy news vocabulary signal nudges it up or down. An
+     * editorial source level outside A1-C2 (for example a legacy "N3" saved
+     * on a Korean custom feed) is ignored rather than shown on a Korean
+     * article.
+     */
+    private fun estimateKoreanLevel(
+        clean: String,
+        sourceLevel: String?,
+        clampToSource: Boolean,
+    ): LevelEstimate {
+        val normalizedSource = sourceLevel?.trim()?.uppercase()?.takeIf { it in KOREAN_LEVELS }
+        if (clean.isEmpty()) {
+            return if (normalizedSource != null) {
+                LevelEstimate(normalizedSource, normalizedSource, isEstimate = false, confidence = 0.9f, reasons = listOf("source_level"))
+            } else {
+                LevelEstimate(KOREAN_DEFAULT_LEVEL, KOREAN_DEFAULT_LEVEL, isEstimate = false, confidence = 0f, reasons = listOf("empty"))
+            }
+        }
+        val content = clean.filter { !it.isWhitespace() }
+        val total = content.length
+        val sentences = splitSentences(clean, "ko").size.coerceAtLeast(1)
+        val avgLen = total.toFloat() / sentences
+        var score = 0.0f
+        var lengthScore = 0.0f
+        if (total >= 12) {
+            when {
+                avgLen > 55f -> score += 2f
+                avgLen > 38f -> score += 1f
+                avgLen < 20f -> score -= 1f
+            }
+            lengthScore = when {
+                total >= 1200 -> 2.5f
+                total >= 700 -> 2.0f
+                total >= 400 -> 1.5f
+                total >= 200 -> 1.0f
+                total <= 80 -> -0.5f
+                else -> 0f
+            }
+            score += lengthScore
+        }
+        val formalWords = KOREAN_FORMAL_WORDS.count { clean.contains(it) }
+        if (formalWords >= 3) score += 2f else if (formalWords >= 1) score += 1f
+        val easyWords = KOREAN_EASY_WORDS.count { clean.contains(it) }
+        if (easyWords >= 3) score -= 1f
+
+        var level = when {
+            total < 8 -> normalizedSource ?: KOREAN_DEFAULT_LEVEL
+            score >= 4.5f -> "C1"
+            score >= 2.5f -> "B2"
+            score >= 0f -> "B1"
+            score >= -2f -> "A2"
+            else -> "A1"
+        }
+        val heuristicLevel = level
+        if (clampToSource && normalizedSource != null) {
+            val sourceRank = KOREAN_LEVELS.indexOf(normalizedSource)
+            val estimatedRank = KOREAN_LEVELS.indexOf(level)
+            if (sourceRank >= 0 && estimatedRank > sourceRank) level = normalizedSource
+        }
+        val confidence = (0.5f + min(0.4f, kotlin.math.abs(score) * 0.07f)).coerceIn(0.5f, 0.9f)
+        val reasons = listOf(
+            "chars=$total",
+            "sentences=$sentences",
+            "avg_sentence=%.1f".format(avgLen),
+            "length=%.1f".format(lengthScore),
+            "korean=true",
+            "korean_formal=$formalWords",
+            "korean_easy=$easyWords",
+            "score=%.1f".format(score),
+        ) + if (clampToSource && normalizedSource != null && level != heuristicLevel) {
+            listOf("heuristic_level=$heuristicLevel", "source_ceiling=$normalizedSource")
+        } else {
+            emptyList()
+        }
+        return LevelEstimate(level = level, label = level, isEstimate = true, confidence = confidence, reasons = reasons)
+    }
+
     // ------------------------------------------------------------- vocabulary
 
     private val KANJI_RUN = Regex("[\\u4e00-\\u9fff々]{2,}")
@@ -351,21 +467,47 @@ object NewsTextAnalyzer {
         "前", "后", "并", "便", "却", "才", "只", "太", "非常", "已经", "正在", "将", "还", "由", "让",
     )
 
+    /** Korean particles, endings, light verbs and function words that are
+     *  never vocabulary candidates. Applied both to engine tokens (morphemes
+     *  such as 은/는/을) and to the whitespace fallback (standalone 그리고,
+     *  있습니다, ...). */
+    val KOREAN_STOP = setOf(
+        "은", "는", "이", "가", "을", "를", "의", "에", "에서", "으로", "로", "도", "만", "와", "과",
+        "요", "이다", "아니다", "하다", "되다", "있다", "없다", "그", "이", "저", "것", "수", "때",
+        "그것", "이것", "저것", "여기", "거기", "저기", "무엇", "누구", "언제", "어디", "어떻게", "왜",
+        "그리고", "하지만", "그러나", "그래서", "또는", "및", "등", "때문", "위해", "통해", "대해",
+        "관련", "대한", "있는", "없는", "하는", "되는", "했다", "한다", "하고", "하며", "하여", "해서",
+        "된", "할", "까지", "부터", "에게", "한테", "보다", "처럼", "같이", "매우", "아주", "정말",
+        "너무", "가장", "다시", "이미", "아직", "모든", "우리", "여러분", "입니다", "습니다", "합니다",
+        "됩니다", "있습니다", "없습니다", "했습니다", "되었습니다",
+    )
+
+    /** Hangul syllable run (2+ syllables) for the no-engine Korean fallback. */
+    private val KOREAN_WORD_RUN = Regex("[\\uAC00-\\uD7A3]{2,}")
+
     /**
      * Vocabulary candidates from tokenizer spans: content words only
      * (kanji words, katakana words of two or more, hiragana content words of
-     * three or more, Latin words of three or more that are not stopwords),
-     * deduplicated by lemma and ordered by count then first appearance.
+     * three or more, Latin words of three or more that are not stopwords;
+     * Korean keeps Hangul content words and drops [KOREAN_STOP]), deduplicated
+     * by lemma and ordered by count then first appearance.
      */
-    fun vocabularyFromTokens(tokens: List<TokenSpan>, chinese: Boolean = false): List<VocabCandidate> {
+    fun vocabularyFromTokens(
+        tokens: List<TokenSpan>,
+        chinese: Boolean = false,
+        korean: Boolean = false,
+    ): List<VocabCandidate> {
         class Acc(var surface: String, val lemma: String, var reading: String, var count: Int, val firstIndex: Int, val hasKanji: Boolean)
         val byLemma = LinkedHashMap<String, Acc>()
         tokens.forEachIndexed { index, token ->
             val surface = token.surface.trim()
             if (surface.isEmpty()) return@forEachIndexed
             val lemma = token.lookupForm.trim().ifEmpty { surface }
-            if (!isVocabToken(surface, lemma, chinese)) return@forEachIndexed
-            val reading = token.reading?.trim().orEmpty()
+            if (!isVocabToken(surface, lemma, chinese, korean)) return@forEachIndexed
+            // Only a surface that IS the dictionary form carries its own
+            // reading; an inflected occurrence (来ました) would show the
+            // conjugated reading (きました) beside the lemma 来る.
+            val reading = if (surface == lemma) token.reading?.trim().orEmpty() else ""
             val existing = byLemma[lemma]
             if (existing == null) {
                 byLemma[lemma] = Acc(surface, lemma, reading, 1, index, surface.any { isKanji(it) } || lemma.any { isKanji(it) } || surface.contains('々'))
@@ -379,9 +521,19 @@ object NewsTextAnalyzer {
             .map { VocabCandidate(surface = it.surface, lemma = it.lemma, reading = it.reading, count = it.count, hasKanji = it.hasKanji) }
     }
 
-    private fun isVocabToken(surface: String, lemma: String, chinese: Boolean = false): Boolean {
+    private fun isVocabToken(
+        surface: String,
+        lemma: String,
+        chinese: Boolean = false,
+        korean: Boolean = false,
+    ): Boolean {
         if (surface.none { it.isLetter() }) return false
         if (surface.all { it.isDigit() }) return false
+        if (korean) {
+            if (surface.none { isHangul(it) } && lemma.none { isHangul(it) }) return false
+            if (surface in KOREAN_STOP || lemma in KOREAN_STOP) return false
+            return true
+        }
         val hasKanji = surface.any { isKanji(it) } || lemma.any { isKanji(it) } || surface.contains('々')
         if (hasKanji) {
             if (chinese && (surface in CHINESE_STOP || lemma in CHINESE_STOP)) return false
@@ -403,19 +555,35 @@ object NewsTextAnalyzer {
 
     /**
      * Regex fallback vocabulary extraction for plain text without a language
-     * engine: kanji runs (2+) and katakana runs (2+). Used in tests and when
-     * no dictionary pack is installed.
+     * engine: kanji runs (2+) and katakana runs (2+) for Japanese/Chinese;
+     * for Korean ([korean] true) Hangul syllable runs of two or more that are
+     * not [KOREAN_STOP] (a crude whitespace-level word split, since Hangul
+     * has no spaces inside eojeol and no engine means no morphological
+     * analysis). Used in tests and when no dictionary pack is installed.
      */
-    fun extractVocabulary(text: String, chinese: Boolean = false): List<VocabCandidate> {
+    fun extractVocabulary(
+        text: String,
+        chinese: Boolean = false,
+        korean: Boolean = false,
+    ): List<VocabCandidate> {
         class Acc(val word: String, var count: Int, val firstIndex: Int)
         val byWord = LinkedHashMap<String, Acc>()
-        val pattern = Regex("$KANJI_RUN|$KATAKANA_RUN")
-        for (m in pattern.findAll(text)) {
-            val word = m.value
-            if (word in KATAKANA_STOP || word in HIRAGANA_STOP) continue
-            if (chinese && word in CHINESE_STOP) continue
-            val existing = byWord[word]
-            if (existing == null) byWord[word] = Acc(word, 1, m.range.first) else existing.count++
+        if (korean) {
+            for (m in KOREAN_WORD_RUN.findAll(text)) {
+                val word = m.value
+                if (word in KOREAN_STOP) continue
+                val existing = byWord[word]
+                if (existing == null) byWord[word] = Acc(word, 1, m.range.first) else existing.count++
+            }
+        } else {
+            val pattern = Regex("$KANJI_RUN|$KATAKANA_RUN")
+            for (m in pattern.findAll(text)) {
+                val word = m.value
+                if (word in KATAKANA_STOP || word in HIRAGANA_STOP) continue
+                if (chinese && word in CHINESE_STOP) continue
+                val existing = byWord[word]
+                if (existing == null) byWord[word] = Acc(word, 1, m.range.first) else existing.count++
+            }
         }
         return byWord.values
             .sortedWith(compareByDescending<Acc> { it.count }.thenBy { it.firstIndex })
@@ -425,7 +593,7 @@ object NewsTextAnalyzer {
                     lemma = it.word,
                     reading = "",
                     count = it.count,
-                    hasKanji = it.word.any { c -> isKanji(c) } || it.word.contains('々'),
+                    hasKanji = !korean && (it.word.any { c -> isKanji(c) } || it.word.contains('々')),
                 )
             }
     }
@@ -460,6 +628,7 @@ object NewsTextAnalyzer {
         val paragraphTexts = paragraphTexts(article)
         val fullText = paragraphTexts.joinToString("\n")
         val chinese = NewsLanguages.isChinese(article.language)
+        val korean = NewsLanguages.isKorean(article.language)
         val tokens = if (engine != null && fullText.isNotBlank()) {
             safeCall { engine.tokenizeForBoxes(fullText) }.orEmpty()
         } else {
@@ -473,7 +642,7 @@ object NewsTextAnalyzer {
         var globalIndex = 0
         for ((pIndex, paragraphText) in paragraphTexts.withIndex()) {
             val sentences = ArrayList<AnalyzedSentence>()
-            for ((sIndex, sentenceText) in splitSentences(paragraphText).withIndex()) {
+            for ((sIndex, sentenceText) in splitSentences(paragraphText, article.language).withIndex()) {
                 // Chinese sentences use the Chinese grammar parser, never the
                 // Japanese matcher (kana patterns would misfire). Other
                 // languages use the injected matcher as before.
@@ -488,6 +657,7 @@ object NewsTextAnalyzer {
                             )
                         }.orEmpty()
                     }
+                    korean -> emptyList()
                     else -> safeCall {
                         grammarMatcher.invoke(sentenceText, maxGrammarPerSentence)
                     }.orEmpty()
@@ -514,7 +684,11 @@ object NewsTextAnalyzer {
             )
         }
 
-        val vocabulary = if (tokens.isNotEmpty()) vocabularyFromTokens(tokens, chinese) else extractVocabulary(fullText, chinese)
+        val vocabulary = if (tokens.isNotEmpty()) {
+            vocabularyFromTokens(tokens, chinese, korean)
+        } else {
+            extractVocabulary(fullText, chinese, korean)
+        }
         val wordCount = tokens.count { it.surface.any { c -> c.isLetterOrDigit() } }
             .takeIf { it > 0 } ?: estimateWordCount(fullText)
         val charCount = fullText.count { !it.isWhitespace() }
@@ -554,6 +728,7 @@ object NewsTextAnalyzer {
         sourceLevel: String? = null,
     ): ReaderDocument {
         val analysis = analyze(article, engine, grammarMatcher, sourceLevel)
+        val korean = NewsLanguages.isKorean(article.language)
         val readerParagraphs = ArrayList<ReaderParagraph>(analysis.paragraphs.size)
         val flatSentences = ArrayList<ReaderSentence>()
         for (paragraph in analysis.paragraphs) {
@@ -575,10 +750,19 @@ object NewsTextAnalyzer {
                     )
                 }
                 if (readerTokens.isEmpty()) {
-                    readerTokens = listOf(ReaderToken(surface = sentence.text, lookupForm = sentence.text, reading = ""))
-                } else if (readerTokens.none { it.reading.isNotEmpty() }) {
-                    val fromHints = tokensFromHints(sentence.text, analysis.hints[sentence.index].orEmpty())
-                    if (fromHints.any { it.reading.isNotEmpty() }) readerTokens = fromHints
+                    readerTokens = listOf(
+                        ReaderToken(surface = sentence.text, lookupForm = sentence.text, reading = "", isFallback = true),
+                    )
+                } else {
+                    if (readerTokens.none { it.reading.isNotEmpty() }) {
+                        val fromHints = tokensFromHints(sentence.text, analysis.hints[sentence.index].orEmpty())
+                        if (fromHints.any { it.reading.isNotEmpty() }) readerTokens = fromHints
+                    }
+                    // The Korean engine emits only lookup-worthy eojeols: no
+                    // spaces and no punctuation. Put the skipped text back as
+                    // plain non-tappable tokens so the sentence reads exactly
+                    // as written.
+                    if (korean) readerTokens = withKoreanGaps(sentence.text, readerTokens)
                 }
                 val readerSentence = ReaderSentence(index = sentence.index, text = sentence.text, tokens = readerTokens)
                 readerSentences.add(readerSentence)
@@ -596,13 +780,57 @@ object NewsTextAnalyzer {
         return ReaderDocument(paragraphs = readerParagraphs, sentences = flatSentences, analysis = analysis)
     }
 
+    /**
+     * Re-insert the whitespace and punctuation between Korean engine tokens
+     * as plain tokens. The engine's token surfaces are located in [text] in
+     * order; anything skipped (spaces, commas, periods) becomes a non-word
+     * token so the rendered sentence keeps its spacing. If the tokens do not
+     * align with [text] (for example a non-Korean test engine), the tokens
+     * are returned unchanged.
+     */
+    fun withKoreanGaps(text: String, tokens: List<ReaderToken>): List<ReaderToken> {
+        if (tokens.isEmpty() || text.isEmpty()) return tokens
+        val out = ArrayList<ReaderToken>(tokens.size + 4)
+        var cursor = 0
+        for (token in tokens) {
+            if (token.surface.isEmpty()) {
+                out.add(token)
+                continue
+            }
+            val at = text.indexOf(token.surface, cursor)
+            if (at < 0) return tokens
+            if (at > cursor) out.addAll(gapTokens(text.substring(cursor, at)))
+            out.add(token)
+            cursor = at + token.surface.length
+        }
+        if (cursor < text.length) out.addAll(gapTokens(text.substring(cursor)))
+        return out
+    }
+
+    /** Split a skipped Korean gap into whitespace and punctuation runs. */
+    private fun gapTokens(gap: String): List<ReaderToken> {
+        if (gap.isEmpty()) return emptyList()
+        val out = ArrayList<ReaderToken>(2)
+        var start = 0
+        while (start < gap.length) {
+            val space = gap[start].isWhitespace()
+            var end = start + 1
+            while (end < gap.length && gap[end].isWhitespace() == space) end++
+            val part = gap.substring(start, end)
+            out.add(ReaderToken(surface = part, lookupForm = part, reading = ""))
+            start = end
+        }
+        return out
+    }
+
     /** Tokens rebuilt from hint-annotation ranges (unannotated gaps stay plain). */
     fun tokensFromHints(text: String, hints: List<HintTextAnnotation>): List<ReaderToken> {
         if (text.isEmpty()) return emptyList()
-        if (hints.isEmpty()) return listOf(ReaderToken(text, text, ""))
+        if (hints.isEmpty()) return listOf(ReaderToken(text, text, "", isFallback = true))
         val out = ArrayList<ReaderToken>()
         val sorted = hints.filter { it.baseStart >= 0 && it.baseEnd > it.baseStart && it.baseEnd <= text.length }
             .sortedBy { it.baseStart }
+        if (sorted.isEmpty()) return listOf(ReaderToken(text, text, "", isFallback = true))
         var cursor = 0
         for (hint in sorted) {
             if (hint.baseStart < cursor) continue
@@ -618,7 +846,7 @@ object NewsTextAnalyzer {
             val tail = text.substring(cursor)
             out.add(ReaderToken(tail, tail, ""))
         }
-        return if (out.isEmpty()) listOf(ReaderToken(text, text, "")) else out
+        return if (out.isEmpty()) listOf(ReaderToken(text, text, "", isFallback = true)) else out
     }
 
     // --------------------------------------------------------------- helpers
@@ -648,6 +876,12 @@ object NewsTextAnalyzer {
     fun visibleReading(surface: String, reading: String?): String {
         val r = reading?.trim().orEmpty()
         if (r.isEmpty() || r == surface) return ""
+        if (surface.any { isHangul(it) } && surface.all { isHangul(it) || it == ' ' } &&
+            r.all { it.isLetter() && it.code < 0x0300 }
+        ) {
+            return r
+        }
+        if (surface.any { isKatakana(it) } && surface.any { isKanji(it) }) return ""
         if (surface.all { isKatakana(it) } && r.all { isKatakana(it) }) return ""
         if (surface.all { isHiragana(it) }) return ""
         // Readings only sit above Japanese kanji words. Digits, Latin and
@@ -688,6 +922,9 @@ object NewsTextAnalyzer {
     fun isHiragana(c: Char): Boolean = c.code in 0x3040..0x309F
 
     fun isKatakana(c: Char): Boolean = c.code in 0x30A0..0x30FF || c == 'ー'
+
+    fun isHangul(c: Char): Boolean = c.code in 0xAC00..0xD7A3 || c.code in 0x1100..0x11FF ||
+        c.code in 0x3130..0x318F
 
     private suspend fun <T> safeCall(block: suspend () -> T): T? = try {
         block()

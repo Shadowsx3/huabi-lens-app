@@ -110,4 +110,45 @@ class ReaderBookLanguageTest {
         assertEquals(SourceLangId.KO, resolved.bookLanguage)
         assertFalse(resolved.ocrTextLayerEnabled)
     }
+
+    @Test
+    fun embeddedJapaneseKoreanChineseWordsRouteToTheirOwnDictionary() {
+        // Language textbooks often carry English EPUB metadata while their
+        // examples are Hangul, kana or Han characters.
+        assertEquals(
+            SourceLangId.KO,
+            ReaderBookLanguage.lookupLanguageFor("아르바이트를", SourceLangId.EN, SourceLangId.JA),
+        )
+        assertEquals(
+            SourceLangId.JA,
+            ReaderBookLanguage.lookupLanguageFor("たべます", SourceLangId.EN, SourceLangId.KO),
+        )
+        assertEquals(
+            SourceLangId.JA,
+            ReaderBookLanguage.lookupLanguageFor("日本語", SourceLangId.EN, SourceLangId.JA),
+        )
+        assertEquals(
+            SourceLangId.ZH_HANT,
+            ReaderBookLanguage.lookupLanguageFor("中文", SourceLangId.EN, SourceLangId.ZH_HANT),
+        )
+        // A Han-only word in a Chinese/Traditional or Japanese book keeps that book's engine.
+        assertEquals(
+            SourceLangId.ZH_HANT,
+            ReaderBookLanguage.lookupLanguageFor("中文", SourceLangId.ZH_HANT, SourceLangId.JA),
+        )
+        assertEquals(
+            SourceLangId.JA,
+            ReaderBookLanguage.lookupLanguageFor("日本語", SourceLangId.JA, SourceLangId.ZH),
+        )
+        // Pure Latin words keep the book language.
+        assertEquals(
+            SourceLangId.KO,
+            ReaderBookLanguage.lookupLanguageFor("house", SourceLangId.KO, SourceLangId.JA),
+        )
+        // A Korean sentence with English spacing still routes to Korean.
+        assertEquals(
+            SourceLangId.KO,
+            ReaderBookLanguage.lookupLanguageFor("저는 game을 합니다", SourceLangId.EN, SourceLangId.JA),
+        )
+    }
 }

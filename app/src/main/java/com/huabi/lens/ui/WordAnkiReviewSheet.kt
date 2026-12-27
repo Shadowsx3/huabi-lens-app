@@ -135,7 +135,7 @@ class WordAnkiReviewSheet : DialogFragment() {
         }
 
         override fun openCardTypePicker(onPicked: (Long, String) -> Unit) {
-            showAnkiCardTypePicker(CardMode.WORD, onPicked)
+            showAnkiCardTypePicker(editorCardMode(requireContext(), arguments), onPicked)
         }
 
         override fun openFieldMapping(model: AnkiManager.ModelInfo, mode: CardMode) {

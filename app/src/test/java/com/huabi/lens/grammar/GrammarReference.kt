@@ -325,11 +325,14 @@ internal class GrammarReference(points: List<GrammarPoint>) {
         "と言われている" to listOf("と言われていた", "と言われています", "と言われており"),
     )
 
+    private val trailingQualifier = Regex("[（(][^）)]*[）)]\\s*$")
+
     private fun politeVariants(alt: String): List<String> {
         val out = ArrayList<String>()
+        val core = alt.replace(trailingQualifier, "")
         for ((ending, replacements) in politeEndings) {
-            if (ending.isNotEmpty() && alt.endsWith(ending)) {
-                val prefix = alt.removeSuffix(ending)
+            if (ending.isNotEmpty() && core.endsWith(ending)) {
+                val prefix = core.removeSuffix(ending)
                 for (replacement in replacements) out.add(prefix + replacement)
             }
         }
@@ -383,7 +386,11 @@ internal class GrammarReference(points: List<GrammarPoint>) {
                 }
                 c == ' ' || c == '　' -> i++
                 else -> {
-                    if (afterSlot && (c == 'て' || c == 'た')) {
+                    val rest = alt.substring(i)
+                    val voiceableTa = c == 'た' && !rest.startsWith("たい") &&
+                        !rest.startsWith("たく") && !rest.startsWith("たが") &&
+                        !rest.startsWith("たび") && !rest.startsWith("ため")
+                    if (afterSlot && (c == 'て' || voiceableTa)) {
                         val voiced = if (c == 'て') 'で' else 'だ'
                         sb.append("(?:").append(c).append('|').append(voiced).append(')')
                     } else {
@@ -446,6 +453,8 @@ internal class GrammarReference(points: List<GrammarPoint>) {
         val beforePrev = if (start > 1) sentence[start - 2] else '\u0000'
         val ctx3 = sentence.substring(maxOf(0, start - 2), end)
         val ctx4 = sentence.substring(maxOf(0, start - 4), end)
+        val ctxLong = sentence.substring(maxOf(0, start - 24), end)
+        val after = sentence.substring(end)
         return when (id) {
             // 〜(よ)う...: when よ is absent the う must follow an o-row kana.
             "you-to-omou", "you-mono-nara", "you-ga-you-to",
@@ -556,6 +565,7 @@ internal class GrammarReference(points: List<GrammarPoint>) {
             }
             "sou-da-hearsay" -> {
                 if (matched.startsWith("そう")) {
+                    if (prev.code in 0x4E00..0x9FFF) return false
                     if (prev in "きぎしちにびみり") return false
                     if (prev == 'た' && beforePrev in I_ROW) return false
                     if (prev == 'い' && beforePrev !in I_ROW) return false
@@ -592,24 +602,64 @@ internal class GrammarReference(points: List<GrammarPoint>) {
                 true
             }
             "te-oku" -> {
-                // Casual とく / どく contractions need a te-form stem before them,
-                // so とくべつ (special) or ほどく (untie) do not look like ておく.
                 if (source.startsWith("〜と") || source.startsWith("〜ど")) {
-                    if (!hasTeStemBefore(prev)) return false
+                    if (matched.startsWith("と") || matched.startsWith("ど")) {
+                        return prev == 'っ' || prev == 'ん'
+                    }
+                }
+                when {
+                    matched.startsWith("で") -> return prev == 'ん' || prev == 'い'
+                    matched.startsWith("て") -> return hasTeStemBefore(prev)
                 }
                 true
             }
             "te-iku" -> {
-                if (matched.startsWith("てく") || matched.startsWith("でく")) {
-                    if (!hasTeStemBefore(prev)) return false
-                }
+                if (matched.startsWith("で")) return prev == 'ん' || prev == 'い'
+                if (matched.startsWith("て") && !hasTeStemBefore(prev)) return false
                 true
             }
             "te-iru" -> {
-                // Contracted てる / てた need a verb te-form before them.
-                if (matched.length <= 4 && (matched.startsWith("て") || matched.startsWith("で"))) {
-                    if (!hasTeStemBefore(prev)) return false
+                if (matched.startsWith("で")) return prev == 'ん' || prev == 'い'
+                if (matched.startsWith("て") && !hasTeStemBefore(prev)) return false
+                true
+            }
+            "te-kuru" -> {
+                if (matched.startsWith("で")) return prev == 'ん' || prev == 'い'
+                if (matched.startsWith("て") && !hasTeStemBefore(prev)) return false
+                true
+            }
+            "te-miru" -> {
+                if (matched.startsWith("で")) return prev == 'ん' || prev == 'い'
+                if (matched.startsWith("て") && !hasTeStemBefore(prev)) return false
+                true
+            }
+            "tai" -> {
+                val blocked = listOf(
+                    "冷たい", "めでたい", "ありがたい", "ねむたい", "眠たい", "いたい", "痛い",
+                    "だいたい", "おめでたい", "しつこい", "やぼったい", "もったい",
+                )
+                if (matched.startsWith("たい") || matched.startsWith("たく") || matched.startsWith("だい")) {
+                    if (blocked.any { ctxLong.endsWith(it) }) return false
+                    if (ctxLong.endsWith("もったい") && after.startsWith("ない")) return false
+                    if (matched.startsWith("たく") && after.startsWith("さん")) return false
                 }
+                true
+            }
+            "gatai" -> !(ctxLong.endsWith("ありがたい") || ctxLong.endsWith("ありがたく"))
+            "gachi" -> {
+                if (after.startsWith("がう") || after.startsWith("く") || after.startsWith("ゃ")) return false
+                if (ctxLong.endsWith("おなかがち") || ctxLong.endsWith("ちがち")) return false
+                true
+            }
+            "buri" -> {
+                val blocked = listOf("かぶり", "しぶり", "あぶり", "さぶり")
+                blocked.none { ctxLong.endsWith(it) }
+            }
+            "hodo" -> !(after.startsWith("く") || after.startsWith("け"))
+            "tara", "tara-ta" -> {
+                if (prev == 'く' && matched.startsWith("だら")) return false
+                if (ctxLong.endsWith("くだら") || ctxLong.endsWith("くだらない")) return false
+                if (ctxLong.endsWith("もったら")) return false
                 true
             }
             "ue-ni" -> if (matched == "上") next in "にでの" else true

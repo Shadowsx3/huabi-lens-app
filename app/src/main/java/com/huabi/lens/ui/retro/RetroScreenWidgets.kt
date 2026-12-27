@@ -54,6 +54,7 @@ fun RetroInputField(
     enabled: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Done,
+    singleLine: Boolean = true,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     onImeAction: (() -> Unit)? = null,
     @DrawableRes leadingIconRes: Int? = null,
@@ -100,7 +101,7 @@ fun RetroInputField(
                     placeholder,
                     color = retro.textHint,
                     fontSize = 14.sp,
-                    maxLines = 1,
+                    maxLines = if (singleLine) 1 else 4,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -108,7 +109,9 @@ fun RetroInputField(
                 value = value,
                 onValueChange = onValueChange,
                 enabled = enabled,
-                singleLine = true,
+                singleLine = singleLine,
+                maxLines = if (singleLine) 1 else 8,
+                minLines = if (singleLine) 1 else 3,
                 textStyle = TextStyle(
                     color = retro.text,
                     fontSize = 15.sp,

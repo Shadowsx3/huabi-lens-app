@@ -57,6 +57,9 @@ internal class CaptureOverlayLayer(
     /** Compact tap-to-lookup window: word boxes only, with the explicit
      *  "Continue playing" pill to hand the game back. */
     private val compactLookup: Boolean = false,
+    /** Auto Definitions runs continuously; its compact pill says "Pause Auto"
+     *  instead of "Continue playing". */
+    private val autoLookup: Boolean = false,
 ) : FrameLayout(ctx) {
 
     /** What the Definitions card needs to put its windows up on the game
@@ -457,7 +460,11 @@ internal class CaptureOverlayLayer(
             onBoxesSettled = { has -> onBoxesSettled?.invoke(has) },
             onShoulderKey = onShoulderKey,
             slukaLang = com.huabi.lens.sluka.SlukaStore.langFor(src),
-            showContinueButton = compactLookup,
+            // Auto's compact window is display-only and pass-through: a
+            // painted Pause pill there would be a dead control. Auto is
+            // stopped from the icon quick menu / hotkey instead.
+            showContinueButton = compactLookup && !autoLookup,
+            continueLabelRes = com.huabi.lens.R.string.word_popup_continue_playing,
         ).also { words = it }
         val load = { if (words === session) session.load(screenLines(d), screenshotPath, capturedAtMs) }
         if (isLaidOut && width > 0 && height > 0) load() else doOnNextLayout { load() }

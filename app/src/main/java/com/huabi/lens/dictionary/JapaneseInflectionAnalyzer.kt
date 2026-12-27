@@ -51,20 +51,32 @@ object JapaneseInflectionAnalyzer {
      */
     internal val AUX_VERB_TAGS: Map<String, InflectionTag> = mapOf(
         "居る" to InflectionTag.IRU,
+        "いる" to InflectionTag.IRU,
         "おる" to InflectionTag.IRU,
         "有る" to InflectionTag.ARU,
+        "ある" to InflectionTag.ARU,
         "仕舞う" to InflectionTag.SHIMAU,
+        "しまう" to InflectionTag.SHIMAU,
         "おく" to InflectionTag.OKU,
         "置く" to InflectionTag.OKU,
         "見る" to InflectionTag.MIRU,
+        "みる" to InflectionTag.MIRU,
         "行く" to InflectionTag.IKU,
+        "いく" to InflectionTag.IKU,
         "来る" to InflectionTag.KURU,
+        "くる" to InflectionTag.KURU,
         "上げる" to InflectionTag.AGERU,
+        "あげる" to InflectionTag.AGERU,
         "呉れる" to InflectionTag.KURERU,
+        "くれる" to InflectionTag.KURERU,
         "貰う" to InflectionTag.MORAU,
+        "もらう" to InflectionTag.MORAU,
         "遣る" to InflectionTag.YARU,
+        "やる" to InflectionTag.YARU,
         "下さる" to InflectionTag.KUDASARU,
+        "くださる" to InflectionTag.KUDASARU,
         "頂く" to InflectionTag.ITADAKU,
+        "いただく" to InflectionTag.ITADAKU,
     )
 
     /** A verb's final kana and the え-row kana its potential takes before る. */

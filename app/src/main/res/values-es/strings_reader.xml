@@ -20,6 +20,10 @@
     <string name="reader_supported_body">EPUB, PDF, texto plano, carpetas de imágenes y archivos manga CBZ o ZIP. Los libros se copian a tu biblioteca privada y se leen completamente sin conexión. No se sube nada.</string>
     <string name="reader_empty_title">Aún no hay libros</string>
     <string name="reader_empty_body">Usa Importar libro o Importar carpeta para añadir algo que leer.</string>
+    <string name="reader_sample_added">Cuento de ejemplo añadido a tu biblioteca.</string>
+    <string name="reader_sample_importing">Añadiendo cuento de ejemplo...</string>
+    <string name="reader_try_sample_hint">Un cuento original breve en tu idioma de estudio, añadido a tu biblioteca.</string>
+    <string name="reader_try_sample">Probar un cuento de ejemplo</string>
     <string name="reader_continue_reading">Seguir leyendo</string>
     <string name="reader_all_books">Todos los libros</string>
     <string name="reader_book_count">%1$d libros</string>
@@ -84,6 +88,7 @@
     <string name="reader_ocr_layer_title">Leer texto en imágenes (OCR)</string>
     <string name="reader_ocr_layer_hint">Activado por defecto para manga y libros de imágenes. Capa de texto en el dispositivo para páginas de imágenes; toca una palabra reconocida para buscarla.</string>
     <string name="reader_bookmark_add">Marcador</string>
+    <string name="reader_bookmark_page_label">Página %1$d</string>
     <string name="reader_bookmark_added">Marcado</string>
     <string name="reader_jump">Saltar</string>
     <string name="reader_jump_title">Ir a la página</string>
@@ -119,6 +124,7 @@
     <string name="reader_audio_silent">El dispositivo está en modo silencio.</string>
     <string name="reader_audio_no_text">No hay texto para leer en voz alta en esta página. Activa primero el texto en imágenes (OCR).</string>
     <string name="reader_audio_error">No se pudo reproducir el audio.</string>
+    <string name="reader_audio_focus_busy">Otra aplicación está usando el audio. Ciérrala e inténtalo de nuevo.</string>
     <string name="reader_word_status">Estado de la palabra</string>
     <string name="reader_status_new">Nueva</string>
     <string name="reader_status_known">Conocida</string>
@@ -149,6 +155,8 @@
     <string name="reader_lookup_save">Guardar palabra</string>
     <string name="reader_lookup_saved">Guardada</string>
     <string name="reader_lookup_close">Cerrar</string>
+    <string name="reader_anki_button">Anki</string>
+    <string name="reader_show_controls">Mostrar controles de lectura</string>
 
     <!-- Traducción de oración con pulsación larga -->
     <string name="reader_sentence_title">Oración</string>
@@ -194,7 +202,7 @@
     <string name="reader_lookup_possible_forms">Forma de diccionario posible: %1$s</string>
     <string name="reader_lookup_not_standard_form">%1$s no parece una forma estándar de %2$s. Puede ser un corte de OCR, una errata o dos palabras juntas.</string>
     <string name="reader_lookup_form_line">%1$s · %2$s</string>
-    <string name="reader_lookup_on">Lectura on: %1$s</string>
+    <string name="reader_lookup_on">Lectura on-yomi: %1$s</string>
     <string name="reader_lookup_kun">Kun %1$s</string>
     <string name="reader_lookup_strokes">%1$d trazos</string>
     <string name="reader_lookup_jlpt">JLPT N%1$d</string>

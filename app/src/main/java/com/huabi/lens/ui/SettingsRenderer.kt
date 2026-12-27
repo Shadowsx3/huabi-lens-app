@@ -37,7 +37,6 @@ import android.widget.Toast
 import androidx.annotation.AttrRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.ImageViewCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -76,7 +75,6 @@ import com.huabi.lens.ocr.registry.OcrModelManager
 import com.huabi.lens.ocr.registry.OcrPackModelHelper
 import com.huabi.lens.ocr.registry.ocrLabel
 import com.huabi.lens.ocr.registry.selectionToken
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -87,6 +85,8 @@ import java.util.Date
 import androidx.core.view.isVisible
 import androidx.core.net.toUri
 import androidx.core.view.isGone
+import androidx.compose.ui.graphics.toArgb
+import com.huabi.lens.ui.retro.onFillInk
 
 /** Which accessibility-gated Settings action raised the "accessibility
  *  required" alert — selects the alert's explanatory copy. */
@@ -844,19 +844,26 @@ class SettingsRenderer(
     /** The accessibility-required dialog for the floating icon — shared by the
      *  dual-screen toggle and the accessibility-backend Start path. */
     private fun showOverlayIconA11yAlert() {
-        AlertDialog.Builder(ctx)
-            .setTitle(R.string.overlay_icon_a11y_required_title)
+        OverlayAlert.Builder(ctx)
+            .setTitle(ctx.getString(R.string.overlay_icon_a11y_required_title))
             .setMessage(
                 AccessibilityHelp.withRestrictedSettingsStep(
                     ctx, ctx.getString(R.string.overlay_icon_a11y_required_message),
                 ),
             )
-            .setPositiveButton(R.string.btn_open_a11y_settings) { _, _ ->
+            .addButton(
+                ctx.getString(R.string.btn_open_a11y_settings),
+                ctx.themeColor(R.attr.ptAccent),
+                inkOn(ctx.themeColor(R.attr.ptAccent)),
+            ) {
                 ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
-            .setNegativeButton(android.R.string.cancel, null)
+            .addCancelButton(ctx.getString(android.R.string.cancel))
             .show()
     }
+
+    /** Readable ink for text on a filled accent/danger button. */
+    private fun inkOn(fill: Int): Int = onFillInk(androidx.compose.ui.graphics.Color(fill)).toArgb()
 
     /** Enabled in system Settings but not bound to our process — the state
      *  the system's accessibility page reports as "malfunctioning", left by
@@ -890,13 +897,17 @@ class SettingsRenderer(
         if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) {
             message += "\n\n" + ctx.getString(R.string.a11y_stuck_message_xiaomi)
         }
-        AlertDialog.Builder(ctx)
-            .setTitle(R.string.a11y_stuck_title)
+        OverlayAlert.Builder(ctx)
+            .setTitle(ctx.getString(R.string.a11y_stuck_title))
             .setMessage(message)
-            .setPositiveButton(R.string.btn_open_a11y_settings) { _, _ ->
+            .addButton(
+                ctx.getString(R.string.btn_open_a11y_settings),
+                ctx.themeColor(R.attr.ptAccent),
+                inkOn(ctx.themeColor(R.attr.ptAccent)),
+            ) {
                 ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
-            .setNegativeButton(android.R.string.cancel, null)
+            .addCancelButton(ctx.getString(android.R.string.cancel))
             .show()
     }
 
@@ -1455,10 +1466,12 @@ class SettingsRenderer(
         val click = cell.onClick.takeUnless { disabled }
         if (click != null) {
             row.isClickable = true
+            row.isEnabled = true
             row.setOnClickListener { click() }
         } else {
             row.setOnClickListener(null)
             row.isClickable = false
+            row.isEnabled = !disabled
         }
         val longClick = cell.onLongClick.takeUnless { disabled }
         if (longClick != null) {
@@ -1605,6 +1618,11 @@ class SettingsRenderer(
         rowForceCrash.findViewById<TextView>(R.id.tvRowTitle).text = ctx.getString(R.string.settings_debug_force_crash_title)
         val btnCrash = rowForceCrash.findViewById<MaterialButton>(R.id.btnRowAction)
         btnCrash.text = ctx.getString(R.string.settings_debug_force_crash_button)
+        btnCrash.layoutParams?.let { lp ->
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            btnCrash.layoutParams = lp
+        }
+        btnCrash.minHeight = (48 * ctx.resources.displayMetrics.density).toInt()
         val crashClick = View.OnClickListener {
             throw RuntimeException("Forced crash from Settings -> Debug -> Force crash")
         }

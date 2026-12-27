@@ -17,4 +17,5 @@
     <!-- Word log local counts and filters. -->
     <string name="word_log_filter_reviewing">Reviewing</string>
     <string name="word_log_stats_local">On this device: %1$d known, %2$d learning, %3$d reviewing, %4$d ignored</string>
+    <string name="word_log_stats_reading">Pages read today: %1$d · Words looked up: %2$d</string>
 </resources>

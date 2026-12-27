@@ -61,6 +61,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -80,6 +81,7 @@ import com.huabi.lens.ui.retro.RetroLed
 import com.huabi.lens.ui.retro.RetroWallpaper
 import com.huabi.lens.ui.retro.RetroWindow
 import com.huabi.lens.ui.retro.WindowControls
+import com.huabi.lens.ui.retro.onFillInk
 import com.huabi.lens.ui.retro.retroHardCase
 import com.huabi.lens.ui.retro.retroScanlines
 
@@ -585,6 +587,15 @@ internal fun LanguagePickerScreen(
                                 )
                                 Spacer(Modifier.height(12.dp))
                             }
+                            if (!progress.indeterminate && progress.percent != null) {
+                                Text(
+                                    stringResource(R.string.onboarding_install_percent, progress.percent!!),
+                                    color = retro.panelAccent,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                            }
                             RetroPickerProgressBar(
                                 percent = progress.percent,
                                 indeterminate = progress.indeterminate,
@@ -673,7 +684,7 @@ internal fun LanguagePickerScreen(
                                 }
                                 RetroButton(
                                     onClick = { state.acceptConfirm() },
-                                    fill = retro.titleBerry,
+                                    fill = retro.danger,
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp),
@@ -682,7 +693,7 @@ internal fun LanguagePickerScreen(
                                 ) {
                                     Text(
                                         confirm.confirmLabel,
-                                        color = retro.titleInk,
+                                        color = onFillInk(retro.danger),
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         modifier = Modifier.padding(vertical = 12.dp),
@@ -743,7 +754,7 @@ internal fun LanguagePickerScreen(
                             ) {
                                 Text(
                                     stringResource(R.string.lang_picker_ok),
-                                    color = retro.titleInk,
+                                    color = onFillInk(retro.accent),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     modifier = Modifier.padding(vertical = 12.dp),
@@ -823,6 +834,7 @@ private fun LanguagePickerRowItem(
             .fillMaxWidth()
             .heightIn(min = 58.dp)
             .background(background)
+            .semantics { this.selected = row.isSelected }
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -893,7 +905,7 @@ private fun LanguagePickerRowItem(
                     Icon(
                         painterResource(R.drawable.ic_check),
                         contentDescription = null,
-                        tint = retro.titleInk,
+                        tint = onFillInk(retro.accent),
                         modifier = Modifier.size(20.dp),
                     )
                 }

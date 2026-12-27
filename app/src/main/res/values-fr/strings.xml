@@ -250,7 +250,7 @@
 
     <string name="pack_upgrade_mandatory_title">Mise à jour requise</string>
 
-    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nCette mise à jour est obligatoire — la version installée n\'est plus prise en charge. Mettez à jour maintenant, ou supprimez le pack pour choisir une autre langue.</string>
+    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nCette mise à jour est obligatoire · la version installée n\'est plus prise en charge. Mettez à jour maintenant, ou supprimez le pack pour choisir une autre langue.</string>
 
     <string name="pack_upgrade_button_delete">Supprimer</string>
 
@@ -268,7 +268,7 @@
 
     <string name="lang_section_update_packs_title">Mettre à jour les packs de langue</string>
     <string name="lang_section_offline_models_title">Télécharger les modèles hors ligne</string>
-    <string name="lang_section_offline_models_subtitle">La traduction hors ligne pour <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> n\'est pas téléchargée. L\'application fonctionne toujours en ligne.</string>
+    <string name="lang_section_offline_models_subtitle">La traduction hors ligne pour <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> n\'est pas encore téléchargée. Téléchargez le modèle hors ligne pour traduire sans connexion. La traduction en ligne reste désactivée tant que vous n\'ajoutez pas un service.</string>
 
     <string name="settings_no_displays_found">Aucun écran trouvé</string>
 
@@ -284,14 +284,14 @@
          TRANSLATION FALLBACK NOTES
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="note_mlkit_no_internet">⚠ Aucune connexion Internet — affichage de la traduction hors ligne (qualité inférieure).</string>
+    <string name="note_mlkit_no_internet">⚠ Aucune connexion Internet · affichage de la traduction hors ligne (qualité inférieure).</string>
 
-    <string name="note_mlkit_service_unavailable">⚠ Service de traduction indisponible — affichage de la traduction hors ligne (qualité inférieure).</string>
+    <string name="note_mlkit_service_unavailable">⚠ Service de traduction indisponible · affichage de la traduction hors ligne (qualité inférieure).</string>
     <string name="note_mlkit_service_cooldown">⚠ Service de traduction temporairement indisponible. Affichage de la traduction hors ligne (qualité inférieure) jusqu\'à <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_quota_exhausted">⚠ Quota de traduction épuisé. Affichage de la traduction hors ligne (qualité inférieure) jusqu\'à <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_account_issue">⚠ Problème de compte du service de traduction (facturation ou crédit). Affichage de la traduction hors ligne (qualité inférieure). Vérifiez le service dans les réglages.</string>
 
-    <string name="note_low_memory_fallback">⚠ Mémoire insuffisante — affichage de la traduction hors ligne (qualité inférieure).</string>
+    <string name="note_low_memory_fallback">⚠ Mémoire insuffisante · affichage de la traduction hors ligne (qualité inférieure).</string>
 
     <string name="translation_source_label">Traduit par <xliff:g id="backend_name" example="DeepL">%1$s</xliff:g></string>
 
@@ -319,9 +319,9 @@
 
     <string name="error_live_mode_unsupported_backend">Le mode en direct n\'est pas disponible avec la méthode de capture d\'écran actuelle.</string>
 
-    <string name="error_screen_capture_denied">Mode en direct arrêté — l\'autorisation de capture d\'écran a été refusée.</string>
+    <string name="error_screen_capture_denied">Mode en direct arrêté · l\'autorisation de capture d\'écran a été refusée.</string>
 
-    <string name="error_single_app_not_fullscreen">La traduction est en pause — l\'appli capturée n\'occupe pas tout l\'écran. Elle reprend dès que l\'appli repasse en plein écran.</string>
+    <string name="error_single_app_not_fullscreen">La traduction est en pause · l\'appli capturée n\'occupe pas tout l\'écran. Elle reprend dès que l\'appli repasse en plein écran.</string>
 
     <string name="error_capture_blocked_secure">Impossible de lire quoi que ce soit. Le contenu protégé bloque la capture d\'écran.</string>
 
@@ -657,7 +657,7 @@
 
     <string name="anki_game_audio_row_subtitle">Conserve les dernières minutes de l\'audio du jeu afin que les nouvelles cartes de phrase puissent utiliser la véritable réplique</string>
 
-    <string name="anki_game_audio_permission_denied">Autorisation refusée — l\'enregistrement de l\'audio du jeu reste désactivé</string>
+    <string name="anki_game_audio_permission_denied">Autorisation refusée · l\'enregistrement de l\'audio du jeu reste désactivé</string>
 
     <string name="anki_audio_offer_title">Enregistrer l\'audio du jeu ?</string>
 
@@ -667,7 +667,7 @@
 
     <string name="audio_source_game_ready">Extrait de votre partie récente</string>
 
-    <string name="audio_source_game_enable_hint">Enregistrement désactivé — activez-le afin de capturer l\'audio du jeu pour vos prochaines cartes</string>
+    <string name="audio_source_game_enable_hint">Enregistrement désactivé · activez-le afin de capturer l\'audio du jeu pour vos prochaines cartes</string>
 
     <string name="game_audio_zoom_hint">Pincez pour afficher une portion plus ou moins longue de l\'audio</string>
 
@@ -695,7 +695,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">Modifier le mappage des champs</string>
 
-    <string name="anki_field_mapping_title">Configurer <xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g></string>
+    <string name="anki_field_mapping_title">Configurer <xliff:g id="card_type_name" example="modèle de phrases sentence">%1$s</xliff:g></string>
 
     <string name="anki_field_mapping_save">Enregistrer</string>
 
@@ -707,7 +707,7 @@
 
     <string name="anki_models_unavailable">Impossible d\'obtenir les types de carte de votre application <xliff:g id="brand_anki" example="Anki">Anki</xliff:g>. Réessayez dans un instant.</string>
 
-    <string name="anki_card_type_basic_no_mapping">Les types de carte basiques n\'ont pas besoin de mappage de champs — le recto et le verso sont remplis automatiquement selon que vous enregistrez un mot ou une phrase.</string>
+    <string name="anki_card_type_basic_no_mapping">Les types de carte basiques n\'ont pas besoin de mappage de champs · le recto et le verso sont remplis automatiquement selon que vous enregistrez un mot ou une phrase.</string>
 
     <string name="anki_content_source_pick_title">Mapper « <xliff:g id="field_name" example="Expression">%1$s</xliff:g> »</string>
 
@@ -718,7 +718,7 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_none">Vide</string>
-    <string name="anki_content_none_desc">N\'envoie rien — le champ <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> reste vide.</string>
+    <string name="anki_content_none_desc">N\'envoie rien · le champ <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> reste vide.</string>
 
     <string name="anki_content_expression">Mot / entrée</string>
     <string name="anki_content_expression_desc">La forme du dictionnaire du mot mis en évidence, sans crochets. Exemple : 聞く</string>
@@ -763,20 +763,20 @@
     <string name="anki_content_words_table_desc">Une liste formatée de tous les mots que <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> a détectés dans la phrase, avec lectures et définitions.</string>
 
     <string name="anki_content_pitch_position">Position de l\'accent tonal</string>
-    <string name="anki_content_pitch_position_desc">Position(s) de la chute de l\'accent tonal pour le mot mis en évidence, séparées par des virgules. Pour le champ « PitchPosition » de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> ou « PAOverride » de <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>. Exemple : 0,2</string>
+    <string name="anki_content_pitch_position_desc">Position(s) de la chute de l\'accent tonal pour le mot mis en évidence, séparées par des virgules. Pour le champ « PitchPosition » de <xliff:g id="brand_lapis" example="modèle de phrases">modèle de phrases</xliff:g> ou « PAOverride » de <xliff:g id="brand_jpmn" example="modèle de mining">modèle de mining</xliff:g>. Exemple : 0,2</string>
 
     <string name="anki_content_frequency_values">Liste de fréquence</string>
-    <string name="anki_content_frequency_values_desc">L\'évaluation en ★ ainsi que chaque valeur de dictionnaire de fréquence pour le mot mis en évidence, sous forme de liste. Pour le champ « Frequency » de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_frequency_values_desc">L\'évaluation en ★ ainsi que chaque valeur de dictionnaire de fréquence pour le mot mis en évidence, sous forme de liste. Pour le champ « Frequency » de <xliff:g id="brand_lapis" example="modèle de phrases">modèle de phrases</xliff:g>.</string>
 
-    <string name="anki_content_frequency_stylized">Liste de fréquence (style JPMN)</string>
-    <string name="anki_content_frequency_stylized_desc">La même liste de fréquence, générée dans le format stylisé propre à <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> pour son champ « FrequenciesStylized ». À utiliser uniquement sur les cartes <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_stylized">Liste de fréquence (style modèle de mining)</string>
+    <string name="anki_content_frequency_stylized_desc">La même liste de fréquence, générée dans le format stylisé propre à <xliff:g id="brand_jpmn" example="modèle de mining">modèle de mining</xliff:g> pour son champ « FrequenciesStylized ». À utiliser uniquement sur les cartes <xliff:g id="brand_jpmn" example="modèle de mining">modèle de mining</xliff:g>.</string>
 
     <string name="anki_content_frequency_harmonic">Numéro de tri par fréquence</string>
-    <string name="anki_content_frequency_harmonic_desc">Un nombre unique pour trier les cartes par fréquence, la moyenne harmonique des fréquences du mot dans les dictionnaires (plus bas = plus fréquent). Pour le champ « FreqSort » de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> ou « FrequencySort » de <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_harmonic_desc">Un nombre unique pour trier les cartes par fréquence, la moyenne harmonique des fréquences du mot dans les dictionnaires (plus bas = plus fréquent). Pour le champ « FreqSort » de <xliff:g id="brand_lapis" example="modèle de phrases">modèle de phrases</xliff:g> ou « FrequencySort » de <xliff:g id="brand_jpmn" example="modèle de mining">modèle de mining</xliff:g>.</string>
     <string name="anki_content_glossary">Définitions (format <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_desc">Les définitions du mot mis en évidence dans chaque dictionnaire, écrites comme <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> les écrit. Pour les types de carte conçus pour <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, comme le champ « Glossary » de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_desc">Les définitions du mot mis en évidence dans chaque dictionnaire, écrites comme <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> les écrit. Pour les types de carte conçus pour <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, comme le champ « Glossary » de <xliff:g id="brand_lapis" example="modèle de phrases">modèle de phrases</xliff:g>.</string>
     <string name="anki_content_glossary_primary">Dictionnaire principal (format <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_primary_desc">Uniquement les définitions du dictionnaire le plus prioritaire qui contient le mot mis en évidence, écrites comme <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> les écrit. Pour le champ « MainDefinition » de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_primary_desc">Uniquement les définitions du dictionnaire le plus prioritaire qui contient le mot mis en évidence, écrites comme <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> les écrit. Pour le champ « MainDefinition » de <xliff:g id="brand_lapis" example="modèle de phrases">modèle de phrases</xliff:g>.</string>
     <string name="anki_content_notes">Remarques</string>
     <string name="anki_content_notes_desc">La remarque que vous saisissez sur la carte avant de l\'enregistrer. Vide si vous n\'en saisissez aucune.</string>
 
@@ -785,13 +785,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">Marqueur de carte de vocabulaire (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">Émet « x » uniquement lors des envois en mode mot — à utiliser pour les champs de modèle comme « Is Vocabulary Card » de <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g>.</string>
+    <string name="anki_content_flag_vocabulary_desc">Émet « x » uniquement lors des envois en mode mot · à utiliser pour les champs de modèle comme « Is Vocabulary Card » de <xliff:g id="brand_migaku" example="modèle de vocabulaire">modèle de vocabulaire</xliff:g>.</string>
 
     <string name="anki_content_flag_sentence">Marqueur de carte de phrase (x)</string>
-    <string name="anki_content_flag_sentence_desc">Émet « x » uniquement lors des envois en mode phrase — à utiliser pour les champs de modèle comme « IsSentenceCard » de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> ou <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_sentence_desc">Émet « x » uniquement lors des envois en mode phrase · à utiliser pour les champs de modèle comme « IsSentenceCard » de <xliff:g id="brand_lapis" example="modèle de phrases">modèle de phrases</xliff:g> ou <xliff:g id="brand_jpmn" example="modèle de mining">modèle de mining</xliff:g>.</string>
 
     <string name="anki_content_flag_targeted_sentence">Marqueur de carte de phrase ciblée (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">Émet « x » lors des envois de phrase comportant un mot cible mis en évidence — à utiliser pour « IsTargetedSentenceCard » de <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_targeted_sentence_desc">Émet « x » lors des envois de phrase comportant un mot cible mis en évidence · à utiliser pour « IsTargetedSentenceCard » de <xliff:g id="brand_jpmn" example="modèle de mining">modèle de mining</xliff:g>.</string>
 
     <string name="anki_content_flag_always_on">Marqueur toujours actif (x)</string>
     <string name="anki_content_flag_always_on_desc">Émet toujours « x ». À utiliser pour les champs de modèle que vous voulez activer sans condition.</string>
@@ -855,7 +855,7 @@
 
     <string name="llm_backend_base_url_label">URL personnalisée</string>
     <string name="llm_backend_base_url_custom_hint">Saisissez l\'URL de votre serveur</string>
-    <string name="llm_backend_base_url_invalid">Utilisez https:// — http:// n\'est autorisé que pour une adresse locale ou de réseau local</string>
+    <string name="llm_backend_base_url_invalid">Utilisez https:// · http:// n\'est autorisé que pour une adresse locale ou de réseau local</string>
 
     <string name="llm_backend_get_key_title_fmt">Obtenir une clé d\'API <xliff:g id="backend_name" example="OpenAI">%1$s</xliff:g></string>
     <string name="llm_backend_thinking_title">Mode réflexion</string>
@@ -937,11 +937,11 @@
 
     <string name="llm_prompt_fatal_blank">Le prompt ne peut pas être vide.</string>
 
-    <string name="llm_prompt_fatal_missing_text">Le prompt doit contenir {text} — sans lui, l\'expression à traduire n\'est jamais envoyée au modèle.</string>
+    <string name="llm_prompt_fatal_missing_text">Le prompt doit contenir {text} · sans lui, l\'expression à traduire n\'est jamais envoyée au modèle.</string>
 
-    <string name="llm_prompt_fatal_missing_strings">Le prompt doit contenir {strings} — sans lui, les expressions à traduire ne sont jamais envoyées au modèle.</string>
+    <string name="llm_prompt_fatal_missing_strings">Le prompt doit contenir {strings} · sans lui, les expressions à traduire ne sont jamais envoyées au modèle.</string>
 
-    <string name="llm_prompt_fatal_missing_word">Le prompt doit contenir {word} — sans lui, le modèle ne sait jamais sur quel mot porte votre question.</string>
+    <string name="llm_prompt_fatal_missing_word">Le prompt doit contenir {word} · sans lui, le modèle ne sait jamais sur quel mot porte votre question.</string>
 
     <string name="llm_prompt_warning_title">Vérifiez ce prompt</string>
 
@@ -1201,7 +1201,7 @@
 
     <string name="hymt_legal_message">Le modèle <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> de <xliff:g id="brand_tencent" example="Tencent">Tencent</xliff:g> est concédé sous licence selon le <xliff:g id="license_name" example="Tencent HY Community License Agreement">Tencent HY Community License Agreement</xliff:g>. Cette licence exclut toute utilisation au sein de l\'Union européenne, du Royaume-Uni et de la Corée du Sud.\n\nEn appuyant sur « J\'accepte », vous affirmez et garantissez que :\n\n(1) Vous ne résidez pas et ne vous trouvez pas actuellement dans l\'UE, au Royaume-Uni ni en Corée du Sud.\n\n(2) Vous n\'utiliserez pas les sorties de ce modèle pour améliorer un autre modèle d\'IA (conformément à <xliff:g id="license_section" example="§5(b)">§5(b)</xliff:g> de la licence).</string>
 
-    <string name="hymt_legal_agree">J\'accepte — Activer <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
+    <string name="hymt_legal_agree">J\'accepte · Activer <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
 
     <string name="hymt_legal_cancel">Annuler</string>
 
@@ -1240,17 +1240,17 @@
          WARNING-TONE LLM STATUS LINE
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="llm_status_low_memory_badge">Mémoire insuffisante — traduction via une solution de secours</string>
+    <string name="llm_status_low_memory_badge">Mémoire insuffisante · traduction via une solution de secours</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          FLOATING-ICON MENU WARNING PILL
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="degraded_warning_offline">Hors ligne — la qualité de traduction est réduite</string>
+    <string name="degraded_warning_offline">Hors ligne · la qualité de traduction est réduite</string>
     <string name="degraded_warning_cooldown">Service indisponible jusqu\'à <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>. Qualité réduite</string>
     <string name="degraded_warning_quota">Quota épuisé jusqu\'à <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>. Qualité réduite</string>
     <string name="degraded_warning_account">Problème de compte du service. Qualité réduite</string>
-    <string name="degraded_warning_low_memory">Mémoire insuffisante — la qualité de traduction est réduite</string>
+    <string name="degraded_warning_low_memory">Mémoire insuffisante · la qualité de traduction est réduite</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          TRANSLATION ERROR PILL
@@ -1444,7 +1444,7 @@
 
     <string name="settings_hide_overlays_during_auto_mode">Masquer les superpositions en mode automatique</string>
 
-    <string name="settings_hide_overlays_ignored_multi_display">Ignoré lorsque plusieurs écrans sont sélectionnés — les superpositions s\'affichent sur chacun.</string>
+    <string name="settings_hide_overlays_ignored_multi_display">Ignoré lorsque plusieurs écrans sont sélectionnés · les superpositions s\'affichent sur chacun.</string>
 
     <string name="settings_touches_refresh_title">Toucher l\'écran actualise la traduction</string>
 
@@ -1553,7 +1553,7 @@
 
     <string name="crash_email_subject">Plantage de <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> – v<xliff:g id="version" example="2.2.0">%1$s</xliff:g></string>
 
-    <string name="crash_email_body">Étapes pour reproduire :\n\n(Facultatif — décrivez ce que vous faisiez lorsque cela s\'est produit.)\n\nLes informations sur l\'appareil sont incluses dans le fichier joint.</string>
+    <string name="crash_email_body">Étapes pour reproduire :\n\n(Facultatif · décrivez ce que vous faisiez lorsque cela s\'est produit.)\n\nLes informations sur l\'appareil sont incluses dans le fichier joint.</string>
 
     <string name="crash_email_chooser_title">Envoyer le rapport de plantage</string>
 
@@ -1790,7 +1790,7 @@
     <string name="yomitan_duplicate_message"><xliff:g id="title" example="Jitendex.org">%1$s</xliff:g> est déjà importé. Supprimez-le pour l\'importer à nouveau.</string>
     <string name="yomitan_delete_title">Supprimer <xliff:g id="title" example="Jitendex.org">%1$s</xliff:g> ?</string>
     <string name="yomitan_delete_message">Cette action retire le dictionnaire importé de l\'application.</string>
-    <string name="yomitan_delete_message_multi">Ce dictionnaire apparaît dans plusieurs sections — il sera retiré de toutes.</string>
+    <string name="yomitan_delete_message_multi">Ce dictionnaire apparaît dans plusieurs sections · il sera retiré de toutes.</string>
     <string name="yomitan_delete_confirm">Supprimer</string>
     <string name="cd_yomitan_delete">Supprimer le dictionnaire</string>
     <string name="yomitan_category_recommended">Recommandés</string>
@@ -1972,7 +1972,7 @@
     <string name="settings_hotkeys_furigana">Furigana</string>
     <string name="settings_hotkeys_pinyin">Pinyin</string>
 
-    <string name="settings_anki_digest">Paquet <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Type de carte <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">Paquet <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Type de carte <xliff:g id="card_type_name" example="modèle de phrases sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">Par défaut</string>
     <string name="settings_anki_setup_summary">Enregistrez mots et phrases à réviser</string>
 
@@ -2069,7 +2069,7 @@
          SETTINGS — Capture Display section
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="capture_display_row_label">Écran <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">Écran <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states)

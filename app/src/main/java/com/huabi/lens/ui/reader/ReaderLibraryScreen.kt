@@ -50,7 +50,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.huabi.lens.Prefs
 import com.huabi.lens.R
+import com.huabi.lens.language.SourceLangId
 import com.huabi.lens.reader.BookMeta
 import com.huabi.lens.reader.ReaderLibrary
 import com.huabi.lens.reader.library.LibraryCatalog
@@ -119,6 +121,14 @@ fun ReaderLibraryScreen(
     var pendingRemove by remember { mutableStateOf<BookMeta?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
     val lastProgressAt = remember { longArrayOf(0L) }
+    // Only the six languages with original starter stories offer the sample
+    // action; other study languages keep the import actions and empty state
+    // without promising a story that isn't in their language.
+    val sampleAvailable = remember(ctx) {
+        StarterStory.hasSample(
+            runCatching { Prefs(ctx).sourceLangId }.getOrDefault(SourceLangId.JA),
+        )
+    }
 
     // Management UI state. Targets are stored by book id so rows stay fresh.
     var filter by remember { mutableStateOf(LibraryFilter()) }
@@ -184,6 +194,7 @@ fun ReaderLibraryScreen(
             importLabel = null
             importProgress = null
             importJob = scope.launch {
+                val myJob = kotlinx.coroutines.currentCoroutineContext()[Job]
                 var resultMessage: String? = null
                 try {
                     resultMessage = task { label, fraction -> emitProgress(label, fraction) }
@@ -197,12 +208,32 @@ fun ReaderLibraryScreen(
                         ctx.getString(R.string.reader_import_failed)
                     }
                 } finally {
-                    importing = false
-                    importJob = null
-                    importLabel = null
-                    importProgress = null
-                    message = resultMessage
-                    reloadKey++
+                    // A cancelled run's finally can arrive after a new import
+                    // started; only the current job may clear its state.
+                    if (importJob === myJob) {
+                        importing = false
+                        importJob = null
+                        importLabel = null
+                        importProgress = null
+                        message = resultMessage
+                        reloadKey++
+                    }
+                }
+            }
+        }
+    }
+
+    val trySample: () -> Unit = {
+        if (!importing && !removing) {
+            runImport { report ->
+                report(ctx.getString(R.string.reader_sample_importing), null)
+                val result = withContext(Dispatchers.IO) { StarterStory.importSample(appCtx) }
+                val book = result.getOrNull()
+                if (book != null) {
+                    onOpenBook(book.id)
+                    ctx.getString(R.string.reader_sample_added)
+                } else {
+                    ctx.getString(R.string.reader_import_failed)
                 }
             }
         }
@@ -347,7 +378,7 @@ fun ReaderLibraryScreen(
                             text = stringResource(R.string.reader_news),
                             onClick = { news() },
                             fill = retro.panel,
-                            textColor = retro.titleInk,
+                            textColor = retro.text,
                         )
                         Spacer(Modifier.width(6.dp))
                     }
@@ -364,6 +395,7 @@ fun ReaderLibraryScreen(
                             enabled = !importing && !removing,
                             onImportBook = { if (!importing && !removing) bookPicker.launch(BOOK_MIME_TYPES) },
                             onImportFolder = { if (!importing && !removing) folderPicker.launch(null) },
+                            onTrySample = if (sampleAvailable) trySample else null,
                         )
                     }
                     if (importing) {
@@ -423,7 +455,12 @@ fun ReaderLibraryScreen(
                             )
                         }
                     } else if (books.isEmpty()) {
-                        item(key = "empty") { EmptyLibraryCard() }
+                        item(key = "empty") {
+                            EmptyLibraryCard(
+                                onTrySample = if (sampleAvailable) trySample else null,
+                                sampleEnabled = !importing && !removing,
+                            )
+                        }
                     } else if (filteredEntries.isEmpty()) {
                         item(key = "no_results") {
                             LibraryNoResultsCard(
@@ -616,7 +653,7 @@ fun ReaderLibraryScreen(
                         }
                     },
                     fill = retro.danger,
-                    textColor = retro.titleInk,
+                    textColor = com.huabi.lens.ui.retro.onFillInk(retro.danger),
                     modifier = Modifier.weight(1f),
                 )
             },
@@ -687,6 +724,7 @@ private fun LibraryToolsCard(
     enabled: Boolean,
     onImportBook: () -> Unit,
     onImportFolder: () -> Unit,
+    onTrySample: (() -> Unit)?,
 ) {
     val retro = LocalRetroStyle.current
     val shape = RoundedCornerShape(12.dp)
@@ -732,6 +770,17 @@ private fun LibraryToolsCard(
             fontSize = 12.sp,
             lineHeight = 17.sp,
         )
+        if (onTrySample != null) {
+            Spacer(Modifier.height(9.dp))
+            ReaderActionButton(
+                text = stringResource(R.string.reader_try_sample),
+                onClick = onTrySample,
+                fill = retro.panel,
+                enabled = enabled,
+                compact = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -748,7 +797,10 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun EmptyLibraryCard() {
+private fun EmptyLibraryCard(
+    onTrySample: (() -> Unit)?,
+    sampleEnabled: Boolean,
+) {
     val retro = LocalRetroStyle.current
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -772,6 +824,23 @@ private fun EmptyLibraryCard() {
             fontSize = 13.sp,
             lineHeight = 19.sp,
         )
+        if (onTrySample != null) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.reader_try_sample_hint),
+                color = retro.textMuted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            ReaderActionButton(
+                text = stringResource(R.string.reader_try_sample),
+                onClick = onTrySample,
+                enabled = sampleEnabled,
+                compact = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

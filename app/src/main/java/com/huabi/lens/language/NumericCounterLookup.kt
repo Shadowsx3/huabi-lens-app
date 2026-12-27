@@ -699,8 +699,20 @@ object NumericCounterLookup {
                     val p = base.dropLast(3)
                     listOf(p + "じゅっぷん", p + "じっぷん")
                 }
-                base.endsWith("ひゃく") -> listOf(base + "っぷん", base.dropLast(3) + "ひゃっぷん")
-                else -> listOf(base + "っぷん")
+                base.endsWith("ひゃく") || base.endsWith("びゃく") || base.endsWith("ぴゃく") -> {
+                    val p = base.dropLast(3)
+                    val reading = when {
+                        base.endsWith("びゃく") && p == "さん" -> "さんびゃっぷん"
+                        base.endsWith("ぴゃく") && p == "ろっ" -> "ろっぴゃっぷん"
+                        base.endsWith("ぴゃく") && p == "はっ" -> "はっぴゃっぷん"
+                        else -> p + "ひゃっぷん"
+                    }
+                    listOf(reading)
+                }
+                // せんぷん / いちまんぷん: no sokuon after ん.
+                base.endsWith("せん") || base.endsWith("まん") || base.endsWith("おく") ||
+                    base.endsWith("ちょう") -> listOf(base + "ぷん")
+                else -> listOf(base + "ぷん")
             }
         }
         val p = tensPrefix(n)

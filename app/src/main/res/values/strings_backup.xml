@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cell_backup">Backup &amp; restore</string>
+    <string name="settings_cell_backup_summary">Export or restore your local data</string>
+    <string name="backup_kicker">YOUR DATA, YOURS</string>
+    <string name="backup_title">Backup &amp; restore</string>
+    <string name="backup_subtitle">Create a local archive of your study data, saves and logs. Nothing is uploaded and no account is needed.</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_restore">Restore backup</string>
+    <string name="backup_exporting">Creating backup...</string>
+    <string name="backup_restoring">Restoring...</string>
+    <string name="backup_inspecting">Checking archive...</string>
+    <string name="backup_export_done">Backup saved: %1$d files (%2$s).</string>
+    <string name="backup_export_failed">Could not create the backup: %1$s</string>
+    <string name="backup_preview_title">Backup found</string>
+    <string name="backup_preview_body">Created %1$s · app %2$s · %3$d files</string>
+    <string name="backup_preview_invalid">This file is not a valid Huabi Lens backup: %1$s</string>
+    <string name="backup_merge">Merge</string>
+    <string name="backup_replace">Replace</string>
+    <string name="backup_merge_hint">Merge keeps what is on this device and adds missing items.</string>
+    <string name="backup_replace_hint">Replace overwrites the backed-up data on this device.</string>
+    <string name="backup_cancel">Cancel</string>
+    <string name="backup_confirm_replace_title">Replace local data?</string>
+    <string name="backup_confirm_replace_body">The backed-up study data, saves, logs and settings will replace what is on this device. Books, ROMs, API keys and other files are not touched.</string>
+    <string name="backup_confirm_replace_action">Replace</string>
+    <string name="backup_restore_done">Restored %1$d files (%2$d skipped).</string>
+    <string name="backup_restore_failed">Could not restore the backup: %1$s</string>
+    <string name="backup_includes_title">What is included</string>
+    <string name="backup_includes_body">Word knowledge, review cards, lookup log, marks, reading stats, hidden words, reader library and bookmarks, saved news, emulator library, saves, save states, dialogue logs and core system saves, plus reader preferences.</string>
+    <string name="backup_excludes_title">What is never included</string>
+    <string name="backup_excludes_body">Books, ROMs, BIOS files, game cores, model and dictionary packs, API keys, tokens and translation history.</string>
+    <string name="backup_counts_reader_study">Study data</string>
+    <string name="backup_counts_vocab">Hidden words</string>
+    <string name="backup_counts_reader_library">Reader library</string>
+    <string name="backup_counts_news">News state</string>
+    <string name="backup_counts_emulator_library">Emulator library</string>
+    <string name="backup_counts_emulator_saves">Game saves</string>
+    <string name="backup_counts_emulator_states">Save states</string>
+    <string name="backup_counts_emulator_dialog_logs">Dialogue logs</string>
+    <string name="backup_counts_emulator_core_saves">Core system saves</string>
+    <string name="backup_counts_reader_prefs">Reader settings</string>
+    <string name="backup_close">Close</string>
+    <string name="backup_restart_note">Reopen Huabi Lens if a screen still shows older counts.</string>
+</resources>

@@ -138,6 +138,10 @@ class WordDetailBinder(
          *  workspace page): the headword scrolls with the content instead of
          *  shrinking into a toolbar slot the host doesn't render. */
         val embedded: Boolean = false,
+        /** Source language override for a lookup opened from content in
+         *  another language (e.g. a Chinese game while the app source is
+         *  Japanese); null falls back to the app's source language. */
+        val sourceLangId: SourceLangId? = null,
         /** The key the page resolves its entry with: the dictionary form the
          *  opener resolved the entry under, as opposed to [word], the display
          *  that seeds the header and the Anki card. The two differ where the
@@ -528,6 +532,10 @@ class WordDetailBinder(
      *  page. */
     private var explain: WordExplainGroup? = null
 
+    /** Local data for the deterministic built-in explanation fallback. */
+    private var offlineSenses: List<com.huabi.lens.ask.OfflineSense> = emptyList()
+    private var offlineForms: List<com.huabi.lens.language.InflectedForm> = emptyList()
+
     /** Host teardown: cancel audio, let the pages go. Idempotent; the
      *  host must also cancel [scope]. */
     fun release() {
@@ -595,6 +603,8 @@ class WordDetailBinder(
      *  toolbar's visibility). */
     fun bind(root: View, args: Args) {
         this.args = args
+        offlineSenses = emptyList()
+        offlineForms = emptyList()
         groupHeaderIndex = 0
         val r = retro
         root.setBackground(RetroPopupUi.pageBackground(ctx))
@@ -638,13 +648,17 @@ class WordDetailBinder(
         val btnAddAnki = root.findViewById<FrameLayout>(R.id.btnWordAddToAnki)
         val tvHeadword = root.findViewById<TextView>(R.id.tvDetailHeadword)
         // The detailContent paddingTop math below reserves the toolbar's
-        // 56dp slot so the headword overlay can shrink into it on scroll.
-        // When embedded, that slot doesn't exist — track 0dp instead so
-        // the first row sits the expected 8dp under the headword.
-        val toolbarSlotPx = if (embedded) 0 else dp(56)
+        // slot so the headword overlay can shrink into it on scroll. The
+        // slot is read from the toolbar itself (68dp) so the two can never
+        // drift apart; when embedded there is no toolbar, track 0dp so the
+        // first row sits the expected 8dp under the headword.
+        val toolbarSlotPx = if (embedded) 0 else {
+            root.findViewById<View>(R.id.wordDetailToolbar)?.layoutParams?.height
+                ?.takeIf { it > 0 } ?: dp(68)
+        }
 
         val prefs = Prefs(ctx.applicationContext)
-        val sourceLangId = prefs.sourceLangId
+        val sourceLangId = args.sourceLangId ?: prefs.sourceLangId
         val targetLangCode = prefs.targetLang
 
         // Configure the overlay headword up front so the typeface and
@@ -697,7 +711,13 @@ class WordDetailBinder(
             // multiple lines. setText triggers requestLayout which fires
             // this listener, so the padding tracks text changes.
             tvHeadword.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                val target = (tvHeadword.bottom - toolbarSlotPx) + dp(2)
+                // tvHeadword.bottom is in the root FrameLayout's coordinates,
+                // which include the root's inset padding (status bar); the
+                // scroll content starts below the root padding + toolbar.
+                // Subtracting both keeps the first row right under the
+                // headword instead of leaving a status-bar-tall gap.
+                val rootInsetTop = root.paddingTop
+                val target = (tvHeadword.bottom - rootInsetTop - toolbarSlotPx) + dp(2)
                 if (content.paddingTop != target && target > 0) {
                     content.setPadding(
                         content.paddingStart,
@@ -842,7 +862,42 @@ class WordDetailBinder(
             if (!ui.isAlive) return@launch
             content.removeView(loadingView)
             if (pageEntry == null) {
-                addNotFoundNotice(content, ctx.getString(R.string.word_detail_no_definitions))
+                val packInstalled = runCatching {
+                    com.huabi.lens.language.LanguagePackStore.isInstalled(ctx.applicationContext, sourceLangId)
+                }.getOrDefault(true)
+                if (!packInstalled) {
+                    addNotFoundNotice(
+                        content,
+                        ctx.getString(R.string.word_detail_pack_missing, sourceLangId.displayName()),
+                    )
+                    content.addView(
+                        RetroPopupUi.chip(
+                            ctx,
+                            ctx.getString(R.string.word_detail_download_dictionary),
+                            fill = RetroPopupUi.argb(r.accent),
+                            textColor = RetroPopupUi.argb(r.accentInk),
+                            minHeightDp = 48f,
+                            radiusDp = 12f,
+                            textSizeSp = 13f,
+                        ).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                            ).also { it.topMargin = dp(10) }
+                            setOnClickListener {
+                                val intent = Intent(ctx, LanguageSetupActivity::class.java)
+                                    .putExtra(
+                                        LanguageSetupActivity.EXTRA_MODE,
+                                        LanguageSetupActivity.MODE_SOURCE,
+                                    )
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                ctx.startActivity(intent)
+                            }
+                        },
+                    )
+                } else {
+                    addNotFoundNotice(content, ctx.getString(R.string.word_detail_no_definitions))
+                }
                 // The page still descends, as the lens does under its own
                 // placeholder: a fused unit no dictionary lists offers its
                 // member words and the other entries it could be
@@ -852,6 +907,22 @@ class WordDetailBinder(
                 val display = HeadwordDisplay(
                     word, (args.lookupReading ?: readingHint)?.takeIf { it.isNotBlank() && it != word },
                 )
+                // A word no dictionary lists still shows the sentence it was
+                // met in (with translation) before the explain group, so the
+                // page never reads as a bare notice over an unexplained
+                // "In this sentence" question.
+                val sentenceBlock = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(4), 0, dp(4), dp(8))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    )
+                }
+                addSentencePanel(sentenceBlock)
+                if (sentenceBlock.childCount > 0) content.addView(sentenceBlock)
+                offlineSenses = emptyList()
+                offlineForms = emptyList()
                 // A word no dictionary lists can still be explained in its
                 // sentence: the group goes under the notice, above what the
                 // page descends to.
@@ -1065,7 +1136,7 @@ class WordDetailBinder(
             screenshotPath = screenshotPath,
             freqScore = entry.freqScore,
             isCommon = entry.isCommon == true,
-            sourceLangId = Prefs(ctx.applicationContext).sourceLangId,
+            sourceLangId = args?.sourceLangId ?: Prefs(ctx.applicationContext).sourceLangId,
         )
     }
 
@@ -1092,11 +1163,11 @@ class WordDetailBinder(
             return
         }
         val prefs = Prefs(ctx.applicationContext)
-        if (prefs.ankiDeckId < 0L) {
+        if (!AnkiDeckRouter.deckTarget(prefs).hasDeck) {
             ui.openAnkiReview(fallback)
             return
         }
-        val sourceLangId = prefs.sourceLangId
+        val sourceLangId = args?.sourceLangId ?: prefs.sourceLangId
 
         // The page's sentence, as the review path reads it ([ankiSentence]).
         // When present, route to a sentence card with the word as target.
@@ -1255,7 +1326,7 @@ class WordDetailBinder(
             screenshotPath = null,
             freqScore = fields.freqScore,
             isCommon = unit.entry?.isCommon == true,
-            sourceLangId = Prefs(ctx.applicationContext).sourceLangId,
+            sourceLangId = args?.sourceLangId ?: Prefs(ctx.applicationContext).sourceLangId,
         ).copy(gameAudio = false)
 
     private fun reviewDictionaryWord(unit: SourceWordLookup.Resolved) {
@@ -1270,12 +1341,12 @@ class WordDetailBinder(
         val fields = dictionaryWordFields(unit)
         val fallback = dictionaryWordAnkiArgs(unit, fields)
         val prefs = Prefs(ctx.applicationContext)
-        if (!AnkiManager(ctx).isReady || prefs.ankiDeckId < 0L) {
+        if (!AnkiManager(ctx).isReady || !AnkiDeckRouter.deckTarget(prefs).hasDeck) {
             ui.openAnkiReview(fallback)
             return
         }
         val appCtx = ctx.applicationContext
-        val sourceLangId = prefs.sourceLangId
+        val sourceLangId = args?.sourceLangId ?: prefs.sourceLangId
         // The lens is gone: this is the send's only sign until it lands.
         Toast.makeText(ctx, R.string.anki_adding_in_progress, Toast.LENGTH_SHORT).show()
         ui.launchOneTap(
@@ -1402,7 +1473,12 @@ class WordDetailBinder(
         val rowOfSense = HashMap<Int, Int>()
         // A word tapped in the card's text opens its lens, where the host
         // has a window for one: the rows then report taps on their text.
-        val taps = ui.wordLens()?.let { DefinitionWordTaps(ctx, scope, it, ::wireDictionaryWordLens) }
+        val taps = ui.wordLens()?.let {
+            DefinitionWordTaps(
+                ctx, scope, it, ::wireDictionaryWordLens,
+                sourceLangId = args?.sourceLangId,
+            )
+        }
         val (importedAbove, importedBelow) = importedRowsAround(
             primary.importedSenses, IMPORTED_ROW_ID, IMPORTED_BELOW_ROW_ID,
         ) { id, groups, _ -> DefRow.Imported(id, groups, links = true, words = taps != null) }
@@ -1495,8 +1571,17 @@ class WordDetailBinder(
             taps?.release()
         }
 
-        // ── In this sentence (the user's AI model, about the page's sentence) ──
-        // The word as the header shows it, read as its card reads it.
+        // ── In this sentence (AI when available, built-in guide otherwise) ──
+        offlineSenses = entries.flatMap { e ->
+            e.senses.map { sense ->
+                com.huabi.lens.ask.OfflineSense(
+                    pos = sense.partsOfSpeech,
+                    definition = sense.targetDefinitions.joinToString("; "),
+                    misc = sense.misc,
+                )
+            }
+        }
+        offlineForms = inflectedForms
         addExplainGroup(content, display.written, pageReading(primary, lookupForm))
 
         // ── Conjugation / Declension / Forms (Wiktionary packs with inflection tables) ──
@@ -1619,15 +1704,36 @@ class WordDetailBinder(
         val sentence = pageSentence(ui.sentenceContext(), launch)
         val about = explainSentence(sentence) ?: return
         addGroupHeader(content, ctx.getString(R.string.word_explain_title))
+        val subject = WordInSentence(about, word, reading, listOfNotNull(launch.surface))
+        val offline: (AskSentence) -> com.huabi.lens.ask.OfflineExplanation? = { asked ->
+            runCatching {
+                val languagePoints = com.huabi.lens.grammar.GrammarDatabase.matchForLanguage(
+                    ctx, asked.text, 3, launch.sourceLangId,
+                )
+                com.huabi.lens.ask.OfflineExplain.build(
+                    com.huabi.lens.ask.OfflineExplainInput(
+                        sentence = asked.text,
+                        word = word,
+                        reading = reading,
+                        surfaces = subject.surfaces,
+                        languageCode = asked.sourceLang,
+                        senses = offlineSenses,
+                        inflectedForms = offlineForms,
+                        grammarPoints = languagePoints,
+                    ),
+                )
+            }.getOrNull()
+        }
         explain = WordExplainGroup(
             ctx, addGroupCard(content), scope,
-            WordInSentence(about, word, reading, listOfNotNull(launch.surface)),
+            subject,
             carried = sentence.explanations[launch.target],
             host = object : WordExplainGroup.Host {
                 override fun sentence() = explainSentence(pageSentence(ui.sentenceContext(), launch))
                 override fun onAskNeedsLlm() = ui.onAskNeedsLlm()
                 override fun onControlGone(next: View) = ui.onControlGone(next)
             },
+            offline = offline,
         )
     }
 
@@ -1887,7 +1993,7 @@ class WordDetailBinder(
         // listener in bind resyncs the scroll content's paddingTop).
         if (kanaOnly && readingRows[0].pitch.isNotEmpty()) {
             bigHeadwordView?.text = buildPitchAnnotatedReading(written, readingRows[0].pitch)
-            bigHeadwordView?.setPadding(0, dp(10), 0, 0) // overline headroom
+            bigHeadwordView?.setPadding(0, dp(6), 0, 0) // overline headroom
         } else if (pinyinRuby != null) {
             bigHeadwordView?.text = pinyinRuby
             bigHeadwordView?.setPadding(0, 0, 0, 0)
@@ -2142,7 +2248,7 @@ class WordDetailBinder(
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 gravity = Gravity.CENTER
-                minHeight = dp(36)
+                minHeight = dp(48)
                 setPadding(dp(12), dp(6), dp(12), dp(6))
                 setTextColor(RetroPopupUi.argb(retro.text))
                 isClickable = true
@@ -2164,7 +2270,7 @@ class WordDetailBinder(
             ctx, ctx.getString(R.string.word_state_undo),
             fill = RetroPopupUi.argb(retro.titleTeal),
             textColor = RetroPopupUi.argb(retro.titleInk),
-            minHeightDp = 36f, radiusDp = 10f, textSizeSp = 12f,
+            minHeightDp = 48f, radiusDp = 10f, textSizeSp = 12f,
         ).apply {
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(
@@ -2541,7 +2647,7 @@ class WordDetailBinder(
      * competing with the headword for attention.
      */
     private fun addMachineTranslatedBanner(parent: LinearLayout, text: String) {
-        val warning = RetroPopupUi.argb(retro.titleOrange)
+        val warning = RetroPopupUi.argb(retro.onSoft(retro.titleOrange))
         val bg = RetroPopupUi.outlined(
             ctx, RetroPopupUi.argb(retro.panelSoft), RetroPopupUi.argb(retro.ink),
             radiusDp = 10f, strokeDp = 2f,
@@ -3230,7 +3336,7 @@ class WordDetailBinder(
             isAllCaps = true
             letterSpacing = 0.08f
             setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD))
-            setTextColor(RetroPopupUi.argb(r.titleTeal))
+            setTextColor(RetroPopupUi.argb(r.onSoft(r.titleTeal)))
         })
         val sentenceView = TextView(ctx).apply {
             text = original
@@ -3334,7 +3440,7 @@ class WordDetailBinder(
             action.visibility = View.GONE
         }
         fun startTranslate() {
-            if (!WordPopupContent.canTranslate(ctx)) {
+            if (!WordPopupContent.canTranslate(ctx, args?.sourceLangId)) {
                 translationValue.text = ctx.getString(R.string.word_popup_sentence_unavailable)
                 translationValue.visibility = View.VISIBLE
                 action.text = ctx.getString(R.string.word_popup_sentence_retry)
@@ -3346,7 +3452,9 @@ class WordDetailBinder(
             action.visibility = View.GONE
             sentenceTranslateJob?.cancel()
             sentenceTranslateJob = scope.launch {
-                val translated = WordPopupContent.translateSentence(ctx, original)
+                val translated = WordPopupContent.translateSentence(
+                    ctx, original, sourceLangId = args?.sourceLangId,
+                )
                 if (!ui.isAlive) return@launch
                 if (!translated.isNullOrBlank()) {
                     showTranslation(translated)
@@ -3387,7 +3495,7 @@ class WordDetailBinder(
                 isAllCaps = true
                 letterSpacing = 0.08f
                 setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD))
-                setTextColor(RetroPopupUi.argb(retro.titleTeal))
+                setTextColor(RetroPopupUi.argb(retro.onSoft(retro.titleTeal)))
                 setPadding(0, dp(10), 0, dp(4))
             })
             panel.addView(TextView(ctx).apply {
@@ -3434,7 +3542,10 @@ class WordDetailBinder(
         // expand to formation, notes and an example.
         scope.launch {
             val points = withContext(Dispatchers.IO) {
-                WordPopupContent.grammarPointsFor(ctx, original, 6, Prefs(ctx.applicationContext).sourceLangId)
+                WordPopupContent.grammarPointsFor(
+                    ctx, original, 6,
+                    args?.sourceLangId ?: Prefs(ctx.applicationContext).sourceLangId,
+                )
             }
             loadedPoints = points
             if (!ui.isAlive || points.isEmpty()) return@launch
@@ -3445,7 +3556,7 @@ class WordDetailBinder(
                 isAllCaps = true
                 letterSpacing = 0.08f
                 setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD))
-                setTextColor(RetroPopupUi.argb(retro.titleTeal))
+                setTextColor(RetroPopupUi.argb(retro.onSoft(retro.titleTeal)))
                 setPadding(0, dp(10), 0, dp(2))
             })
             panel.addView(TextView(ctx).apply {
@@ -3529,6 +3640,10 @@ class WordDetailBinder(
         val scale = 1f + (TOOLBAR_SCALE - 1f) * progress
         hw.scaleX = scale
         hw.scaleY = scale
+        // The full-size headword sits centred in the toolbar; as it shrinks
+        // around its top-left pivot, nudge it down so the smaller title
+        // stays centred in the toolbar instead of riding high in the slot.
+        hw.translationY = (hw.height / 2f) * (1f - scale)
     }
 
     /** Returns [color] with its alpha channel replaced by [alpha] (0..1). */

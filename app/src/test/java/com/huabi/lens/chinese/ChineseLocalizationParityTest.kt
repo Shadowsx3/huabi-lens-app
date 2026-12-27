@@ -183,6 +183,15 @@ class ChineseLocalizationParityTest {
             "emulator_language_en", "emulator_language_ja", "emulator_language_zh_cn",
             "emulator_language_zh_tw", "emulator_library_file_meta", "emulator_settings_summary",
             "gba_pad_btn_a", "gba_pad_btn_b", "gba_pad_btn_l", "gba_pad_btn_r",
+            "gba_pad_btn_x", "gba_pad_btn_y",
+            "console_analog_circle_pad", "console_pad_btn_circle", "console_pad_btn_cross",
+            "console_pad_btn_l1", "console_pad_btn_l2", "console_pad_btn_r1", "console_pad_btn_r2",
+            "console_pad_btn_square", "console_pad_btn_triangle", "console_pad_btn_zl", "console_pad_btn_zr",
+            "console_system_3ds", "console_system_gb", "console_system_gba", "console_system_nds",
+            "console_system_nes", "console_system_ps1", "console_system_psp", "console_system_snes",
+            "console_system_name_3ds", "console_system_name_gba", "console_system_name_nds",
+            "console_system_name_ps1", "console_system_name_psp", "emulator_language_ko",
+            "reader_anki_button",
             "ocr_catalog_profile_summary",
         )
         for ((tag, file) in locales) {

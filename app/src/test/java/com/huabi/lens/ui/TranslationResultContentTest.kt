@@ -982,11 +982,15 @@ class TranslationResultContentTest {
     }
 
     @Test
-    @Config(qualifiers = "w412dp-h360dp-mdpi")
+    @Config(qualifiers = "w412dp-h400dp-mdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `stacked, each text is fitted to half the scroll viewport`() {
+        // 400dp tall: at 360dp the fixture's text falls just under the
+        // smallest 16sp floor on both sides (cards grow past the half
+        // viewport), which the min-size floor is allowed to do; a page this
+        // tall lands the fit between the 16 and 24sp bounds the test checks.
         renderLongResult()
-        pinPage(412, 360)
+        pinPage(412, 400)
         assertEquals(ResultSectionsLayout.Arrangement.STACKED, arrangement)
         content.fitTextSizes()
         assertApart("the paired rule would size them otherwise", stackedRule(), pairedRule())

@@ -132,6 +132,10 @@ class ReaderLookupSettingsTest {
         val quoted = "「行く。」次は「帰る。」"
         assertEquals("「行く。」", ReaderSentence.sentenceAt(quoted, quoted.indexOf("行")))
         assertEquals("次は「帰る。」", ReaderSentence.sentenceAt(quoted, quoted.indexOf("次")))
+        val inner = "彼は「行く。」と言った。次。"
+        assertEquals("彼は「行く。」と言った。", ReaderSentence.sentenceAt(inner, inner.indexOf("言")))
+        assertEquals("次。", ReaderSentence.sentenceAt(inner, inner.indexOf("次")))
+        assertEquals("「行く。」", ReaderSentence.sentenceAt("「行く。」次。", 1))
         assertEquals("", ReaderSentence.sentenceAt("   ", 0))
         assertEquals("The end.", ReaderSentence.sentenceAt("The end.", 999))
         assertEquals("The end.", ReaderSentence.sentenceAt("The end.", 5))

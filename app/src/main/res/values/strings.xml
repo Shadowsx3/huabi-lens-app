@@ -62,7 +62,7 @@
          requested (dual-screen capture) and reassures about data
          handling. The trailing line is a step-by-step nav path through
          Android Settings; keep the arrows (→) and the app name. -->
-    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> needs the Accessibility permission to capture screenshots of the game screen on the top display while staying open on the bottom display.\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> does not read any UI content, monitor input, or access any personal data — it only takes screenshots when you tap Translate or start live mode.\n\nGo to Settings → Accessibility → Downloaded apps → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → Enable.</string>
+    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> needs the Accessibility permission to capture screenshots of the game screen on the top display while staying open on the bottom display.\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> does not read any UI content, monitor input, or access any personal data · it only takes screenshots when you tap Translate or start live mode.\n\nGo to Settings → Accessibility → Downloaded apps → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → Enable.</string>
 
     <!-- Positive button on the Accessibility-needed dialog: opens the
          system Accessibility Settings activity. -->
@@ -301,6 +301,8 @@
          word-detail sheet. No placeholders — each surface already shows the
          word itself elsewhere (the lens pill / the sheet header). -->
     <string name="word_detail_no_definitions">No definitions found.</string>
+    <string name="word_detail_download_dictionary">Download dictionary</string>
+    <string name="word_detail_pack_missing">The %1$s dictionary isn\'t downloaded yet.</string>
 
     <!-- Shown in place of a word's definitions when the device cannot draw
          them: definitions are drawn by Android's built-in web component
@@ -818,7 +820,7 @@
 
     <!-- Body of the mandatory pack-upgrade alert. %1$s = the pack listing
          (one "Game Language (…)" / "Your Language (…)" entry per line). -->
-    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nThis update is required — the installed version is no longer supported. Update now, or delete it to choose another language.</string>
+    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nThis update is required · the installed version is no longer supported. Update now, or delete it to choose another language.</string>
 
     <!-- Destructive secondary button on the mandatory alert: removes the
          obsolete active pack without waiting for a replacement and returns to
@@ -858,7 +860,9 @@
     <!-- "Download offline models" warning cell (Concept B): shown when the active
          pair has no offline translation downloaded. %1$s = source language, %2$s = target. -->
     <string name="lang_section_offline_models_title">Download offline models</string>
-    <string name="lang_section_offline_models_subtitle">Offline translation for <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> isn\'t downloaded. The app still works online.</string>
+    <string name="lang_section_offline_models_subtitle">Offline translation for <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> isn\'t downloaded yet. Download the offline model to translate without a connection. Online translation stays off unless you add a service.</string>
+    <string name="lang_section_dictionary_missing_title">Dictionary pack needed</string>
+    <string name="lang_section_dictionary_missing_subtitle">The %1$s dictionary is not downloaded yet. Open Language setup to download it for offline lookups.</string>
 
     <!-- Empty-state when MediaProjection reports no eligible displays. -->
     <string name="settings_no_displays_found">No displays found</string>
@@ -884,10 +888,10 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <!-- Shown when online backends are unreachable due to no network. -->
-    <string name="note_mlkit_no_internet">⚠ No internet connection — showing offline translation (lower quality).</string>
+    <string name="note_mlkit_no_internet">⚠ No internet connection · showing offline translation (lower quality).</string>
 
     <!-- Shown when online backends are reachable but returning errors. -->
-    <string name="note_mlkit_service_unavailable">⚠ Translation service unavailable — showing offline translation (lower quality).</string>
+    <string name="note_mlkit_service_unavailable">⚠ Translation service unavailable · showing offline translation (lower quality).</string>
 
     <!-- Shown when the online backend is in a TRANSIENT cooldown (rate
          limit, server error, or a recent connection-failure ladder).
@@ -908,7 +912,7 @@
 
     <!-- Shown when a TG / Qwen / Gemma backend OOMed and we fell
          through to a lighter backend. -->
-    <string name="note_low_memory_fallback">⚠ Low memory — showing offline translation (lower quality).</string>
+    <string name="note_low_memory_fallback">⚠ Low memory · showing offline translation (lower quality).</string>
 
     <!-- Attribution line on the translation result, below the
          translated text. %1$s = backend display name (e.g. "DeepL"). -->
@@ -963,7 +967,7 @@
 
     <!-- Error toast shown when MediaProjection was revoked mid-session
          and live mode was forced to stop. -->
-    <string name="error_screen_capture_denied">Live mode stopped — screen capture permission was denied.</string>
+    <string name="error_screen_capture_denied">Live mode stopped · screen capture permission was denied.</string>
     <!-- Single-app ("game only") capture stream states. Pending l10n batch. -->
     <!-- Status message in the in-app panel while live mode is paused because the user's chosen single-app capture target left fullscreen (split screen / freeform); clears itself. -->
     <string name="error_single_app_not_fullscreen">Translation is paused. The captured app isn\'t filling the screen. It resumes when the app is fullscreen again.</string>
@@ -1248,6 +1252,8 @@
          asks the user's AI model how the word is used in the sentence the
          user was reading, and the answer takes the row's place. -->
     <string name="word_explain_ask">Explain how this word is used</string>
+    <string name="word_explain_builtin_source">Built-in guide</string>
+    <string name="word_explain_ask_ai">Ask AI instead</string>
 
     <!-- Skeleton/placeholder line under the Words header while
          tokenization is in flight. -->
@@ -1327,7 +1333,7 @@
     <string name="home_tour_2_title">Word meanings first</string>
     <string name="home_tour_2_body">Turn On starts the overlay. Definitions is the default: words on screen get tappable boxes, not automatic translations. Use the mode button to switch to Translation, Furigana (readings), Pinyin or None.</string>
     <string name="home_tour_3_title">The floating icon</string>
-    <string name="home_tour_3_body">Tap the floating icon to box the words on screen, then tap a word for its meaning. Hold it to open the quick menu (capture, auto-translate and more). Drag it to move the lens over words and see their meanings. Change any gesture later under Configure, Floating icon.</string>
+    <string name="home_tour_3_body">Tap the floating icon to box the words on screen, then tap a word for its meaning. Hold it to open the quick menu (capture, auto-translate and more). Drag it to move the lens over words and see their meanings. Change any gesture later from the floating icon card at the top of Home.</string>
     <string name="home_tour_4_title">Pick your language pair</string>
     <string name="home_tour_4_body">Source and target sit at the top. For Japanese, furigana adds small kana readings above kanji. Pinyin does the same for Chinese. Offline packs come first and online services stay off until you turn them on.</string>
     <string name="home_tour_5_title">A word card that teaches</string>
@@ -1335,11 +1341,11 @@
     <string name="home_tour_5_demo_tabs">Definitions  ·  Grammar</string>
     <string name="home_tour_5_demo_word">面白くなさすぎた</string>
     <string name="home_tour_5_demo_step1">1  Make it negative   面白くない</string>
-    <string name="home_tour_5_demo_step2">2  Attach すぎる   面白くなさすぎる</string>
+    <string name="home_tour_5_demo_step2">2  Replace ない with なさ + すぎる   面白くなさすぎる</string>
     <string name="home_tour_5_demo_step3">3  Past tense   面白くなさすぎた</string>
     <string name="home_tour_5_demo_caption">Tap a word inside a definition to open it in place.</string>
     <string name="home_tour_6_title">Configure</string>
-    <string name="home_tour_6_body">Dictionaries, extra dictionary files you import, offline models, overlay appearance, floating icon gestures and online services live here. Nothing leaves your phone unless you turn it on.</string>
+    <string name="home_tour_6_body">Capture &amp; overlay, translation services, hotkeys and appearance live under Configure. Dictionaries, extra dictionary imports, offline models, Anki and history live under Learning and Tools. Nothing leaves your phone unless you turn it on.</string>
     <string name="home_tour_7_title">Language learning</string>
     <string name="home_tour_7_body">Grammar notes, kanji and hanzi details, practice tools and one-tap flashcard export to Anki. Sentence cards keep the original text, reading and translation together.</string>
     <string name="home_tour_8_title">Tools for hard text</string>
@@ -1996,7 +2002,7 @@
 
     <!-- Title of the field-mapping screen.
          %1$s = the card-type display name. -->
-    <string name="anki_field_mapping_title">Configure <xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g></string>
+    <string name="anki_field_mapping_title">Configure <xliff:g id="card_type_name" example="sentence template sentence">%1$s</xliff:g></string>
 
     <!-- Save button at the top of the field-mapping screen. -->
     <string name="anki_field_mapping_save">Save</string>
@@ -2027,7 +2033,7 @@
     <string name="anki_models_unavailable">Couldn\'t reach your <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> app to look up card types. Try again in a moment.</string>
 
     <!-- Helper shown when the user selected a Basic-like card type. -->
-    <string name="anki_card_type_basic_no_mapping">Basic card types don\'t need a field mapping — Front and Back are filled automatically based on whether you\'re saving a word or a sentence.</string>
+    <string name="anki_card_type_basic_no_mapping">Basic card types don\'t need a field mapping · Front and Back are filled automatically based on whether you\'re saving a word or a sentence.</string>
 
     <!-- Title of the "Map this field to a content source" sheet.
          %1$s = the AnkiDroid field name being mapped. -->
@@ -2052,7 +2058,7 @@
 
     <!-- Sentinel "do nothing" option in the dropdown. -->
     <string name="anki_content_none">Empty</string>
-    <string name="anki_content_none_desc">Sends nothing — the <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> field stays empty.</string>
+    <string name="anki_content_none_desc">Sends nothing · the <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> field stays empty.</string>
 
     <!-- Headword / dictionary form of the selected word. -->
     <string name="anki_content_expression">Word / headword</string>
@@ -2118,34 +2124,34 @@
     <!-- Picker option label: pitch-accent position source. -->
     <string name="anki_content_pitch_position">Pitch-accent position</string>
     <!-- Picker option description for “Pitch-accent position”; the example shows the comma-separated downstep format. -->
-    <string name="anki_content_pitch_position_desc">Pitch-accent downstep position(s) for the highlighted word, comma-separated. For <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'s “PitchPosition” or <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>\'s “PAOverride”. Example: 0,2</string>
+    <string name="anki_content_pitch_position_desc">Pitch-accent downstep position(s) for the highlighted word, comma-separated. For <xliff:g id="brand_lapis" example="sentence template">sentence template</xliff:g>\'s “PitchPosition” or <xliff:g id="brand_jpmn" example="mining template">mining template</xliff:g>\'s “PAOverride”. Example: 0,2</string>
 
     <!-- Picker option label: full frequency list (★ rating plus dictionary values). -->
     <string name="anki_content_frequency_values">Frequency list</string>
     <!-- Picker option description for “Frequency list”. -->
-    <string name="anki_content_frequency_values_desc">The ★ rating plus every frequency-dictionary value for the highlighted word, as a list. For <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'s “Frequency”.</string>
+    <string name="anki_content_frequency_values_desc">The ★ rating plus every frequency-dictionary value for the highlighted word, as a list. For <xliff:g id="brand_lapis" example="sentence template">sentence template</xliff:g>\'s “Frequency”.</string>
 
     <!-- Picker option label: JPMN-styled variant of the frequency list. -->
-    <string name="anki_content_frequency_stylized">Frequency list (JPMN style)</string>
+    <string name="anki_content_frequency_stylized">Frequency list (mining template style)</string>
     <!-- Picker option description for “Frequency list (JPMN style)”. -->
-    <string name="anki_content_frequency_stylized_desc">The same frequency list, emitted in <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>\'s own styled format for its “FrequenciesStylized” field. Use only on <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> cards.</string>
+    <string name="anki_content_frequency_stylized_desc">The same frequency list, emitted in <xliff:g id="brand_jpmn" example="mining template">mining template</xliff:g>\'s own styled format for its “FrequenciesStylized” field. Use only on <xliff:g id="brand_jpmn" example="mining template">mining template</xliff:g> cards.</string>
 
     <!-- Picker option label: numeric frequency-sort value. -->
     <string name="anki_content_frequency_harmonic">Frequency sort number</string>
     <!-- Picker option description for “Frequency sort number”; rendered the same way as a plain number. -->
-    <string name="anki_content_frequency_harmonic_desc">A single number for ordering cards by frequency, the harmonic mean of the word\'s dictionary frequencies (lower = more frequent). For <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'s “FreqSort” or <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>\'s “FrequencySort”.</string>
+    <string name="anki_content_frequency_harmonic_desc">A single number for ordering cards by frequency, the harmonic mean of the word\'s dictionary frequencies (lower = more frequent). For <xliff:g id="brand_lapis" example="sentence template">sentence template</xliff:g>\'s “FreqSort” or <xliff:g id="brand_jpmn" example="mining template">mining template</xliff:g>\'s “FrequencySort”.</string>
 
     <!-- The two “Yomitan format” options below appear in the same “Map field” picker. “Yomitan” is a browser dictionary extension and “Lapis” a community card template; both are brand names. “Yomitan format” means the HTML that Yomitan itself writes into a card, which card types made for Yomitan expect and style themselves. -->
 
     <!-- Picker option label: every dictionary's definitions of the word, in Yomitan's HTML. -->
     <string name="anki_content_glossary">Definitions (<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> format)</string>
     <!-- Picker option description for “Definitions (Yomitan format)”. “Glossary” is the name of a Lapis field, shown as written. -->
-    <string name="anki_content_glossary_desc">Every dictionary\'s definitions of the highlighted word, written the way <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> writes them. For card types made for <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, such as <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'s “Glossary”.</string>
+    <string name="anki_content_glossary_desc">Every dictionary\'s definitions of the highlighted word, written the way <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> writes them. For card types made for <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, such as <xliff:g id="brand_lapis" example="sentence template">sentence template</xliff:g>\'s “Glossary”.</string>
 
     <!-- Picker option label: the definitions from one dictionary only, in Yomitan's HTML. The “main dictionary” is the one highest in the user's own dictionary order that has the word; the built-in dictionary has a place in that order too. -->
     <string name="anki_content_glossary_primary">Main dictionary (<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> format)</string>
     <!-- Picker option description for “Main dictionary (Yomitan format)”. “MainDefinition” is the name of a Lapis field, shown as written. -->
-    <string name="anki_content_glossary_primary_desc">Only the first dictionary in your order that has the highlighted word, written the way <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> writes it. For <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'s “MainDefinition”.</string>
+    <string name="anki_content_glossary_primary_desc">Only the first dictionary in your order that has the highlighted word, written the way <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> writes it. For <xliff:g id="brand_lapis" example="sentence template">sentence template</xliff:g>\'s “MainDefinition”.</string>
 
     <!-- Picker option label: the free-text note the user types on the card editor (the box headed by anki_group_notes; keep the two the same word). -->
     <string name="anki_content_notes">Notes</string>
@@ -2161,13 +2167,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">Vocabulary card marker (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">Emits \"x\" on word-mode sends only — use for template fields like <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g>\'s “Is Vocabulary Card”.</string>
+    <string name="anki_content_flag_vocabulary_desc">Emits \"x\" on word-mode sends only · use for template fields like <xliff:g id="brand_migaku" example="vocabulary template">vocabulary template</xliff:g>\'s “Is Vocabulary Card”.</string>
 
     <string name="anki_content_flag_sentence">Sentence card marker (x)</string>
-    <string name="anki_content_flag_sentence_desc">Emits \"x\" on sentence-mode sends only — use for template fields like <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'s or <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>\'s “IsSentenceCard”.</string>
+    <string name="anki_content_flag_sentence_desc">Emits \"x\" on sentence-mode sends only · use for template fields like <xliff:g id="brand_lapis" example="sentence template">sentence template</xliff:g>\'s or <xliff:g id="brand_jpmn" example="mining template">mining template</xliff:g>\'s “IsSentenceCard”.</string>
 
     <string name="anki_content_flag_targeted_sentence">Targeted sentence card marker (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">Emits \"x\" on sentence sends that have a highlighted target word — use for <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>\'s “IsTargetedSentenceCard”.</string>
+    <string name="anki_content_flag_targeted_sentence_desc">Emits \"x\" on sentence sends that have a highlighted target word · use for <xliff:g id="brand_jpmn" example="mining template">mining template</xliff:g>\'s “IsTargetedSentenceCard”.</string>
 
     <string name="anki_content_flag_always_on">Always-on marker (x)</string>
     <string name="anki_content_flag_always_on_desc">Always emits \"x\". Use for template fields you want unconditionally enabled.</string>
@@ -2298,7 +2304,7 @@
          to enter their own OpenAI-compatible server's URL. -->
     <string name="llm_backend_base_url_custom_hint">Enter your backend\'s URL</string>
     <!-- Inline EditText error under the custom base-URL field: malformed URL, or http:// to a non-local host. -->
-    <string name="llm_backend_base_url_invalid">Use https:// — http:// is only allowed for a local or LAN address</string>
+    <string name="llm_backend_base_url_invalid">Use https:// · http:// is only allowed for a local or LAN address</string>
 
     <!-- "Get API key" cell title.  %1$s = backend display name
          (e.g. "OpenAI"). -->
@@ -3051,7 +3057,7 @@
     <string name="hymt_legal_message"><xliff:g id="brand_tencent" example="Tencent">Tencent</xliff:g>\'s <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> model is licensed under the <xliff:g id="license_name" example="Tencent HY Community License Agreement">Tencent HY Community License Agreement</xliff:g>. This license excludes use within the European Union, United Kingdom, and South Korea.\n\nBy tapping "I Agree", you affirm and warrant that:\n\n(1) You are not currently residing or located within the EU, UK, or South Korea.\n\n(2) You will not use the outputs of this model to improve any other AI model (per <xliff:g id="license_section" example="§5(b)">§5(b)</xliff:g> of the license).</string>
 
     <!-- Agree (proceed) button.  Brand stays. -->
-    <string name="hymt_legal_agree">I Agree — Enable <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
+    <string name="hymt_legal_agree">I Agree · Enable <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
 
     <!-- Cancel button on the legal dialog. -->
     <string name="hymt_legal_cancel">Cancel</string>
@@ -3127,7 +3133,7 @@
          double-space icon-glyph slot.
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="degraded_warning_offline">Offline — translation quality is reduced</string>
+    <string name="degraded_warning_offline">Offline · translation quality is reduced</string>
     <!-- Warning-pill label while the online service is in a TRANSIENT
          cooldown (rate limit / server error / connection ladder).  Keep
          it short (single pill line).  %1$s is a locale clock time
@@ -3141,7 +3147,7 @@
          service.  No retry time on purpose: the user has to fix the
          account, waiting won't help. -->
     <string name="degraded_warning_account">Service account problem. Quality reduced</string>
-    <string name="degraded_warning_low_memory">Low memory — translation quality is reduced</string>
+    <string name="degraded_warning_low_memory">Low memory · translation quality is reduced</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          TRANSLATION ERROR PILL — a small pill at the top of the game
@@ -3260,6 +3266,8 @@
     <string name="translation_log_edit_unavailable">Translation log area editor is not available right now.</string>
     <string name="region_overlay_translation_log_instruction">Drag the box where the translation log should appear</string>
     <string name="settings_translation_log_title">Translation log overlay</string>
+    <string name="settings_translation_log_show">Show translation log</string>
+    <string name="settings_auto_touch_allow">Allow touch passthrough</string>
     <string name="settings_translation_log_subtitle">Append detected lines and their translations to a floating log over the game during auto scan.</string>
     <string name="settings_translation_log_edit_title">Edit log area</string>
     <string name="settings_translation_log_edit_subtitle">Drag and resize where the translation log appears on the game screen.</string>
@@ -3608,7 +3616,7 @@
 
     <!-- Subtitle clause shown when more than one capture display is
          selected — discloses that the toggle is overridden. -->
-    <string name="settings_hide_overlays_ignored_multi_display">Ignored when more than one display is selected — overlays render on each.</string>
+    <string name="settings_hide_overlays_ignored_multi_display">Ignored when more than one display is selected · overlays render on each.</string>
 
     <!-- Row title for the "touching screen refreshes translation" toggle. -->
     <string name="settings_touches_refresh_title">Touching screen refreshes translation</string>
@@ -3866,7 +3874,7 @@
     <string name="crash_email_subject"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> crash – v<xliff:g id="version" example="2.2.0">%1$s</xliff:g></string>
 
     <!-- Crash-report email body. -->
-    <string name="crash_email_body">Steps to reproduce:\n\n(Optional — describe what you were doing when this happened.)\n\nDevice info is included in the attached file.</string>
+    <string name="crash_email_body">Steps to reproduce:\n\n(Optional · describe what you were doing when this happened.)\n\nDevice info is included in the attached file.</string>
 
     <!-- Title of the app chooser for the crash-report email. -->
     <string name="crash_email_chooser_title">Send crash report</string>
@@ -4051,6 +4059,7 @@
 
     <string name="settings_header_auto_translate">Auto-translate</string>
     <string name="settings_header_capture_display">Capture display</string>
+    <string name="display_fallback_name">Display %1$d</string>
     <string name="settings_header_online_translations">Online translations</string>
     <string name="settings_header_offline_translations">Offline translations</string>
     <!-- OCR engine section (Settings → Capture &amp; overlay): one cell per
@@ -4417,7 +4426,7 @@
     <!-- Body of the delete-confirmation alert (dictionary in one section). -->
     <string name="yomitan_delete_message">This removes the imported dictionary from the app.</string>
     <!-- Body of the delete-confirmation alert when the dictionary shows in several sections. -->
-    <string name="yomitan_delete_message_multi">This dictionary appears in multiple sections — it will be removed from all of them.</string>
+    <string name="yomitan_delete_message_multi">This dictionary appears in multiple sections · it will be removed from all of them.</string>
     <!-- Destructive button of the delete-confirmation alert. -->
     <string name="yomitan_delete_confirm">Delete</string>
     <!-- Content description of the per-row delete (X) button on the Yomitan page. -->
@@ -4626,7 +4635,7 @@
     <!-- Content description of the back arrow on the camera screen. -->
     <string name="camera_back_cd">Back</string>
     <!-- Hint shown when a camera scan found no usable text (nothing detected, or everything failed the quality gates). -->
-    <string name="camera_no_text_hint">No readable text — try moving closer or tap to focus</string>
+    <string name="camera_no_text_hint">No readable text · try moving closer or tap to focus</string>
     <!-- Content description of the top-right button while auto-translate is running (tapping pauses it). -->
     <string name="camera_pause_cd">Pause auto-translate</string>
     <!-- Content description of the top-right button while auto-translate is paused (tapping resumes it). -->
@@ -4669,7 +4678,7 @@
 
     <!-- Anki hub-cell digest.  %1$s = selected deck name; %2$s = selected
          card-type name (each falls back to "Default" below). -->
-    <string name="settings_anki_digest">Deck <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Card type <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">Deck <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Card type <xliff:g id="card_type_name" example="sentence template sentence">%2$s</xliff:g></string>
     <!-- Fallback name shown in the Anki digest when no deck / card type
          has been chosen yet. -->
     <string name="settings_anki_default">Default</string>
@@ -4790,7 +4799,7 @@
     <string name="tts_no_engine_dialog_title">No Text-to-Speech</string>
 
     <!-- Body of the same dialog. -->
-    <string name="tts_no_engine_dialog_message">No text-to-speech engine is available to read words aloud. Install one — or, if your device already has an engine, enable it in Android\'s settings.</string>
+    <string name="tts_no_engine_dialog_message">No text-to-speech engine is available to read words aloud. Install one · or, if your device already has an engine, enable it in Android\'s settings.</string>
 
     <!-- Button on the no-engine dialog that opens Google's TTS Play
          Store listing. -->
@@ -4888,7 +4897,7 @@
     <!-- Row label for a captureable display.  %1$d = the integer
          display id assigned by Android; %2$s = the display's name
          (free-form, often the panel marketing name). -->
-    <string name="capture_display_row_label">Display <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">Display <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states).
@@ -5639,6 +5648,7 @@
     <string name="sluka_hide_known_subtitle">Keep words Sluka marks Known or Ignored out of the tap-to-lookup word boxes. Learning and new words stay visible.</string>
     <string name="def_grammar_heading">Grammar</string>
     <string name="compact_lookup_first_hint">Tap a word to see its meaning. Hold the icon for the menu, drag to look up words. Tap outside to close.</string>
+    <string name="compact_lookup_first_hint_auto">Tap a word to see its meaning. Auto keeps watching for new text. Hold the icon for the menu, tap Pause Auto to stop.</string>
 
     <!-- ══════════ Companion web (second-screen page) ══════════ -->
     <string name="settings_cell_companion">Companion web</string>
@@ -5656,7 +5666,7 @@
     <string name="companion_share_address">Share address</string>
     <string name="companion_address_copied">Address copied</string>
     <string name="companion_no_wifi">No Wi-Fi address found. Connect this device and the game device to the same Wi-Fi network. The server is still running on this device.</string>
-    <string name="companion_retroarch_note">The live view uses the screen capture built into Huabi Lens. With the built-in GBA emulator, the companion streams the game screen itself (just the game, no phone chrome); otherwise it shows the screen capture you granted.</string>
+    <string name="companion_retroarch_note">The live view uses the screen capture built into Huabi Lens. With the built-in retro emulator, the companion streams the game screen itself (just the game, no phone chrome); otherwise it shows the screen capture you granted.</string>
 
     <!-- ══════════ Settings page polish: Sluka and Companion web helpers ══════════ -->
     <string name="sluka_section_connection">Connection</string>
@@ -5679,10 +5689,10 @@
     <string name="thanks_group_language_title">OCR, translation and language</string>
     <string name="thanks_group_language_body">• Google ML Kit: on-device OCR and translation\n• Sudachi and SudachiDict, including UniDic (Apache 2.0)\n• Yomitan: deinflection rules, tests and dictionary format (GPL 3.0)\n• HanLP (Apache 2.0)\n• KOMORAN (Apache 2.0)\n• Apache Lucene and Snowball stemmers (Apache 2.0)\n• OpenCC4j (Apache 2.0)\n• MNN (Apache 2.0)\n• PaddleOCR and PP-OCR models (Apache 2.0)\n• OpenCV (Apache 2.0)\n• Silero VAD (MIT)\n• slimt and Marian NMT (GPL-2.0-or-later; Marian components MPL 2.0)\n• Meiki OCR (LGPL 3.0)\n• MangaOCR and Manga109-s (Apache 2.0; Manga109-s dataset terms)\n• PyThaiNLP newmm segmentation (Apache 2.0)\n• Line-grouping ideas from docTR and EasyOCR (Apache 2.0)\n• Camera tracking inspired by offline-translator (GPL 3.0 / MIT)</string>
     <string name="thanks_group_data_title">Dictionaries, data and audio</string>
-    <string name="thanks_group_data_body">• JMdict, KANJIDIC2 and JMnedict (EDRDG)\n• CC-CEDICT, CFDICT and HanDeDict\n• Unihan, Unicode Han Database (Unicode License v3)\n• Wiktionary via kaikki.org (CC BY-SA)\n• Tatoeba (CC BY 2.0)\n• PanLex (CC0)\n• wordfreq (rspeer)\n• Camel Morph MSA (CC BY 4.0, modified)\n• Arramooz (GPL 3.0)\n• Morfologik and PoliMorf (BSD-2-Clause)\n• Jiten (CC BY-SA 4.0)\n• Wikimedia Commons pronunciation audio (per-clip licenses)\n• OpenJLPT grammar data (CC BY-SA 4.0; built on JMdict/KANJIDIC2, Jonathan Waller\'s lists and Tatoeba)</string>
+    <string name="thanks_group_data_body">• JMdict, KANJIDIC2 and JMnedict (EDRDG)\n• CC-CEDICT, CFDICT and HanDeDict\n• Unihan, Unicode Han Database (Unicode License v3)\n• Wiktionary via kaikki.org (CC BY-SA)\n• Kengdic Korean dictionary (MPL-2.0 / LGPL-2.0-or-later)\n• Tatoeba (CC BY 2.0)\n• PanLex (CC0)\n• wordfreq (rspeer)\n• Camel Morph MSA (CC BY 4.0, modified)\n• Arramooz (GPL 3.0)\n• Morfologik and PoliMorf (BSD-2-Clause)\n• Jiten (CC BY-SA 4.0)\n• Wikimedia Commons pronunciation audio (per-clip licenses)\n• OpenJLPT grammar data (CC BY-SA 4.0; built on JMdict/KANJIDIC2, Jonathan Waller\'s lists and Tatoeba)</string>
     <string name="thanks_group_integrations_title">Integrations and optional models</string>
     <string name="thanks_group_integrations_body">• AnkiDroid: flashcard integration\n• Lingva: online translation\n• Sluka: optional known-word sync server\n• Optional model packs: Gemma 4 E2B, Qwen 3.5 and 2.5, Hy-MT3, Hy-MT2 and Hunyuan-MT (Apache 2.0 or their own model licenses)\n• Firefox Translations / Bergamot models (CC BY-SA 4.0)
-• Built-in GBA emulator: LibretroDroid (GPL-3.0) and mGBA libretro core (MPL-2.0)</string>
+• Built-in retro emulator: LibretroDroid (GPL-3.0) with mGBA (MPL-2.0), melonDS DS (GPL-3.0-or-later), Nestopia (GPL-2.0-or-later), bsnes (GPL-3.0-only), PCSX-ReARMed (GPL-2.0-or-later), PPSSPP (GPL-2.0-or-later) and Azahar (GPL-3.0-or-later, built with its CPU software renderer) libretro cores</string>
     <string name="thanks_credits_footer">Huabi Lens is free software under the GNU GPL v3, with its own name, package and icon.</string>
 
     <!-- ══════════ Grammar guide (bundled OpenJLPT grammar database) ══════════ -->
@@ -5805,7 +5815,17 @@
     <string name="compact_scan_ready">Tap a word · auto-scan on</string>
     <string name="compact_scan_updated">Screen updated · tap a word</string>
     <string name="compact_scan_no_text">No new text found · still watching</string>
+    <string name="compact_scan_ready_once">Tap a word to look it up</string>
+    <string name="compact_scan_failed_watch">Could not read this screen · still watching</string>
+    <string name="compact_scan_waiting">No text on screen yet · still watching</string>
+    <string name="compact_scan_ready_display">Auto-scan on · turn on touch passthrough to tap words</string>
+    <string name="compact_scan_updated_display">Screen updated · touch passthrough off</string>
+    <string name="compact_scan_refresh_failed">Couldn\'t read the new screen · retrying</string>
     <string name="word_log_show_more">Show %1$d more words</string>
+    <string name="word_log_share_empty">No words to share in this view.</string>
+    <string name="word_log_share_subject">Huabi Lens word list</string>
+    <string name="word_log_share_chooser">Share word list</string>
+    <string name="word_log_share">Share word list (TSV)</string>
     <string name="def_grammar_base">Dictionary form</string>
     <string name="onboarding_capture_skip">Continue without overlay</string>
     <string name="sluka_pairing_hint">Have a pairing code? Enter it as the user name and leave the password empty.</string>
@@ -5815,9 +5835,9 @@
     <string name="grammar_guide_summary_chinese">Chinese grammar points, HSK 1 to HSK 6</string>
     <string name="grammar_guide_attribution_chinese">Grammar explanations and Chinese examples originally written for Huabi Lens.</string>
     <string name="grammar_guide_title_korean">Korean grammar guide</string>
-    <string name="grammar_guide_summary_korean">Korean grammar notes are on the way</string>
-    <string name="grammar_guide_empty_korean">Korean grammar notes are not bundled yet. Word meanings and readings work now; grammar guidance is coming in a future update.</string>
-    <string name="grammar_guide_attribution_korean">Korean readings follow the Revised Romanization of Korean.</string>
+    <string name="grammar_guide_summary_korean">Core Korean grammar patterns with examples, from beginner to upper-intermediate</string>
+    <string name="grammar_guide_empty_korean">No Korean grammar points match your search.</string>
+    <string name="grammar_guide_attribution_korean">Original Korean grammar guide. Examples use the Revised Romanization of Korean.</string>
     <string name="word_speak_cd">Read word aloud</string>
     <string name="tts_error_no_engine">No text-to-speech engine is available</string>
     <string name="tts_error_lang_unsupported">Text-to-speech isn\'t available for %1$s</string>
@@ -5825,4 +5845,7 @@
     <string name="grammar_guide_clear_filters">Clear search and filters</string>
     <string name="anki_deck_profile_delete_confirm">Tap again to delete this profile</string>
     <string name="anki_deck_profile_deleting">Deleting profile...</string>
+    <string name="home_play_section">Play &amp; look up</string>
+    <string name="home_tour_play_title">8 retro consoles and text scanning, up front</string>
+    <string name="home_tour_play_body">The built-in retro emulator for GBA, Game Boy, DS, NES, SNES, PlayStation, PSP and 3DS now sits near the top of Home, next to the text-scanning tools. Open it to play your own games with tap-to-look-up, or choose a text reader and save profiles for different kinds of text.</string>
 </resources>

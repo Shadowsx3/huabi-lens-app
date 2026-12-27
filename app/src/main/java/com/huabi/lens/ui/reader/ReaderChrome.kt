@@ -25,6 +25,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huabi.lens.R
 import com.huabi.lens.reader.BookFormat
+import com.huabi.lens.ui.retro.onFillInk
 import com.huabi.lens.ui.retro.LocalRetroStyle
 import com.huabi.lens.ui.retro.RetroButton
 import com.huabi.lens.ui.retro.retroHardCase
@@ -105,7 +109,7 @@ fun ReaderChipButton(
         selected -> retro.accent
         else -> retro.panelSoft
     }
-    val foreground = textColor ?: if (selected) retro.titleInk else retro.text
+    val foreground = textColor ?: if (selected) onFillInk(retro.accent) else retro.text
     Box(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.45f)
@@ -114,6 +118,10 @@ fun ReaderChipButton(
             .background(background)
             .border(1.5.dp, retro.ink, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics {
+                if (selected) this.selected = true
+                if (!enabled) disabled()
+            }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -140,10 +148,11 @@ fun ReaderActionButton(
 ) {
     val retro = LocalRetroStyle.current
     val bg = fill ?: retro.accent
-    val fg = if (fill == null || fill == retro.accent) retro.titleInk else retro.text
+    val fg = if (fill == null || fill == retro.accent) onFillInk(bg) else retro.text
     Box(modifier = modifier.alpha(if (enabled) 1f else 0.45f)) {
         RetroButton(
-            onClick = { if (enabled) onClick() },
+            onClick = onClick,
+            enabled = enabled,
             fill = bg,
             modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 48.dp),
             elevation = if (compact) 2.dp else 3.dp,

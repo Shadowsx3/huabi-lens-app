@@ -1,6 +1,7 @@
 package com.huabi.lens.news
 
 import android.content.Context
+import com.huabi.lens.Prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -96,11 +97,13 @@ class NewsRepository(
             if (existing != null) {
                 state to existing
             } else {
+                val canonicalLanguage = NewsLanguages.canonical(language)
                 val source = NewsSources.customSource(
                     id = id,
                     name = cleanName,
                     url = trimmedUrl,
-                    language = NewsLanguages.canonical(language),
+                    language = canonicalLanguage,
+                    level = if (NewsLanguages.isKorean(canonicalLanguage)) "B1" else "N3",
                 )
                 state.copy(customSources = state.customSources + source) to source
             }
@@ -776,10 +779,24 @@ class NewsRepository(
         private const val MAX_HISTORY: Int = 300
         private const val DAY_MS: Long = 24L * 60L * 60L * 1000L
 
-        /** Production repository rooted at `filesDir/news_cache`. */
-        fun open(context: Context, fetcher: NewsFetcher = HttpNewsFetcher()): NewsRepository = NewsRepository(
-            fetcher = fetcher,
-            cacheDir = File(context.applicationContext.filesDir, "news_cache"),
-        )
+        /**
+         * Production repository rooted at `filesDir/news_cache`. Built-in
+         * feeds follow the learner's source language (Korean feeds for a
+         * Korean learner, the Japanese pair otherwise) unless the caller
+         * passes an explicit [builtInSources] list.
+         */
+        fun open(
+            context: Context,
+            fetcher: NewsFetcher = HttpNewsFetcher(),
+            builtInSources: List<NewsSource>? = null,
+        ): NewsRepository {
+            val appContext = context.applicationContext
+            val sources = builtInSources ?: NewsSources.defaultsFor(Prefs(appContext).sourceLangId)
+            return NewsRepository(
+                fetcher = fetcher,
+                cacheDir = File(appContext.filesDir, "news_cache"),
+                builtInSources = sources,
+            )
+        }
     }
 }

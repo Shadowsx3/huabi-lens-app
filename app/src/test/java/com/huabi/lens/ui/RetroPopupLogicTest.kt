@@ -112,4 +112,16 @@ class RetroPopupLogicTest {
         assertEquals(null, WordPopupLogic.singleRange("は今日は", "は"))
         assertEquals(null, WordPopupLogic.singleRange("今日は", "ない"))
     }
+
+    @Test
+    fun `Latin periods split sentences and clauses without splitting decimals`() {
+        assertEquals(listOf("Hello", "World"), WordPopupLogic.compositionSegments("Hello. World."))
+        assertEquals(listOf("3.14", "is", "pi"), WordPopupLogic.compositionSegments("3.14 is pi."))
+        assertTrue(WordPopupLogic.isMultiSentence("Hello. World."))
+        assertFalse(WordPopupLogic.isMultiSentence("Version 3.14 is out."))
+        assertEquals(listOf("Hello.", "World."), WordPopupLogic.splitSentences("Hello. World."))
+        val pieces = WordPopupLogic.compositionPieces("Hello. World.")
+        assertEquals(listOf("Hello", "World"), pieces.map { it.text })
+        assertEquals("World", "Hello. World.".substring(pieces[1].start, pieces[1].end))
+    }
 }

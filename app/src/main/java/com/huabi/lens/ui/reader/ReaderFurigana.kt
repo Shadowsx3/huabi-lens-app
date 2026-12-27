@@ -41,7 +41,9 @@ object ReaderFurigana {
         var i = 0
         while (i < surface.length) {
             val cp = surface.codePointAt(i)
-            val allowed = isHanCodePoint(cp) || cp in 0x3040..0x30FF
+            // Hiragana only: a mixed kanji+katakana token (生ビール) must
+            // not get a whole-token reading over its katakana part.
+            val allowed = isHanCodePoint(cp) || cp in 0x3040..0x309F
             if (!allowed) return false
             i += Character.charCount(cp)
         }

@@ -57,6 +57,9 @@ internal object DefinitionsDocument {
         val panel: Int,
         /** Root font size in CSS px (surface scale already applied). */
         val baseFontSizePx: Float,
+        /** Caution / warning colour for a non-standard form chip; defaults
+         *  to the accent when a surface does not supply one. */
+        val warning: Int = accent,
     )
 
     /**
@@ -449,6 +452,7 @@ ruby.zh-py > rt, .zh-rt { font-size: .52em; font-weight: 600; font-style: normal
             "--pt-link" to cssHex(theme.link),
             "--pt-chip" to cssAlpha(t.text, 0.10f),
             "--pt-common" to cssAlpha(t.accent, 0.16f),
+            "--pt-warning" to cssHex(t.warning),
             // Yomitan's theme contract: dictionary CSS adapts to dark mode
             // through these.
             "--text-color" to fg,
@@ -529,7 +533,10 @@ ruby.zh-py > rt, .zh-rt { font-size: .52em; font-weight: 600; font-style: normal
      * while the viewport has no width (both rules are the first shell's,
      * for the same reasons).
      */
-    fun documentShellHtml(): String = """<!doctype html>
+    fun documentShellHtml(
+        prevPageLabel: String = "Previous page",
+        nextPageLabel: String = "Next page",
+    ): String = """<!doctype html>
 <html><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -629,7 +636,7 @@ $DOCUMENT_JS
         if (!pager) {
           pager = document.createElement('div');
           pager.className = 'def-pager';
-          pager.innerHTML = '<button type="button" class="def-pg-btn" data-def-page="prev" aria-label="Previous page">‹</button><span class="def-pg-label"></span><button type="button" class="def-pg-btn" data-def-page="next" aria-label="Next page">›</button>';
+          pager.innerHTML = '<button type="button" class="def-pg-btn" data-def-page="prev" aria-label="${jsHtmlAttr(prevPageLabel)}">‹</button><span class="def-pg-label"></span><button type="button" class="def-pg-btn" data-def-page="next" aria-label="${jsHtmlAttr(nextPageLabel)}">›</button>';
           body.appendChild(pager);
         }
         pager.style.display = 'flex';
@@ -884,7 +891,7 @@ $DOCUMENT_JS
 [dir=rtl] .acts { margin-left: -2px; margin-right: auto; }
 .acts > .act:first-child { margin: 0 0 0 -2px; }
 [dir=rtl] .acts > .act:first-child { margin: 0 -2px 0 0; }
-.act.chev { position: absolute; top: 0; right: 0; width: 20px; margin: 0; color: var(--pt-hint); }
+.act.chev { position: absolute; top: 0; right: 0; width: 20px; margin: 0; color: var(--pt-hint); pointer-events: none; }
 [dir=rtl] .act.chev { right: auto; left: 0; margin: 0; }
 /* Lit while its answer is open. */
 .act.explain.on { color: var(--pt-accent); }
@@ -1242,7 +1249,7 @@ html.retro.tabs .pt-tab.on {
   background: var(--pt-retro-yellow); border-color: var(--pt-retro-ink);
   color: var(--pt-retro-ink);
 }
-html.retro .row.cell { background: var(--pt-panel); }
+html.retro .row.cell:not(.stub) { background: var(--pt-panel); }
 html.retro .open-full {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 44px; margin: 12px 12px 6px auto; padding: 10px 16px; border-radius: 10px;
@@ -1260,7 +1267,10 @@ html.retro .act {
 }
 [dir=rtl] html.retro .act { margin: 0 8px 0 0; }
 html.retro .act.explain.on { background: var(--pt-retro-yellow); color: var(--pt-retro-ink); }
-html.retro .act.chev { border: 0; background: none; box-shadow: none; }
+html.retro .act.chev {
+  width: 20px; min-width: 20px; height: 40px; margin: 0;
+  border: 0; background: none; box-shadow: none; pointer-events: none;
+}
 html.retro .act:active { transform: translate(2px, 2px); box-shadow: none; }
 html.retro .chars {
   margin: 12px 0 0 0; padding: 10px 10px 8px;
@@ -2180,6 +2190,14 @@ html.retro .sentence-card .sent-text mark.sent-hl { color: #233017; }
   document.addEventListener('DOMContentLoaded', function () { grown.observe(rootEl()); });
 """
 
+    /**
+     * A label embedded in a single-quoted JS string that becomes an HTML
+     * attribute via innerHTML: HTML-escaped for the attribute, then safe
+     * inside the JS string literal.
+     */
+    private fun jsHtmlAttr(s: String): String =
+        htmlEscape(s).replace("\\", "\\\\").replace("\n", " ").replace("\r", " ")
+
     // ── Content ─────────────────────────────────────────────────────────
 
     /** One chip of a document's meta row: the Common pill, the ★ run, a
@@ -2388,8 +2406,9 @@ html.retro .sentence-card .sent-text mark.sent-hl { color: #233017; }
             val kept = group.senses.withIndex()
                 .filter { importedCuration == null || base + it.index !in importedCuration.removed }
             // Every sense removed: the group drops out, as it does from the
-            // card ([WordCardDefinition.importedGroups]).
-            if (group.senses.isNotEmpty() && kept.isEmpty()) continue
+            // card ([WordCardDefinition.importedGroups]). A group with no
+            // senses is no dictionary to title either.
+            if (kept.isEmpty()) continue
             sb.append("<section class=\"dict-group\">")
             // The dictionary's scope opens on its glossary alone: on the
             // section, its rules could reach the headers, a flat row and the

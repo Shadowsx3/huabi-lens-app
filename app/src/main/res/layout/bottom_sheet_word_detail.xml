@@ -19,7 +19,7 @@
         <LinearLayout
             android:id="@+id/wordDetailToolbar"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="68dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:background="?attr/ptBg"
@@ -85,9 +85,9 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
         android:layout_marginStart="18dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="60dp"
-        android:textSize="38sp"
+        android:textSize="36sp"
         android:textStyle="bold"
         android:textColor="?attr/ptText"
         android:letterSpacing="-0.02" />

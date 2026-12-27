@@ -60,6 +60,20 @@ object OfflineFallbackTranslators {
      *  `forPair("en", target)`. */
     fun forTarget(target: String): WordTranslator? = forPair("en", target)
 
+    /**
+     * Offline translator for full sentences (News study reader, game dialogue
+     * panel): the fast NMT tier first, then any enabled on-device LLM the user
+     * installed. Still never online; word-tap glosses keep [forPair] so a popup
+     * never stalls on a slow generation.
+     */
+    fun forSentencePair(source: String, target: String): WordTranslator? {
+        if (source.equals(target, ignoreCase = true)) return null
+        val candidates = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+            sentenceFallbackCandidates(source, target)
+        }
+        return WordTranslator { text -> waterfall(candidates.value, text, source, target) }
+    }
+
     /** Tries each offline-fallback candidate (priority order) for [source]→[target],
      *  falling through on failure. Throws if none succeed — the caller's catch then
      *  surfaces the original text. Cancellation always propagates. */
@@ -97,3 +111,12 @@ object OfflineFallbackTranslators {
 internal fun offlineFallbackCandidates(source: String, target: String): List<TranslationBackend> =
     TranslationBackendRegistry.orderedBackends()
         .filter { it.usableAsOfflineFallback && it.isUsable(source, target) }
+
+/** Sentence-tier offline candidates: fast NMT plus enabled on-device LLMs. */
+internal fun sentenceFallbackCandidates(source: String, target: String): List<TranslationBackend> =
+    TranslationBackendRegistry.orderedBackends()
+        .filter {
+            (it.usableAsOfflineFallback ||
+                it is com.huabi.lens.translation.llm.OnDeviceLlmBackend) &&
+                it.isUsable(source, target)
+        }

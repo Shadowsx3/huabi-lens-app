@@ -305,12 +305,18 @@ class JitenDeconjugator private constructor(private val rules: List<JitenRule>) 
             val parsed = ArrayList<JitenRule>(array.length())
             for (i in 0 until array.length()) {
                 val obj = array.getJSONObject(i)
+                val detail = obj.optString("detail", "")
+                val conEnd = stringList(obj.opt("con_end")).map { ending ->
+                    // The bundled asset writes the polite command ending as
+                    // the placeholder ",*,"; its documented form is なさい.
+                    if (detail == "kind request" && ending == ",*,") "なさい" else ending
+                }
                 parsed.add(
                     JitenRule(
                         type = obj.optString("type", ""),
-                        detail = obj.optString("detail", ""),
+                        detail = detail,
                         decEnd = stringList(obj.opt("dec_end")),
-                        conEnd = stringList(obj.opt("con_end")),
+                        conEnd = conEnd,
                         contextRule = if (obj.has("contextrule") && !obj.isNull("contextrule")) obj.getString("contextrule") else null,
                         decTag = if (obj.has("dec_tag") && !obj.isNull("dec_tag")) stringList(obj.opt("dec_tag")) else null,
                         conTag = if (obj.has("con_tag") && !obj.isNull("con_tag")) stringList(obj.opt("con_tag")) else null,
@@ -335,22 +341,11 @@ class JitenDeconjugator private constructor(private val rules: List<JitenRule>) 
 }
 
 /**
- * Converts katakana letters (ァ..ヶ, ヽヾ) to the corresponding hiragana.
- * Prolonged sound marks (ー), kanji, punctuation and Latin text are preserved.
+ * Converts katakana letters (ァ..ヶ, ヽヾ, and half-width ｱ..ﾝ with their
+ * voicing marks) to the corresponding hiragana. Prolonged sound marks (ー),
+ * kanji, punctuation and Latin text are preserved.
  */
 fun katakanaToHiragana(text: String): String = katakanaToHiraganaInternal(text)
 
-private fun katakanaToHiraganaInternal(text: String): String {
-    val builder = StringBuilder(text.length)
-    for (ch in text) {
-        builder.append(
-            when (ch) {
-                in '\u30A1'..'\u30F6' -> ch - 0x60
-                '\u30FD' -> '\u309D'
-                '\u30FE' -> '\u309E'
-                else -> ch
-            }
-        )
-    }
-    return builder.toString()
-}
+private fun katakanaToHiraganaInternal(text: String): String =
+    com.huabi.lens.dictionary.Deinflector.katakanaToHiragana(text)

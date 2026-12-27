@@ -116,7 +116,7 @@ object ReaderOcrPageBuilder {
                 else c.copy(left = l, top = t, right = r, bottom = b, charOffset = c.charOffset - trimLead)
             }
             val tokenSpans = tokensByLine.getOrNull(lineIndex).orEmpty()
-            val merged = buildTokens(text, tokenSpans, raw.vertical, japaneseCounters = !isChineseLang(sourceLang))
+            val merged = buildTokens(text, tokenSpans, raw.vertical, japaneseCounters = usesJapaneseCounters(sourceLang))
             val words = if (merged.isNotEmpty()) {
                 merged.map { token ->
                     val surface = safeSubstring(text, token.start, token.endExclusive).ifEmpty { token.lookupForm }
@@ -163,10 +163,13 @@ object ReaderOcrPageBuilder {
         )
     }
 
-    private fun isChineseLang(sourceLang: String): Boolean {
+    /** Japanese counter readings and number+counter merges apply to Japanese
+     *  pages and to callers that do not declare a language (legacy/tests),
+     *  but never to Chinese, Korean or other languages. */
+    private fun usesJapaneseCounters(sourceLang: String): Boolean {
         val base = sourceLang.trim().lowercase(java.util.Locale.ROOT)
             .substringBefore('-').substringBefore('_')
-        return base == "zh" || base == "cmn" || base == "yue"
+        return base.isEmpty() || base == "ja"
     }
 
     private fun buildTokens(

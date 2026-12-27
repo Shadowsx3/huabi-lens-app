@@ -29,19 +29,19 @@ third-party marks are used.
 
 | File | Used for | Source |
 | --- | --- | --- |
-| `home.png` | Hero phone, gallery | Real Home screen, top (Traditional Chinese to English). |
+| `home.png` | Hero phone, gallery | Real Home screen, top (Korean to English). |
 | `ocr.png` | Hero back phone, gallery | Real OCR models and profiles screen. |
-| `grammar.png` | Gallery | Real Chinese grammar guide with a point expanded. |
-| `gba-library.png` | Emulator band card, gallery | Real GBA emulator library, empty state. |
+| `grammar.png` | Gallery | Real Korean grammar guide with a point expanded. |
+| `gba-library.png` | Emulator band card, gallery | Real retro game emulator library, empty state (8 consoles). |
 | `home-read.png` | Gallery wide row | Real Read and Immerse card. |
-| `tools.png` | Gallery wide row | Real Tools card from Home. |
-| `library.png` | Gallery wide row | Real Reading library screen. |
+| `tools.png` | Gallery wide row | Real Language learning card (Ask, Review deck, Anki, Yomitan, Sluka, Korean grammar guide). |
+| `library.png` | Gallery wide row | Real Reading library screen, empty state with Try a sample story. |
 | `scene.png` | Handheld LCD illustration | Original pixel-art scene and Japanese line created for this page. |
 
 The handheld console around `scene.png` is a CSS illustration modeled on the
 real app screen. If you replace screenshots, keep the same file names and
 dimensions, or update the `width` and `height` attributes in `index.html`.
-Aim for portrait PNGs 1080 x 2238 for the phone screens.
+Aim for portrait PNGs 1080 x 2238 for the phone screens (the taller empty console library shot is 1080 x 2498 and keeps its natural height).
 
 ## Deploying on GitHub Pages
 

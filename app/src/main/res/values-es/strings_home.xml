@@ -18,7 +18,7 @@
     <string name="home_tour_2_title">Primero el significado</string>
     <string name="home_tour_2_body">Activar inicia la superposición. Definiciones es el modo predeterminado: las palabras en pantalla reciben recuadros que puedes tocar, no traducciones automáticas. Usa el botón de modo para cambiar a Traducción, Furigana (lecturas), Pinyin o Ninguno.</string>
     <string name="home_tour_3_title">El icono flotante</string>
-    <string name="home_tour_3_body">Toca el icono flotante para marcar las palabras de la pantalla y luego toca una palabra para ver su significado. Mantenlo pulsado para abrir el menú rápido (captura, traducción automática y más). Arrástralo para mover la lupa sobre las palabras y ver sus significados. Cambia cualquier gesto después en Configurar, Icono flotante.</string>
+    <string name="home_tour_3_body">Toca el icono flotante para marcar las palabras de la pantalla y luego toca una palabra para ver su significado. Manténlo pulsado para abrir el menú rápido (captura, traducción automática y más). Arrástralo para mover la lupa sobre las palabras y ver sus significados. Cambia cualquier gesto después desde la tarjeta del icono flotante al inicio de la pantalla principal.</string>
     <string name="home_tour_4_title">Elige tu par de idiomas</string>
     <string name="home_tour_4_body">El origen y el destino están arriba. En japonés, el furigana añade lecturas pequeñas en kana sobre los kanji. El pinyin hace lo mismo en chino. Primero se usan los paquetes sin conexión y los servicios en línea siguen apagados hasta que los actives.</string>
     <string name="home_tour_5_title">Una ficha de palabra que enseña</string>
@@ -26,7 +26,7 @@
     <string name="home_tour_5_demo_tabs">Definiciones  ·  Gramática</string>
     <string name="home_tour_5_demo_caption">Toca una palabra dentro de una definición para abrirla en el mismo lugar.</string>
     <string name="home_tour_6_title">Configurar</string>
-    <string name="home_tour_6_body">Aquí están los diccionarios, los archivos de diccionario adicionales que importes, los modelos sin conexión, la apariencia de la superposición, los gestos del icono flotante y los servicios en línea. Nada sale de tu teléfono a menos que lo actives.</string>
+    <string name="home_tour_6_body">Captura y superposición, servicios de traducción, atajos y apariencia están en Configurar. Los diccionarios, las importaciones adicionales de diccionarios, los modelos sin conexión, Anki y el historial están en Aprendizaje y Herramientas. Nada sale de tu teléfono a menos que lo actives.</string>
     <string name="home_tour_7_title">Aprendizaje de idiomas</string>
     <string name="home_tour_7_body">Notas de gramática, detalles de kanji y hanzi, herramientas de práctica y exportación de tarjetas a Anki con un toque. Las tarjetas de oración conservan juntos el texto original, la lectura y la traducción.</string>
     <string name="home_tour_8_title">Herramientas para texto difícil</string>
@@ -48,8 +48,20 @@
     <string name="home_help_step_3_body">Abre la biblioteca de lectura, toca Importar libro y elige un archivo EPUB, PDF, CBZ o de texto de tu teléfono. Tus libros se quedan en este dispositivo.</string>
     <string name="home_help_open_reader">Abrir la biblioteca de lectura</string>
     <string name="home_help_close">Entendido</string>
+    <string name="home_help_heading_ko">¿Nuevo con el hangul? Empieza aquí</string>
+    <string name="home_help_summary_ko">Primero el hangul, las lecturas y cómo importar tu primer libro</string>
+    <string name="home_help_step_1_title_ko">Empieza por el hangul</string>
+    <string name="home_help_step_1_body_ko">El hangul se aprende rápido. Las frases cortas son más fáciles al principio: elige algo sencillo, como un cómic infantil, un libro ilustrado o una historia corta graduada.</string>
+    <string name="home_help_step_2_title_ko">Usa las lecturas (romanización)</string>
+    <string name="home_help_step_2_body_ko">En el lector, activa Lecturas para ver una ayuda de pronunciación sobre las palabras en coreano. Toca cualquier palabra para ver su lectura y su significado.</string>
+    <string name="home_help_heading_zh">¿Nuevo con los caracteres chinos? Empieza aquí</string>
+    <string name="home_help_summary_zh">Primero el pinyin, los caracteres y cómo importar tu primer libro</string>
+    <string name="home_help_step_1_title_zh">Empieza por el pinyin y los tonos</string>
+    <string name="home_help_step_1_body_zh">Aprende pronto algunos caracteres frecuentes y su pinyin. Las frases cortas son más fáciles al principio: elige algo sencillo, como un cómic infantil, un libro ilustrado o una historia corta graduada.</string>
+    <string name="home_help_step_2_title_zh">Usa el pinyin (lecturas)</string>
+    <string name="home_help_step_2_body_zh">En el lector, activa Pinyin para ver la pronunciación sobre las palabras en chino. Toca cualquier palabra para ver su lectura y su significado.</string>
     <string name="home_tour_5_demo_word">面白くなさすぎた</string>
     <string name="home_tour_5_demo_step1">1  Hacerla negativa   面白くない</string>
-    <string name="home_tour_5_demo_step2">2  Añadir すぎる   面白くなさすぎる</string>
+    <string name="home_tour_5_demo_step2">2  Cambia ない por なさ + すぎる   面白くなさすぎる</string>
     <string name="home_tour_5_demo_step3">3  Tiempo pasado   面白くなさすぎた</string>
 </resources>

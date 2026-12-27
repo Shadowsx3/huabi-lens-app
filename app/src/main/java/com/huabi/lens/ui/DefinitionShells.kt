@@ -15,6 +15,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.huabi.lens.R
 import kotlin.math.roundToInt
 
 /**
@@ -103,6 +104,7 @@ internal class DefinitionShell private constructor(
         if (isDead) return
         isDead = true
         listener = null
+        pendingJs.clear()
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.destroy()
     }
@@ -200,13 +202,21 @@ internal class DefinitionShell private constructor(
             wv.isFocusableInTouchMode = false
             wv.isLongClickable = false
             shell.configure(wv)
-            wv.loadDataWithBaseURL(
-                YomitanContentHtml.MEDIA_ORIGIN + "/",
-                DefinitionsDocument.documentShellHtml(),
-                "text/html",
-                "utf-8",
-                null,
-            )
+            try {
+                wv.loadDataWithBaseURL(
+                    YomitanContentHtml.MEDIA_ORIGIN + "/",
+                    DefinitionsDocument.documentShellHtml(
+                        prevPageLabel = base.getString(R.string.word_defs_page_prev),
+                        nextPageLabel = base.getString(R.string.word_defs_page_next),
+                    ),
+                    "text/html",
+                    "utf-8",
+                    null,
+                )
+            } catch (e: Exception) {
+                wv.destroy()
+                throw e
+            }
             shell
         } catch (e: Exception) {
             Log.w(TAG, "WebView unavailable", e)

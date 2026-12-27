@@ -45,16 +45,21 @@ object ReaderWordSaver {
         // book's language, never the app-wide source language.
         runCatching {
             val app = ctx.applicationContext
-            val lang = com.huabi.lens.sluka.SlukaStore.langFor(
-                sourceLangId ?: com.huabi.lens.Prefs(app).sourceLangId,
+            val appLang = com.huabi.lens.Prefs(app).sourceLangId
+            val effective = ReaderBookLanguage.lookupLanguageFor(
+                text = model.word,
+                bookLanguage = sourceLangId ?: appLang,
+                appFallback = appLang,
             )
+            val lang = com.huabi.lens.sluka.SlukaStore.langFor(effective)
             val store = com.huabi.lens.reader.study.WordKnowledgeStore
             if (store.status(app, lang, model.word) == com.huabi.lens.reader.study.KnowledgeStatus.NEW) {
                 store.setStatus(app, lang, model.word, com.huabi.lens.reader.study.KnowledgeStatus.LEARNING, model.reading)
             }
             store.recordEncounter(app, lang, model.word, reading = model.reading)
             com.huabi.lens.reader.study.ReaderLookupLog.record(
-                app, model.word, model.reading.orEmpty(), lang = lang,
+                app, model.word, model.reading.orEmpty(),
+                context = model.sentence.orEmpty(), lang = lang,
             )
         }
     }

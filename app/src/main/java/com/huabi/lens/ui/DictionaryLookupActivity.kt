@@ -85,7 +85,6 @@ class DictionaryLookupActivity : SettingsSubPageActivity() {
                 override fun trailing(row: RowState): DefRow.Trailing = DefRow.Trailing.ANKI
                 override fun onOpen(row: RowState) = openWordDetail(row)
                 override fun onReference(row: RowState, term: String, reading: String?) {
-                    val state = vm.state.value
                     WordDetailBottomSheet.newInstance(
                         word = term,
                         reading = reading,
@@ -94,6 +93,7 @@ class DictionaryLookupActivity : SettingsSubPageActivity() {
                         sentenceOriginal = null,
                         lookupForm = term,
                         lookupReading = reading,
+                        sourceLangId = sourceLanguage(),
                     ).show(supportFragmentManager, WordDetailBottomSheet.TAG)
                 }
                 override fun onTrailing(row: RowState, shown: DefRow.Trailing) = launchAnki(row)
@@ -182,12 +182,21 @@ class DictionaryLookupActivity : SettingsSubPageActivity() {
     }
 
     private fun renderRows(rows: List<RowState>) {
-        // Same list instance (loading emission keeps prior rows) → no rebuild.
+        // Same list instance (repeated empty emissions) → no rebuild.
         if (rows === lastRenderedRows) return
         lastRenderedRows = rows
 
+        // An empty emission is a lookup in flight, an error or a cleared
+        // query. `clear()` empties the rows while keeping the loaded WebView
+        // shell alive, so typing does not tear the page down and rebuild it
+        // on every keystroke; the results frame stays collapsed until rows
+        // land.
+        if (rows.isEmpty()) {
+            list.clear()
+            return
+        }
         // Under the language the query was looked up in: the list fetches
-        // each row's dictionary content with it. No rows lets the page go.
+        // each row's dictionary content with it.
         list.setRows(rows, sourceLanguage().yomitanConsumingLang())
     }
 
@@ -207,6 +216,7 @@ class DictionaryLookupActivity : SettingsSubPageActivity() {
             sentenceWordResults = state.rows.toLegacyMap(),
             lookupForm = rowState.lookupForm,
             lookupReading = rowState.lookupReading,
+            sourceLangId = sourceLanguage(),
         ).show(supportFragmentManager, WordDetailBottomSheet.TAG)
     }
 

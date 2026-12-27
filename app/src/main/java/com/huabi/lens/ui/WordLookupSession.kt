@@ -1,5 +1,7 @@
 package com.huabi.lens.ui
 
+import com.huabi.lens.R
+
 import android.graphics.Rect
 import android.os.Looper
 import android.util.Log
@@ -98,6 +100,9 @@ internal class WordLookupSession(
     /** Compact tap-to-lookup offers the retro "Continue playing" pill over
      *  the boxes; tapping it ends the presentation and returns to the game. */
     private val showContinueButton: Boolean = false,
+    /** Pill wording: "Continue playing" for a one-shot lookup, "Pause Auto"
+     *  while Auto Definitions is running. */
+    private val continueLabelRes: Int = R.string.word_popup_continue_playing,
 ) {
     private val magnifier = kit.magnifier
     private val lookup = kit.lookup
@@ -172,6 +177,7 @@ internal class WordLookupSession(
     }
 
     init {
+        view.setContinueLabel(continueLabelRes)
         view.setContinueAllowed(showContinueButton)
         magnifier.onOffCardDown = { x, y -> onTapAt(x, y) }
         magnifier.onBackKey = { closeCard() }
@@ -424,6 +430,10 @@ internal class WordLookupSession(
      *  nothing was hit and no card was up, which is the host's. */
     fun onTapAt(rawX: Float, rawY: Float): Boolean {
         if (closed) return false
+        // Boxes are still being built: claim the touch so a tap right after
+        // the overlay opens doesn't fall through as an outside tap and close
+        // the whole lookup before the words appear.
+        if (pending) return true
         if (view.hitsContinue(rawX, rawY)) {
             // Continue playing: end the lookup presentation; the game gets
             // its touches back at once.

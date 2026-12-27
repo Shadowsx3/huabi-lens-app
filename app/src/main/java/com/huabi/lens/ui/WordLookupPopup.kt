@@ -1,7 +1,6 @@
 package com.huabi.lens.ui
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -9,6 +8,7 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -19,11 +19,11 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.DrawableCompat
+import com.huabi.lens.compositeOver
 import com.huabi.lens.overlay.OverlayHost
 import com.huabi.lens.overlay.OverlayPlacement
 import com.huabi.lens.overlay.WindowChurnGate
 import com.huabi.lens.R
-import androidx.core.graphics.toColorInt
 
 /**
  * Overlay popup showing a Japanese word lookup result.
@@ -69,9 +69,7 @@ class WordLookupPopup(
     private fun dp(v: Int) = (v * density).toInt()
 
     private val arrowSizePx = dp(10)
-    private val popupCornerRadius = dp(12).toFloat()
-    private val bgColor = "#242424".toColorInt()
-    private val ankiColumnW = dp(44)
+    private val ankiColumnW = dp(48)
 
     /** Returns true if a popup is attached after this call (newly added or
      *  already showing the same word). Returns false if [WindowManager.addView]
@@ -98,7 +96,8 @@ class WordLookupPopup(
 
         val baseW = (screenW * 0.85f).toInt().coerceAtMost(dp(360))
         val hasRightButton = showAnkiButton || showOpenButton
-        val popupW = if (hasRightButton) baseW + ankiColumnW else baseW
+        val popupW = (if (hasRightButton) baseW + ankiColumnW else baseW)
+            .coerceAtMost(screenW)
         val maxCardH = dp(160)
         val minCardH = dp(64)
         val margin = dp(verticalMarginDp)
@@ -119,10 +118,11 @@ class WordLookupPopup(
         } else {
             screenY + anchorHeight + margin
         }
-        val x = (screenX - popupW / 2).coerceIn(0, screenW - popupW)
-        val y = yRaw.coerceIn(0, screenH - totalH)
+        val x = if (screenW <= popupW) 0 else (screenX - popupW / 2).coerceIn(0, screenW - popupW)
+        val y = if (screenH <= totalH) 0 else yRaw.coerceIn(0, screenH - totalH)
 
-        val arrowRelX = (screenX - x).coerceIn(arrowSizePx, popupW - arrowSizePx)
+        val arrowRelX = if (popupW <= arrowSizePx * 2) popupW / 2
+        else (screenX - x).coerceIn(arrowSizePx, popupW - arrowSizePx)
 
         val windowType = if (useActivityWindow)
             WindowManager.LayoutParams.TYPE_APPLICATION_PANEL
@@ -172,9 +172,19 @@ class WordLookupPopup(
                     } else false
                 } else false
             }
+            // Back / Escape closes the focused popup instead of falling
+            // through to the window underneath.
+            setOnKeyListener { _, keyCode, event ->
+                if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                    if (event.action == KeyEvent.ACTION_UP) dismiss()
+                    true
+                } else false
+            }
         }
 
         // Arrow view
+        val retro = RetroPopupUi.style(RetroPopupUi.retroContext(ctx))
+        val bgColor = RetroPopupUi.argb(retro.panel)
         val arrow = ArrowView(ctx, bgColor, pointsDown = aboveFinger).apply {
             layoutParams = FrameLayout.LayoutParams(arrowSizePx * 2, arrowSizePx).apply {
                 gravity = if (aboveFinger) Gravity.BOTTOM else Gravity.TOP
@@ -271,10 +281,19 @@ class WordLookupPopup(
         width: Int,
         label: String? = null
     ): View {
-        val bg = GradientDrawable().apply {
-            setColor(bgColor)
-            cornerRadius = popupCornerRadius
-        }
+        val retro = RetroPopupUi.style(RetroPopupUi.retroContext(ctx))
+        val bgColor = RetroPopupUi.argb(retro.panel)
+        val textColor = RetroPopupUi.argb(retro.text)
+        val mutedColor = RetroPopupUi.argb(retro.textMuted)
+        val accentText = RetroPopupUi.argb(retro.warningInk)
+        val badgeBg = RetroPopupUi.argb(retro.panelSoft)
+        val dividerColor = compositeOver(RetroPopupUi.argb(retro.divider), bgColor)
+        val iconTint = RetroPopupUi.argb(retro.text)
+
+        val bg = RetroPopupUi.outlined(
+            ctx, bgColor, RetroPopupUi.argb(retro.ink),
+            radiusDp = 12f, strokeDp = 1.5f,
+        )
 
         val root = FrameLayout(ctx).apply {
             background = bg
@@ -302,7 +321,7 @@ class WordLookupPopup(
         if (reading != null && reading != word) {
             leftCol.addView(TextView(ctx).apply {
                 text = reading
-                setTextColor("#A0A0A0".toColorInt())
+                setTextColor(mutedColor)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 gravity = Gravity.CENTER
                 maxLines = 2
@@ -312,11 +331,12 @@ class WordLookupPopup(
 
         leftCol.addView(TextView(ctx).apply {
             text = word
-            setTextColor("#EFEFEF".toColorInt())
+            setTextColor(textColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
             typeface = (HuabiFonts.typeface(ctx, bold = true) ?: Typeface.DEFAULT_BOLD)
             gravity = Gravity.CENTER
             maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             setAutoSizeTextTypeUniformWithConfiguration(
                 10, 22, 1, TypedValue.COMPLEX_UNIT_SP
             )
@@ -326,7 +346,7 @@ class WordLookupPopup(
 
         // Divider
         hLayout.addView(View(ctx).apply {
-            setBackgroundColor("#2E2E2E".toColorInt())
+            setBackgroundColor(dividerColor)
             layoutParams = LinearLayout.LayoutParams(dp(1), LinearLayout.LayoutParams.MATCH_PARENT).apply {
                 setMargins(dp(8), 0, dp(8), 0)
             }
@@ -354,12 +374,12 @@ class WordLookupPopup(
             if (isCommon) {
                 val badge = TextView(ctx).apply {
                     text = ctx.getString(R.string.word_detail_common)
-                    setTextColor("#A0A0A0".toColorInt())
+                    setTextColor(mutedColor)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
                     typeface = (HuabiFonts.typeface(ctx, bold = true) ?: Typeface.DEFAULT_BOLD)
                     setPadding(dp(5), dp(1), dp(5), dp(1))
                     background = GradientDrawable().apply {
-                        setColor("#383838".toColorInt())
+                        setColor(badgeBg)
                         cornerRadius = dp(4).toFloat()
                     }
                 }
@@ -368,7 +388,7 @@ class WordLookupPopup(
             if (freqScore > 0) {
                 metaRow.addView(TextView(ctx).apply {
                     text = "★".repeat(freqScore.coerceAtMost(5))
-                    setTextColor("#606060".toColorInt())
+                    setTextColor(accentText)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
                     if (isCommon) setPadding(dp(6), 0, 0, 0)
                 })
@@ -379,7 +399,7 @@ class WordLookupPopup(
         if (label != null) {
             rightCol.addView(TextView(ctx).apply {
                 text = label
-                setTextColor("#D4A017".toColorInt())
+                setTextColor(accentText)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
                 typeface = (HuabiFonts.typeface(ctx, bold = true) ?: Typeface.DEFAULT_BOLD)
                 setPadding(0, 0, 0, dp(4))
@@ -391,7 +411,7 @@ class WordLookupPopup(
                 rightCol.addView(TextView(ctx).apply {
                     text = if (sense.imported) sense.pos.joinToString(" · ")
                     else ctx.localizePos(sense.pos)
-                    setTextColor("#A0A0A0".toColorInt())
+                    setTextColor(mutedColor)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
                     typeface = (HuabiFonts.typeface(ctx, bold = true) ?: Typeface.DEFAULT_BOLD)
                     if (i > 0) setPadding(0, dp(6), 0, 0)
@@ -399,7 +419,7 @@ class WordLookupPopup(
             }
             rightCol.addView(TextView(ctx).apply {
                 text = ctx.getString(R.string.word_detail_numbered_definition, i + 1, sense.definition)
-                setTextColor("#EFEFEF".toColorInt())
+                setTextColor(textColor)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             })
         }
@@ -411,7 +431,7 @@ class WordLookupPopup(
         if (showAnkiButton || showOpenButton) {
             // Divider before button
             hLayout.addView(View(ctx).apply {
-                setBackgroundColor("#2E2E2E".toColorInt())
+                setBackgroundColor(dividerColor)
                 layoutParams = LinearLayout.LayoutParams(dp(1), LinearLayout.LayoutParams.MATCH_PARENT).apply {
                     setMargins(dp(8), 0, dp(4), 0)
                 }
@@ -419,14 +439,20 @@ class WordLookupPopup(
 
             val iconRes = if (showAnkiButton) R.drawable.ic_card_stack_add else R.drawable.ic_open_in_new
             val onTap = if (showAnkiButton) onAnkiTap else onOpenTap
+            val iconDesc = ctx.getString(
+                if (showAnkiButton) R.string.cd_add_to_anki else R.string.cd_open_in_app
+            )
             val icon = ImageView(ctx).apply {
                 val drawable = AppCompatResources.getDrawable(ctx, iconRes)?.mutate()
                 if (drawable != null) {
-                    DrawableCompat.setTint(drawable, "#A0A0A0".toColorInt())
+                    DrawableCompat.setTint(drawable, iconTint)
                     setImageDrawable(drawable)
                 }
-                setPadding(dp(7), dp(4), dp(1), dp(4))
-                layoutParams = LinearLayout.LayoutParams(ankiColumnW - dp(13), LinearLayout.LayoutParams.MATCH_PARENT).apply {
+                contentDescription = iconDesc
+                minimumWidth = dp(44)
+                minimumHeight = dp(44)
+                setPadding(dp(10), dp(10), dp(10), dp(10))
+                layoutParams = LinearLayout.LayoutParams(ankiColumnW, LinearLayout.LayoutParams.MATCH_PARENT).apply {
                     gravity = Gravity.CENTER_VERTICAL
                 }
                 scaleType = ImageView.ScaleType.CENTER_INSIDE

@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -364,6 +366,7 @@ fun RetroButton(
     onClick: () -> Unit,
     fill: Color,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     elevation: Dp = 3.dp,
     corner: Dp = 12.dp,
     shadowColor: Color = Color.Unspecified,
@@ -387,10 +390,11 @@ fun RetroButton(
             .clickable(
                 interactionSource = interaction,
                 indication = null,
-                enabled = true,
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             )
+            .semantics { if (!enabled) disabled() }
             .drawBehind {
                 val elev = elevation.toPx()
                 val border = 2.dp.toPx()

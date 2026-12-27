@@ -60,6 +60,14 @@ enum Rule {
     YoriPrevNi,
     ShikaNai,
     MasuMasu,
+    Tai,
+    Gatai,
+    Gachi,
+    Buri,
+    Hodo,
+    Tara,
+    TeKuru,
+    TeMiru,
 }
 
 const CONTEXT_OU: &str = "context:ou";
@@ -108,6 +116,14 @@ fn rule_for(id: &str, source: &str) -> Rule {
         "yori" => Rule::YoriPrevNi,
         "shika-nai" => Rule::ShikaNai,
         "masu" => Rule::MasuMasu,
+        "tai" => Rule::Tai,
+        "gatai" => Rule::Gatai,
+        "gachi" => Rule::Gachi,
+        "buri" => Rule::Buri,
+        "hodo" => Rule::Hodo,
+        "tara" | "tara-ta" => Rule::Tara,
+        "te-kuru" => Rule::TeKuru,
+        "te-miru" => Rule::TeMiru,
         _ => Rule::None,
     }
 }
@@ -167,6 +183,8 @@ struct Ctx<'a> {
     before_prev: char,
     ctx3: &'a str,
     ctx4: &'a str,
+    ctx_long: &'a str,
+    after: &'a str,
 }
 
 impl<'a> Ctx<'a> {
@@ -199,6 +217,8 @@ impl<'a> Ctx<'a> {
         } else {
             ""
         };
+        let ctx_long = window(sentence, start, end, 24);
+        let after = &sentence[end..];
         Ctx {
             matched,
             prev,
@@ -206,6 +226,8 @@ impl<'a> Ctx<'a> {
             before_prev,
             ctx3,
             ctx4,
+            ctx_long,
+            after,
         }
     }
 }
@@ -478,6 +500,9 @@ fn is_valid(rule: Rule, sentence: &str, start: usize, end: usize) -> bool {
         }
         Rule::SouDaHearsay => {
             if matched.starts_with("そう") {
+                if ('\u{4E00}'..='\u{9FFF}').contains(&prev) {
+                    return false;
+                }
                 if "きぎしちにびみり".contains(prev) {
                     return false;
                 }
@@ -547,25 +572,116 @@ fn is_valid(rule: Rule, sentence: &str, start: usize, end: usize) -> bool {
             true
         }
         Rule::TeOku { casual_stem } => {
-            // Casual とく / どく contractions need a te-form stem before them,
-            // so とくべつ (special) or ほどく (untie) do not look like ておく.
-            if casual_stem && !has_te_stem_before(prev) {
-                return false;
+            // Casual とく / どく contractions need an actual contracted stem
+            // (買っといて / 読んどいた), so 弟といた or とくべつ never match.
+            if casual_stem {
+                if matched.starts_with('と') || matched.starts_with('ど') {
+                    return prev == 'っ' || prev == 'ん';
+                }
+            }
+            if matched.starts_with('で') {
+                return prev == 'ん' || prev == 'い';
+            }
+            if matched.starts_with('て') {
+                return has_te_stem_before(prev);
             }
             true
         }
         Rule::TeIku => {
-            if (matched.starts_with("てく") || matched.starts_with("でく")) && !has_te_stem_before(prev) {
+            if matched.starts_with('で') {
+                return prev == 'ん' || prev == 'い';
+            }
+            if matched.starts_with('て') && !has_te_stem_before(prev) {
                 return false;
             }
             true
         }
         Rule::TeIru => {
-            // Contracted てる / てた need a verb te-form before them.
-            if utf16_len(matched) <= 4 && (matched.starts_with('て') || matched.starts_with('で')) {
-                if !has_te_stem_before(prev) {
+            // Every ている form (not only the short contracted ones) needs a
+            // real te-form before it: 本でない / 学生でなかった are not ている.
+            if matched.starts_with('で') {
+                return prev == 'ん' || prev == 'い';
+            }
+            if matched.starts_with('て') && !has_te_stem_before(prev) {
+                return false;
+            }
+            true
+        }
+        Rule::TeKuru => {
+            if matched.starts_with('で') {
+                return prev == 'ん' || prev == 'い';
+            }
+            if matched.starts_with('て') && !has_te_stem_before(prev) {
+                return false;
+            }
+            true
+        }
+        Rule::TeMiru => {
+            if matched.starts_with('で') {
+                return prev == 'ん' || prev == 'い';
+            }
+            if matched.starts_with('て') && !has_te_stem_before(prev) {
+                return false;
+            }
+            true
+        }
+        Rule::Tai => {
+            // 〜たい attaches to a verb stem; reject lexical たい/たく words.
+            const BLOCKED: &[&str] = &[
+                "冷たい", "めでたい", "ありがたい", "ねむたい", "眠たい", "いたい", "痛い",
+                "だいたい", "おめでたい", "しつこい", "やぼったい", "もったい",
+            ];
+            if matched.starts_with("たい") || matched.starts_with("たく") || matched.starts_with("だい") {
+                if BLOCKED.iter().any(|w| ctx.ctx_long.ends_with(w)) {
                     return false;
                 }
+                if ctx.ctx_long.ends_with("もったい") && ctx.after.starts_with("ない") {
+                    return false;
+                }
+                if matched.starts_with("たく") && ctx.after.starts_with("さん") {
+                    return false;
+                }
+            }
+            true
+        }
+        Rule::Gatai => {
+            if ctx.ctx_long.ends_with("ありがたい") || ctx.ctx_long.ends_with("ありがたく") {
+                return false;
+            }
+            true
+        }
+        Rule::Gachi => {
+            // がち inside ちがう / ちくちく / がちゃがちゃ is not the suffix.
+            if ctx.after.starts_with("がう") || ctx.after.starts_with("く") || ctx.after.starts_with("ゃ") {
+                return false;
+            }
+            if ctx.ctx_long.ends_with("おなかがち") || ctx.ctx_long.ends_with("ちがち") {
+                return false;
+            }
+            true
+        }
+        Rule::Buri => {
+            const BLOCKED: &[&str] = &["かぶり", "しぶり", "あぶり", "さぶり"];
+            if BLOCKED.iter().any(|w| ctx.ctx_long.ends_with(w)) {
+                return false;
+            }
+            true
+        }
+        Rule::Hodo => {
+            if ctx.after.starts_with('く') || ctx.after.starts_with('け') {
+                return false;
+            }
+            true
+        }
+        Rule::Tara => {
+            if prev == 'く' && matched.starts_with("だら") {
+                return false;
+            }
+            if ctx.ctx_long.ends_with("くだら") || ctx.ctx_long.ends_with("くだらない") {
+                return false;
+            }
+            if ctx.ctx_long.ends_with("もったら") {
+                return false;
             }
             true
         }

@@ -412,7 +412,8 @@ class ErrorPillSettingsGearTest {
         assertSame("Go to settings, then Cancel beneath it", go.parent, cancel.parent)
         val buttons = go.parent as ViewGroup
         assertTrue(buttons.indexOfChild(go) < buttons.indexOfChild(cancel))
-        val themed = com.huabi.lens.overlayThemedContext(ctx)
+        // The confirm dialog is drawn in the app's retro popup palette.
+        val themed = com.huabi.lens.ui.RetroPopupUi.retroContext(ctx)
         assertEquals(
             themed.themeColor(R.attr.ptDanger),
             (go.background as android.graphics.drawable.GradientDrawable).color!!.defaultColor,

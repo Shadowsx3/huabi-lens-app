@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_cell_backup">Copia y restauración</string>
+    <string name="settings_cell_backup_summary">Exporta o restaura tus datos locales</string>
+    <string name="backup_kicker">TUS DATOS, TUYOS</string>
+    <string name="backup_title">Copia y restauración</string>
+    <string name="backup_subtitle">Crea un archivo local con tus datos de estudio, partidas y registros. No se sube nada y no hace falta una cuenta.</string>
+    <string name="backup_export">Exportar copia</string>
+    <string name="backup_restore">Restaurar copia</string>
+    <string name="backup_exporting">Creando copia...</string>
+    <string name="backup_restoring">Restaurando...</string>
+    <string name="backup_inspecting">Comprobando archivo...</string>
+    <string name="backup_export_done">Copia guardada: %1$d archivos (%2$s).</string>
+    <string name="backup_export_failed">No se pudo crear la copia: %1$s</string>
+    <string name="backup_preview_title">Copia encontrada</string>
+    <string name="backup_preview_body">Creada el %1$s · app %2$s · %3$d archivos</string>
+    <string name="backup_preview_invalid">Este archivo no es una copia válida de Huabi Lens: %1$s</string>
+    <string name="backup_merge">Combinar</string>
+    <string name="backup_replace">Reemplazar</string>
+    <string name="backup_merge_hint">Combinar conserva lo que hay en este dispositivo y añade lo que falta.</string>
+    <string name="backup_replace_hint">Reemplazar sobrescribe los datos incluidos en la copia en este dispositivo.</string>
+    <string name="backup_cancel">Cancelar</string>
+    <string name="backup_confirm_replace_title">¿Reemplazar los datos locales?</string>
+    <string name="backup_confirm_replace_body">Los datos de estudio, partidas, registros y ajustes de la copia reemplazarán lo que hay en este dispositivo. Los libros, ROMs, claves de API y otros archivos no se tocan.</string>
+    <string name="backup_confirm_replace_action">Reemplazar</string>
+    <string name="backup_restore_done">Se restauraron %1$d archivos (%2$d omitidos).</string>
+    <string name="backup_restore_failed">No se pudo restaurar la copia: %1$s</string>
+    <string name="backup_includes_title">Qué se incluye</string>
+    <string name="backup_includes_body">Conocimiento de palabras, tarjetas de repaso, registro de consultas, marcas, estadísticas de lectura, palabras ocultas, biblioteca del lector y marcadores, noticias guardadas, biblioteca del emulador, partidas, estados guardados, registros de diálogo y guardados del sistema del núcleo, además de las preferencias del lector.</string>
+    <string name="backup_excludes_title">Qué nunca se incluye</string>
+    <string name="backup_excludes_body">Libros, ROMs, archivos BIOS, núcleos de juego, paquetes de modelos y diccionarios, claves de API, tokens e historial de traducción.</string>
+    <string name="backup_counts_reader_study">Datos de estudio</string>
+    <string name="backup_counts_vocab">Palabras ocultas</string>
+    <string name="backup_counts_reader_library">Biblioteca del lector</string>
+    <string name="backup_counts_news">Estado de noticias</string>
+    <string name="backup_counts_emulator_library">Biblioteca del emulador</string>
+    <string name="backup_counts_emulator_saves">Partidas guardadas</string>
+    <string name="backup_counts_emulator_states">Estados guardados</string>
+    <string name="backup_counts_emulator_dialog_logs">Registros de diálogo</string>
+    <string name="backup_counts_emulator_core_saves">Guardados del sistema del núcleo</string>
+    <string name="backup_counts_reader_prefs">Ajustes del lector</string>
+    <string name="backup_close">Cerrar</string>
+    <string name="backup_restart_note">Vuelve a abrir Huabi Lens si alguna pantalla aún muestra datos anteriores.</string>
+</resources>

@@ -52,7 +52,11 @@ class NewsActivity : ComponentActivity() {
                 val reader by vm.reader.collectAsState()
                 var resumeSentence by remember { mutableStateOf(0) }
                 val openArticle: (NewsArticle) -> Unit = { article ->
-                    resumeSentence = state.progress[article.id]?.sentenceIndex ?: 0
+                    // A finished article reopens from the top instead of
+                    // jumping back to its last sentence; unfinished reading
+                    // still resumes where the learner left off.
+                    val progress = state.progress[article.id]
+                    resumeSentence = if (progress == null || progress.finished) 0 else progress.sentenceIndex
                     vm.openArticle(article)
                 }
                 BackHandler(enabled = reader != null) {

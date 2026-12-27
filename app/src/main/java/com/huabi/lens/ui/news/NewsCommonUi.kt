@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,11 +32,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -179,24 +182,35 @@ fun RetroChip(
     val retro = LocalRetroStyle.current
     val shape = RoundedCornerShape(10.dp)
     val background = fill ?: if (selected) retro.titleYellow else retro.panel
-    val foreground = textColor ?: if (selected || fill != null) retro.titleInk else retro.text
+    val foreground = textColor ?: when {
+        selected || fill != null -> if (background.luminance() > 0.52f) retro.text else retro.titleInk
+        else -> retro.text
+    }
+    // The tap target is a 44dp-tall transparent box around the compact visual
+    // chip, so fingers get a comfortable target without inflating the chrome.
     Box(
         modifier = modifier
-            .clip(shape)
-            .background(background)
-            .border(2.dp, retro.ink, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .heightIn(min = 44.dp)
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            color = foreground,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Box(
+            modifier = Modifier
+                .clip(shape)
+                .background(background)
+                .border(2.dp, retro.ink, shape)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                color = foreground,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -256,7 +270,8 @@ fun NewsActionButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         com.huabi.lens.ui.retro.RetroButton(
-            onClick = { if (enabled) onClick() },
+            onClick = onClick,
+            enabled = enabled,
             fill = if (enabled) bg else retro.panelSoft,
             modifier = Modifier,
         ) {
@@ -291,6 +306,14 @@ fun RetroIconTextButton(
     val retro = LocalRetroStyle.current
     val shape = RoundedCornerShape(10.dp)
     val bg = fill ?: if (active) retro.titleYellow else retro.panelSoft
+    // Pick ink or title cream from the actual fill: an inactive panelSoft
+    // button on the light theme is cream, so titleInk (near-white) vanished.
+    // Active/filled title bars stay dark enough for cream title ink.
+    val fg = when {
+        !enabled -> retro.textHint
+        bg.luminance() > 0.52f -> retro.text
+        else -> retro.titleInk
+    }
     Row(
         modifier = modifier
             .height(44.dp)
@@ -299,24 +322,27 @@ fun RetroIconTextButton(
             .background(bg)
             .border(2.dp, retro.ink, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
-            .padding(horizontal = if (label != null) 10.dp else 4.dp),
+            .semantics {
+                if (contentDescription != null) this.contentDescription = contentDescription
+                if (!enabled) disabled()
+            }
+            .padding(horizontal = if (label != null) 7.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Text(
             text = glyph,
-            color = if (enabled) retro.titleInk else retro.textHint,
-            fontSize = 13.sp,
+            color = fg,
+            fontSize = 12.5.sp,
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
         )
         if (label != null) {
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(3.dp))
             Text(
                 text = label,
-                color = if (enabled) retro.titleInk else retro.textHint,
-                fontSize = 11.sp,
+                color = fg,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )

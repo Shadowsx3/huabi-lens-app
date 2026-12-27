@@ -12,7 +12,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -45,6 +47,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +81,7 @@ import com.huabi.lens.ui.retro.RetroWallpaper
 import com.huabi.lens.ui.retro.WindowControls
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -321,17 +326,22 @@ private fun ReaderDocContent(
         val cleanWord = word.trim()
         if (cleanWord.isNotEmpty()) {
             wordStates = wordStates + (cleanWord to status)
+            val bookLang = sourceLangId
             scope.launch {
+                val wordLang = ReaderBookLanguage.lookupLanguageFor(
+                    text = cleanWord,
+                    bookLanguage = bookLang,
+                    appFallback = Prefs(appCtx).sourceLangId,
+                ).code
                 val refreshed = withContext(Dispatchers.IO) {
                     runCatching {
-                        WordKnowledgeStore.setStatus(appCtx, sourceLangCode, cleanWord, status, reading)
-                        ReaderLookupLog.record(appCtx, cleanWord, reading.orEmpty(), lang = sourceLangCode)
-                        ReaderStudyBridge.pushToSluka(appCtx, sourceLangCode, listOf(cleanWord))
+                        WordKnowledgeStore.setStatus(appCtx, wordLang, cleanWord, status, reading)
+                        ReaderLookupLog.record(appCtx, cleanWord, reading.orEmpty(), lang = wordLang)
+                        ReaderStudyBridge.pushToSluka(appCtx, wordLang, listOf(cleanWord))
                     }
-                    runCatching { WordKnowledgeStore.statusMap(appCtx, sourceLangCode) }
-                        .getOrDefault(wordStates)
+                    loadReaderWordStates(appCtx, bookLang.code)
                 }
-                if (sourceLangCode == latestSourceLangCode) wordStates = refreshed
+                if (bookLang == sourceLangId) wordStates = refreshed
             }
         }
     }
@@ -342,6 +352,8 @@ private fun ReaderDocContent(
     var translationRevision by remember(bookId) { mutableIntStateOf(0) }
     var translatingKey by remember(bookId) { mutableStateOf<ReaderTranslationKey?>(null) }
     var translationNotice by remember(bookId) { mutableStateOf<String?>(null) }
+    var translationJob by remember(bookId) { mutableStateOf<Job?>(null) }
+    val latestSettings by rememberUpdatedState(settings)
 
     val imageOcrTexts = remember(bookId) { mutableStateMapOf<Int, String>() }
     val audioSegmentsByPage = remember(bookId) { mutableStateMapOf<Int, List<ReaderAudioSegment>>() }
@@ -441,6 +453,7 @@ private fun ReaderDocContent(
                             ReaderTtsNotice.LANGUAGE_UNSUPPORTED -> ctx.getString(R.string.reader_audio_language_unsupported)
                             ReaderTtsNotice.SILENT -> ctx.getString(R.string.reader_audio_silent)
                             ReaderTtsNotice.NO_TEXT -> ctx.getString(R.string.reader_audio_no_text)
+                            ReaderTtsNotice.FOCUS_BUSY -> ctx.getString(R.string.reader_audio_focus_busy)
                             ReaderTtsNotice.ERROR -> ctx.getString(R.string.reader_audio_error)
                         }
                         chromeVisible = true
@@ -451,6 +464,20 @@ private fun ReaderDocContent(
     }
     DisposableEffect(ttsController) {
         onDispose { ttsController.dispose() }
+    }
+    // Leaving the reader (home, another app) pauses read-aloud at the
+    // sentence on screen instead of talking on with no controls in sight.
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, ttsController) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP &&
+                ttsController.state.status == ReaderTtsStatus.PLAYING
+            ) {
+                ttsController.pause()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     // Book language changed: cancel in-flight audio, drop old-language
@@ -466,6 +493,8 @@ private fun ReaderDocContent(
         audioSegmentsByPage.clear()
         translationCache.clear()
         translationRevision++
+        translationJob?.cancel()
+        translationJob = null
         translatingKey = null
         translationNotice = null
         ttsState = ReaderTtsState()
@@ -475,22 +504,35 @@ private fun ReaderDocContent(
     }
 
     val toggleBookmark: () -> Unit = {
-        val next = prefs.toggleBookmark(bookId, page)
-        bookmarks = next
+        val marks = runCatching { ReaderMarksStore.listBookmarks(appCtx, bookId) }.getOrDefault(emptyList())
+        val current = prefs.bookmarks(bookId) + marks.map { it.page }
+        val makeBookmark = page !in current
+        if ((page in prefs.bookmarks(bookId)) != makeBookmark) {
+            prefs.toggleBookmark(bookId, page)
+        }
         runCatching {
-            val existing = ReaderMarksStore.listBookmarks(appCtx, bookId).firstOrNull { it.page == page }
-            if (page in next) {
+            val existing = marks.firstOrNull { it.page == page }
+            if (makeBookmark) {
                 if (existing == null) {
-                    ReaderMarksStore.addBookmark(appCtx, bookId, page, label = "Page ${page + 1}")
+                    ReaderMarksStore.addBookmark(
+                        appCtx, bookId, page,
+                        label = ctx.getString(R.string.reader_bookmark_page_label, page + 1),
+                    )
                 }
             } else if (existing != null) {
                 ReaderMarksStore.removeBookmark(appCtx, bookId, existing.id)
             }
         }
+        val merged = prefs.bookmarks(bookId) +
+            runCatching { ReaderMarksStore.listBookmarks(appCtx, bookId).map { it.page } }.getOrDefault(emptyList())
+        bookmarks = merged.toSet()
     }
 
     // Keep the page's sentences in sync for sentence mode, translation and TTS.
     LaunchedEffect(bookId, page, kind, sourceLangCode) {
+        // Never render the previous page's sentences on the new page while
+        // the new page's sentences load.
+        pageSentences = emptyList()
         pageSentences = if (kind == ReaderContentKind.TEXT) {
             loadReaderPageSentences(document, page, sourceLangCode)
         } else {
@@ -500,6 +542,10 @@ private fun ReaderDocContent(
     LaunchedEffect(page) {
         selectedSentence = pendingSentence ?: 0
         pendingSentence = null
+        translationJob?.cancel()
+        translationJob = null
+        translatingKey = null
+        translationNotice = null
     }
     LaunchedEffect(pageSentences) {
         val wanted = pendingSentenceText
@@ -512,7 +558,7 @@ private fun ReaderDocContent(
     }
     LaunchedEffect(bookId, sourceLangCode) {
         wordStates = withContext(Dispatchers.IO) {
-            runCatching { WordKnowledgeStore.statusMap(appCtx, sourceLangCode) }.getOrDefault(emptyMap())
+            loadReaderWordStates(appCtx, sourceLangCode)
         }
     }
     LaunchedEffect(ttsState.status) {
@@ -585,7 +631,13 @@ private fun ReaderDocContent(
 
     // Auto-hide chrome while reading; any chrome interaction reveals it again.
     // Sentence mode and active audio keep the study controls visible.
-    val keepChromeForStudy = settings.sentenceModeEnabled || ttsState.status != ReaderTtsStatus.IDLE
+    val readingCardOpen =
+        (kind == ReaderContentKind.TEXT &&
+            (textOverlays.lookupState !is ReaderLookupUiState.Idle || textOverlays.sentence != null)) ||
+            (kind == ReaderContentKind.IMAGE &&
+                (imageOverlays.lookupState !is ReaderLookupUiState.Idle || imageOverlays.ocrText != null))
+    val keepChromeForStudy = settings.sentenceModeEnabled ||
+        ttsState.status != ReaderTtsStatus.IDLE || readingCardOpen
     LaunchedEffect(chromeVisible, showSettings, page, keepChromeForStudy) {
         if (!keepChromeForStudy && ReaderChromePolicy.shouldAutoHide(chromeVisible, showSettings)) {
             delay(ReaderChromePolicy.AUTO_HIDE_MS)
@@ -596,8 +648,10 @@ private fun ReaderDocContent(
     val chapter = remember(page, chapters) {
         ReaderNav.chapterTitleFor(page, chapters)
     }
-    val spreadActive = kind == ReaderContentKind.IMAGE &&
-        ReaderNav.shouldSpread(settings.spreadEnabled && spreadAllowed, isWide, total, page)
+    val spreadEnabledHere = kind == ReaderContentKind.IMAGE && !isPdfScroll &&
+        settings.spreadEnabled && spreadAllowed
+    val spreadActive = kind == ReaderContentKind.IMAGE && !isPdfScroll &&
+        ReaderNav.shouldSpread(spreadEnabledHere, isWide, total, page)
     val shownEnd = if (spreadActive) minOf(page + 2, total) else page + 1
     val pageLabel = if (spreadActive && shownEnd > page + 1) {
         ctx.getString(R.string.reader_pages_label, page + 1, shownEnd, total)
@@ -605,13 +659,14 @@ private fun ReaderDocContent(
         ctx.getString(R.string.reader_page_label, page + 1, total)
     }
     val subtitle = chapter ?: pageLabel
-    val step = if (kind == ReaderContentKind.IMAGE) {
-        ReaderNav.stepForTurn(settings.spreadEnabled && spreadAllowed, isWide)
+    val step = if (kind == ReaderContentKind.IMAGE && !isPdfScroll) {
+        ReaderNav.stepForTurn(spreadEnabledHere, isWide)
     } else {
         1
     }
+    val spreadShowsLast = spreadActive && page + 1 >= total - 1
     val canPrev = page > 0
-    val canNext = page < total - 1
+    val canNext = page < total - 1 && !spreadShowsLast
     val isBookmarked = page in bookmarks
     val palette = ReaderPaperPalettes.forPaper(settings.paper)
     val background = if (kind == ReaderContentKind.TEXT) {
@@ -640,17 +695,29 @@ private fun ReaderDocContent(
     }
     val translateCurrent: () -> Unit = {
         val sentence = sentences.getOrNull(safeSentence)?.text?.trim().orEmpty()
-        if (sentence.isNotEmpty() && translatingKey == null) {
+        if (sentence.isNotEmpty()) {
+            val key = translationCache.key(bookId, sourceLangCode, targetLang, sentence)
+            // A different sentence was requested: cancel the old request so
+            // the Translate control never becomes a dead tap on the new page.
+            if (translatingKey != null && translatingKey != key) {
+                translationJob?.cancel()
+                translationJob = null
+                translatingKey = null
+                translationNotice = null
+            }
             val cached = translationCache.get(bookId, sourceLangCode, targetLang, sentence)
             if (cached != null) {
+                translationJob?.cancel()
+                translationJob = null
+                translatingKey = null
                 translationRevision++
-                if (!settings.sentenceTranslationVisible) {
-                    updateSettings(settings.copy(sentenceTranslationVisible = true))
+                if (!latestSettings.sentenceTranslationVisible) {
+                    updateSettings(latestSettings.copy(sentenceTranslationVisible = true))
                 }
-            } else {
+            } else if (translatingKey != key) {
                 translationNotice = null
-                translatingKey = translationCache.key(bookId, sourceLangCode, targetLang, sentence)
-                scope.launch {
+                translatingKey = key
+                translationJob = scope.launch {
                     val result = try {
                         withContext(Dispatchers.IO) {
                             sentenceHook.translate(appCtx, sentence, targetLang, sourceLangId)
@@ -660,14 +727,14 @@ private fun ReaderDocContent(
                     } catch (_: Throwable) {
                         ReaderSentenceTranslationResult.Unavailable
                     }
-                    if (sourceLangCode != latestSourceLangCode) return@launch
+                    if (sourceLangCode != latestSourceLangCode || translatingKey != key) return@launch
                     translatingKey = null
                     when (result) {
                         is ReaderSentenceTranslationResult.Text -> {
                             translationCache.put(bookId, sourceLangCode, targetLang, sentence, result.translation)
                             translationRevision++
-                            if (!settings.sentenceTranslationVisible) {
-                                updateSettings(settings.copy(sentenceTranslationVisible = true))
+                            if (!latestSettings.sentenceTranslationVisible) {
+                                updateSettings(latestSettings.copy(sentenceTranslationVisible = true))
                             }
                         }
                         ReaderSentenceTranslationResult.Unavailable -> {
@@ -763,6 +830,8 @@ private fun ReaderDocContent(
                     onDismissVocab = { showVocab = false },
                     sentenceModeEnabled = settings.sentenceModeEnabled,
                     chromeVisible = chromeVisible,
+                    chromeExtraTopDp = (if (sentenceBarVisible) 56f else 0f) +
+                        (if (chromeNoticeVisible) 26f else 0f),
                     sourceLangId = sourceLangId,
                     overlayState = textOverlays,
                 )
@@ -800,7 +869,10 @@ private fun ReaderDocContent(
                     isWide = isWide,
                     bookRtl = meta.rtl,
                     chromeVisible = chromeVisible,
-                    onPageChange = { target -> navigateToPage(target) },
+                    onPageChange = { target ->
+                        val adjusted = if (spreadShowsLast && target >= total - 1 && target > page) page else target
+                        navigateToPage(adjusted)
+                    },
                     onToggleChrome = { chromeVisible = ReaderChromePolicy.toggled(chromeVisible) },
                     modifier = Modifier.fillMaxSize(),
                     ocrHook = ocrHook,
@@ -859,7 +931,7 @@ private fun ReaderDocContent(
                         text = stringResource(R.string.reader_display),
                         onClick = { showSettings = !showSettings },
                         fill = if (showSettings) retro.accent else retro.panel,
-                        textColor = if (showSettings) retro.titleInk else retro.text,
+                        textColor = if (showSettings) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
                     )
                 },
             ) {
@@ -1007,7 +1079,7 @@ private fun ReaderDocContent(
                             },
                             onClick = toggleBookmark,
                             fill = if (isBookmarked) retro.accent else retro.panel,
-                            textColor = if (isBookmarked) retro.titleInk else retro.text,
+                            textColor = if (isBookmarked) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
                         )
                     },
                 ) {
@@ -1093,6 +1165,7 @@ private fun ReaderDocContent(
 
         // Subtle grab handle to bring hidden chrome back (tapping center or a
         // non-word area also toggles it while reading).
+        val showControlsLabel = stringResource(R.string.reader_show_controls)
         if (!chromeVisible) {
             Box(
                 modifier = Modifier
@@ -1100,7 +1173,10 @@ private fun ReaderDocContent(
                     .windowInsetsPadding(WindowInsets.systemBars)
                     .padding(bottom = 2.dp)
                     .size(width = 64.dp, height = 44.dp)
-                    .clickable(role = Role.Button) { chromeVisible = true },
+                    .clickable(role = Role.Button) { chromeVisible = true }
+                    .semantics {
+                        contentDescription = showControlsLabel
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -1129,6 +1205,37 @@ private fun ReaderDocContent(
                 preferredBottomDp = overlayBottomPadding.value.toInt(),
                 availableHeightDp = maxHeight.value.toInt(),
             )
+            // While a lookup, sentence or OCR card is up, a full-screen scrim
+            // above the page and chrome catches every outside tap: it closes
+            // that card and never turns the manga page, toggles chrome or
+            // fires a page-edge tap underneath.
+            val textCardOpen = kind == ReaderContentKind.TEXT &&
+                (textOverlays.lookupState !is ReaderLookupUiState.Idle || textOverlays.sentence != null)
+            val imageCardOpen = kind == ReaderContentKind.IMAGE &&
+                (imageOverlays.lookupState !is ReaderLookupUiState.Idle || imageOverlays.ocrText != null)
+            if (textCardOpen || imageCardOpen) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {
+                                if (kind == ReaderContentKind.IMAGE) {
+                                    when {
+                                        imageOverlays.lookupState !is ReaderLookupUiState.Idle -> imageOverlays.closeLookup()
+                                        imageOverlays.ocrText != null -> imageOverlays.closeOcr()
+                                    }
+                                } else {
+                                    when {
+                                        textOverlays.lookupState !is ReaderLookupUiState.Idle -> textOverlays.closeLookup()
+                                        textOverlays.sentence != null -> textOverlays.closeSentence()
+                                    }
+                                }
+                            },
+                        ),
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1154,13 +1261,50 @@ private fun ReaderDocContent(
         }
     }
 
+    // Back closes the topmost card, panel or dialog first; only when the
+    // reader is clear does back leave for the library. Without this, system
+    // back abandoned the book while a lookup card or settings panel was open.
+    val textCardOpen = kind == ReaderContentKind.TEXT &&
+        (textOverlays.lookupState !is ReaderLookupUiState.Idle || textOverlays.sentence != null)
+    val imageCardOpen = kind == ReaderContentKind.IMAGE &&
+        (imageOverlays.lookupState !is ReaderLookupUiState.Idle || imageOverlays.ocrText != null)
+    val readerOverlayOpen = textCardOpen || imageCardOpen || showInsights || showJump || showVocab || showSettings
+    BackHandler(enabled = readerOverlayOpen) {
+        when {
+            kind == ReaderContentKind.IMAGE && imageOverlays.lookupState !is ReaderLookupUiState.Idle ->
+                imageOverlays.closeLookup()
+            kind == ReaderContentKind.TEXT && textOverlays.lookupState !is ReaderLookupUiState.Idle ->
+                textOverlays.closeLookup()
+            kind == ReaderContentKind.IMAGE && imageOverlays.ocrText != null ->
+                imageOverlays.closeOcr()
+            kind == ReaderContentKind.TEXT && textOverlays.sentence != null ->
+                textOverlays.closeSentence()
+            showInsights -> showInsights = false
+            showJump -> showJump = false
+            showVocab -> showVocab = false
+            showSettings -> showSettings = false
+        }
+    }
+
     if (showInsights) {
         ReaderBookInsightsDialog(
             appCtx = appCtx,
             document = document,
             langId = sourceLangId,
             onJump = { target, sentence ->
-                pendingSentenceText = sentence
+                val foundOnCurrent = if (target == page) {
+                    pageSentences.indexOfFirst { it.text.trim() == sentence.trim() }
+                } else {
+                    -1
+                }
+                if (foundOnCurrent >= 0) {
+                    selectedSentence = foundOnCurrent
+                    pendingSentenceText = null
+                } else if (target == page) {
+                    pendingSentenceText = null
+                } else {
+                    pendingSentenceText = sentence
+                }
                 navigateToPage(target)
                 updateSettings(settings.copy(sentenceModeEnabled = true))
                 showInsights = false
@@ -1501,6 +1645,11 @@ private fun ReaderSettingsPanel(
             }
             SettingsRow(label = stringResource(R.string.reader_direction)) {
                 ReaderChipButton(
+                    text = stringResource(R.string.reader_language_auto),
+                    onClick = { onSettingsChange(settings.copy(rtlOverride = null)) },
+                    selected = settings.rtlOverride == null,
+                )
+                ReaderChipButton(
                     text = stringResource(R.string.reader_ltr),
                     onClick = { onSettingsChange(settings.copy(rtlOverride = false)) },
                     selected = settings.rtlOverride == false,
@@ -1599,7 +1748,7 @@ private fun ReaderSettingsPanel(
                 text = stringResource(R.string.reader_done),
                 onClick = onDone,
                 fill = retro.accent,
-                textColor = retro.titleInk,
+                textColor = com.huabi.lens.ui.retro.onFillInk(retro.accent),
             )
         }
     }
@@ -1643,4 +1792,20 @@ private fun SettingsRow(
             trailing()
         }
     }
+}
+
+
+/** Word states across the book's language and the CJK scripts, so a language
+ *  textbook with English metadata still shows the grades of its Japanese,
+ *  Korean or Chinese example words. */
+private suspend fun loadReaderWordStates(
+    appCtx: android.content.Context,
+    bookLangCode: String,
+): Map<String, KnowledgeStatus> {
+    val merged = LinkedHashMap<String, KnowledgeStatus>()
+    val codes = linkedSetOf("ja", "zh", "ko", "en", "es", bookLangCode)
+    for (code in codes) {
+        runCatching { WordKnowledgeStore.statusMap(appCtx, code) }.getOrNull()?.let { merged.putAll(it) }
+    }
+    return merged
 }

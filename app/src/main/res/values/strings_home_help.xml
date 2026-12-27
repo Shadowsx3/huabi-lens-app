@@ -19,4 +19,19 @@
     <string name="home_help_step_3_body">Open Reading library, tap Import book and choose an EPUB, PDF, CBZ or text file from your phone. Your books stay on this device.</string>
     <string name="home_help_open_reader">Open Reading library</string>
     <string name="home_help_close">Got it</string>
+
+    <!-- Korean and Chinese start-here variants (Japanese keeps the kana copy above). -->
+    <string name="home_help_heading_ko">New to Hangul? Start here</string>
+    <string name="home_help_summary_ko">Hangul first, readings, and importing a first book</string>
+    <string name="home_help_step_1_title_ko">Start with Hangul</string>
+    <string name="home_help_step_1_body_ko">Hangul is quick to learn. Short sentences are easier at the start: pick something simple, like a children\'s comic, a picture book or a short graded story.</string>
+    <string name="home_help_step_2_title_ko">Use readings (romanization)</string>
+    <string name="home_help_step_2_body_ko">In the reader, turn on Readings to show a pronunciation hint above Korean words. Tap any word to see its reading and meaning.</string>
+    <string name="home_help_heading_zh">New to Chinese characters? Start here</string>
+    <string name="home_help_summary_zh">Pinyin first, characters, and importing a first book</string>
+    <string name="home_help_step_1_title_zh">Start with pinyin and tones</string>
+    <string name="home_help_step_1_body_zh">Learn a few common characters and their pinyin early. Short sentences are easier at the start: pick something simple, like a children\'s comic, a picture book or a short graded story.</string>
+    <string name="home_help_step_2_title_zh">Use pinyin (readings)</string>
+    <string name="home_help_step_2_body_zh">In the reader, turn on Pinyin to show pronunciation above Chinese words. Tap any word to see its reading and meaning.</string>
+
 </resources>

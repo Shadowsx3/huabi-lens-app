@@ -32,7 +32,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.huabi.lens.overlayPermissionSettingsIntent
 import com.huabi.lens.themeColor
+import com.huabi.lens.language.ActivePairPrimeException
 import com.huabi.lens.language.SourceLanguageProfiles
+import com.huabi.lens.language.userMessage
 import kotlinx.coroutines.launch
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
@@ -366,6 +368,9 @@ class SettingsBottomSheet : DialogFragment() {
      *  ocrRequired=false) — the active source's recognizer is already provisioned
      *  by selection, so in practice this fetches the translation models. */
     private fun startOfflineModelPrime() {
+        // Single-flight: ignore re-entry while a previous prime is still
+        // running (or winding down after a cancel).
+        if (offlinePrimeJob?.isCompleted == false) return
         val activity = activity as? androidx.appcompat.app.AppCompatActivity ?: return
         val prefs = Prefs(activity.applicationContext)
         val dialog = OverlayProgress.Builder(activity)
@@ -374,8 +379,9 @@ class SettingsBottomSheet : DialogFragment() {
             .setOnDismiss { offlinePrimeJob?.cancel() }
             .show()
         offlinePrimeJob = activity.lifecycleScope.launch {
+            var failureMessage: String? = null
             try {
-                withContext(Dispatchers.IO) {
+                val ready = withContext(Dispatchers.IO) {
                     com.huabi.lens.language.primeActivePair(
                         activity.applicationContext,
                         prefs.sourceLangId,
@@ -392,13 +398,28 @@ class SettingsBottomSheet : DialogFragment() {
                         },
                     )
                 }
+                if (!ready) {
+                    failureMessage = activity.getString(R.string.lang_setup_offline_model_unavailable)
+                }
             } catch (_: kotlin.coroutines.cancellation.CancellationException) {
-                // User cancelled via the dialog — priming is idempotent; partial
-                // downloads resume on the next attempt, nothing to roll back.
+                // User cancelled via the dialog - priming is idempotent; partial
+                // downloads resume on the next attempt, nothing to report.
+            } catch (e: ActivePairPrimeException) {
+                android.util.Log.w("SettingsBottomSheet", "offline model prime failed: ${e.failure}", e)
+                failureMessage = e.userMessage(activity)
             } catch (e: Exception) {
                 android.util.Log.w("SettingsBottomSheet", "offline model prime failed (non-fatal)", e)
+                failureMessage = activity.getString(R.string.lang_setup_offline_model_unavailable)
             }
             activity.runOnUiThread { dialog.dismiss() }
+            val message = failureMessage
+            if (message != null) {
+                android.widget.Toast.makeText(
+                    activity.applicationContext,
+                    message,
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
             if (isAdded && view != null) {
                 runCatching { homeController?.refreshLanguageWarnings() }
             }

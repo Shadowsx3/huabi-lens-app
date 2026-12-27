@@ -38,6 +38,18 @@ class HomeOnboardingCopyTest {
             "home_help_step_3_body",
             "home_help_open_reader",
             "home_help_close",
+            "home_help_heading_ko",
+            "home_help_summary_ko",
+            "home_help_step_1_title_ko",
+            "home_help_step_1_body_ko",
+            "home_help_step_2_title_ko",
+            "home_help_step_2_body_ko",
+            "home_help_heading_zh",
+            "home_help_summary_zh",
+            "home_help_step_1_title_zh",
+            "home_help_step_1_body_zh",
+            "home_help_step_2_title_zh",
+            "home_help_step_2_body_zh",
         )
         assertEquals(homeHelpKeys, enHome.keys)
         assertTrue(esHome.keys.containsAll(homeHelpKeys))

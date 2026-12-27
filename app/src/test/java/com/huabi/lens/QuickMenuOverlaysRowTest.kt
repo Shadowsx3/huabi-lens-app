@@ -197,6 +197,34 @@ class QuickMenuOverlaysRowTest {
         assertFalse(svc.isLive)
     }
 
+    @Test fun `the Overlays row switches a running Auto Definitions session instead of leaving it under a new label`() {
+        svc.stopLive()
+        prefs.overlayMode = OverlayMode.DEFINITIONS
+        controller.toggleTapToLookupForDisplay(Display.DEFAULT_DISPLAY)
+        val compactField = OverlayUiController::class.java.getDeclaredField("compactCapture")
+            .apply { isAccessible = true }
+        val compact = compactField.get(controller)
+        assertNotNull("the compact capture is up", compact)
+        compact!!.javaClass.getDeclaredField("autoLookup").apply { isAccessible = true }
+            .setBoolean(compact, true)
+        settle()
+
+        val menu = openQuickMenu()
+        assertEquals(
+            "the menu names the mode actually running",
+            ctx.getString(R.string.overlay_mode_option_definitions),
+            menu.hintModeLabel,
+        )
+        menu.panelSetting(QuickSetting.Id.OVERLAYS)!!.click()
+
+        assertNull("the old Auto Definitions scan is gone", compactField.get(controller))
+        assertEquals("and the mode the row now names is what runs", OverlayMode.TRANSLATION, prefs.overlayMode)
+        assertNull("Auto Translate is labelled as itself", menu.hintModeLabel)
+        assertTrue("the session is still paused behind the menu", svc.holdActive)
+        menu.onDismiss!!.invoke()
+        assertFalse("closing the menu releases the pause", svc.holdActive)
+    }
+
     @Test fun `match game style row toggles the pref and its value live`() {
         val menu = openQuickMenu()
         val matchRow = menu.panelSetting(QuickSetting.Id.MATCH_GAME_STYLE)

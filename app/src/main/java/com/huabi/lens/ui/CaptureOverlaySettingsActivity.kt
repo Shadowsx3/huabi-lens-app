@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import androidx.appcompat.app.AlertDialog
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.TypedValue
@@ -37,6 +36,7 @@ import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.huabi.lens.BuildConfig
 import com.huabi.lens.CaptureService
@@ -68,6 +68,9 @@ import com.huabi.lens.themeColor
 import com.huabi.lens.translation.llm.OnDeviceLlmDownloader
 import com.huabi.lens.translation.llm.humanSize
 import com.huabi.lens.overlay.OwnWindows
+import com.huabi.lens.ui.retro.onFillInk
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -183,6 +186,8 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
         // picker); rebuild the OCR cells so they track the current language.
         setupOcrSection()
         refreshFilterFuriganaRow()
+        refreshOverlayModeSection()
+        refreshHideOverlaysRow()
         switchTranslationLog?.isChecked = Prefs(this).translationLogEnabled
         switchAutoTouchRegion?.isChecked = Prefs(this).autoTouchRegionEnabled
         maybeHandleOcrDownloadDeepLink()
@@ -226,7 +231,7 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
 
         val switchRow = inflater.inflate(R.layout.settings_row_switch, rows, false)
         switchRow.findViewById<TextView>(R.id.tvRowTitle).text =
-            getString(R.string.settings_translation_log_title)
+            getString(R.string.settings_translation_log_show)
         switchRow.findViewById<TextView>(R.id.tvRowSubtitle).apply {
             text = getString(R.string.settings_translation_log_subtitle)
             visibility = View.VISIBLE
@@ -252,6 +257,7 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
         editRow.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnRowAction).apply {
             text = getString(R.string.settings_translation_log_edit_action)
             isAllCaps = false
+            widenActionButton(this)
             setOnClickListener {
                 val svc = CaptureService.instance
                 if (svc == null) {
@@ -274,6 +280,7 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
         resetRow.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnRowAction).apply {
             text = getString(R.string.settings_translation_log_reset_action)
             isAllCaps = false
+            widenActionButton(this)
             setOnClickListener {
                 val svc = CaptureService.instance
                 if (svc != null) svc.resetTranslationLogArea()
@@ -330,6 +337,7 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
             row.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnRowAction).apply {
                 text = actionText
                 isAllCaps = false
+                widenActionButton(this)
                 setOnClickListener { onClick() }
             }
             rows.addView(row)
@@ -337,7 +345,7 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
 
         val switchRow = inflater.inflate(R.layout.settings_row_switch, rows, false)
         switchRow.findViewById<TextView>(R.id.tvRowTitle).text =
-            getString(R.string.settings_auto_touch_title)
+            getString(R.string.settings_auto_touch_allow)
         switchRow.findViewById<TextView>(R.id.tvRowSubtitle).apply {
             text = getString(R.string.settings_auto_touch_subtitle)
             visibility = View.VISIBLE
@@ -455,23 +463,9 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
             findViewById<View>(R.id.dividerHideOverlays)?.visibility = View.VISIBLE
             rowHideOverlays.findViewById<TextView>(R.id.tvRowTitle).text =
                 getString(R.string.settings_hide_overlays_during_auto_mode)
-            val subtitleHide = rowHideOverlays.findViewById<TextView>(R.id.tvRowSubtitle)
-            if (prefs.captureDisplayIds.size > 1) {
-                subtitleHide.text =
-                    getString(R.string.settings_hide_overlays_ignored_multi_display)
-                subtitleHide.isVisible = true
-                subtitleHide.setTextColor(themeColor(R.attr.ptTextHint))
-            } else {
-                subtitleHide.isGone = true
-            }
             switchHideOverlays.isChecked = prefs.hideGameOverlays
-            switchHideOverlays.setOnCheckedChangeListener { _, checked ->
-                prefs.hideGameOverlays = checked
-                if (CaptureService.instance?.isLive == true) {
-                    CaptureService.instance?.stopLive()
-                }
-            }
-            rowHideOverlays.setOnClickListener { switchHideOverlays.toggle() }
+            bindHideOverlaysSwitch()
+            refreshHideOverlaysRow()
         }
 
         // -- Touches refresh translation toggle (always shown) --
@@ -490,30 +484,96 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
         setupCaptureInterval()
     }
 
+    /** Hide-overlays is only meaningful while one display is captured; on
+     *  multi-display the row says so and stops behaving like a live switch. */
+    private fun refreshHideOverlaysRow() {
+        if (Prefs.isSingleScreen(this)) return
+        val ignored = prefs.captureDisplayIds.size > 1
+        val subtitle = rowHideOverlays.findViewById<TextView>(R.id.tvRowSubtitle)
+        if (ignored) {
+            subtitle.text = getString(R.string.settings_hide_overlays_ignored_multi_display)
+            subtitle.isVisible = true
+            subtitle.setTextColor(themeColor(R.attr.ptTextHint))
+            rowHideOverlays.alpha = 0.55f
+            rowHideOverlays.setOnClickListener(null)
+            rowHideOverlays.isClickable = false
+            rowHideOverlays.isFocusable = false
+            switchHideOverlays.isEnabled = false
+        } else {
+            subtitle.isGone = true
+            rowHideOverlays.alpha = 1f
+            rowHideOverlays.isClickable = true
+            rowHideOverlays.isFocusable = true
+            rowHideOverlays.setOnClickListener { switchHideOverlays.toggle() }
+            switchHideOverlays.isEnabled = true
+        }
+        val want = prefs.hideGameOverlays
+        if (switchHideOverlays.isChecked != want) {
+            switchHideOverlays.setOnCheckedChangeListener(null)
+            switchHideOverlays.isChecked = want
+            bindHideOverlaysSwitch()
+        }
+    }
+
+    private fun bindHideOverlaysSwitch() {
+        switchHideOverlays.setOnCheckedChangeListener { _, checked ->
+            prefs.hideGameOverlays = checked
+            if (CaptureService.instance?.isLive == true) {
+                CaptureService.instance?.stopLive()
+            }
+        }
+    }
+
     private fun setupCaptureInterval() {
         val minSec = Prefs.MIN_CAPTURE_INTERVAL_SEC
         val minLabel = if (minSec == minSec.toLong().toFloat()) "${minSec.toLong()}"
         else "%.1f".format(minSec)
+        val minHint = getString(R.string.settings_capture_interval_hint, minLabel)
 
-        findViewById<TextView>(R.id.tvCaptureIntervalHint)?.text =
-            getString(R.string.settings_capture_interval_hint, minLabel)
+        findViewById<TextView>(R.id.tvCaptureIntervalHint)?.text = minHint
 
         val etCaptureInterval = findViewById<EditText>(R.id.etCaptureInterval)
-        etCaptureInterval.setText(prefs.captureIntervalSec.let {
+        fun storedLabel(): String = prefs.captureIntervalSec.let {
             if (it == it.toLong().toFloat()) it.toLong().toString() else "%.1f".format(it)
-        })
+        }
+        fun parsedValue(text: CharSequence?): Float? =
+            text?.toString()?.trim()?.replace(',', '.')?.toFloatOrNull()
+
+        etCaptureInterval.setText(storedLabel())
         etCaptureInterval.inputType =
             android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        val minFieldH = (48 * resources.displayMetrics.density).toInt()
+        etCaptureInterval.minHeight = minFieldH
+        etCaptureInterval.minWidth = (48 * resources.displayMetrics.density).toInt()
+        etCaptureInterval.layoutParams?.let { lp ->
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            lp.width = ViewGroup.LayoutParams.WRAP_CONTENT
+            etCaptureInterval.layoutParams = lp
+        }
         etCaptureInterval.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                val v = s?.toString()?.toFloatOrNull() ?: return
-                prefs.captureIntervalSec = v
+                // Do not write while a value is still being typed or below the
+                // floor: 0 on the way to 0.8 must not persist as 0.5.
+                val v = parsedValue(s) ?: return
+                if (v.isFinite() && v >= minSec) prefs.captureIntervalSec = v
             }
         })
+        fun normalizeField() {
+            val raw = etCaptureInterval.text.toString().trim().replace(',', '.')
+            val accepted = raw.toFloatOrNull()?.takeIf { it.isFinite() && it >= minSec }
+            if (accepted != null) prefs.captureIntervalSec = accepted
+            val label = storedLabel()
+            if (etCaptureInterval.text.toString() != label) etCaptureInterval.setText(label)
+            if (raw.isNotEmpty() && accepted == null) {
+                Toast.makeText(this@CaptureOverlaySettingsActivity, minHint, Toast.LENGTH_SHORT).show()
+            }
+        }
+        etCaptureInterval.setOnFocusChangeListener { _, hasFocus -> if (!hasFocus) normalizeField() }
         etCaptureInterval.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                normalizeField()
                 etCaptureInterval.clearFocus()
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE)
                     as android.view.inputmethod.InputMethodManager
@@ -531,11 +591,12 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
 
     // ── Overlay ────────────────────────────────────────────────────────────
 
-    private fun setupOverlaySection() {
+    /** Overlay mode (Translation / Furigana-Pinyin) follows the current
+     *  source language's hint kind, so a language switch while away rebuilds
+     *  both its visibility and its option labels on resume. */
+    private fun refreshOverlayModeSection() {
         val hintKind = SourceLanguageProfiles[prefs.sourceLangId].hintTextKind
         val hasHintText = hintKind != HintTextKind.NONE
-
-        // -- Overlay mode toggle (Translation / Furigana-Pinyin) --
         if (hasHintText) {
             overlayModeSection.isVisible = true
             buildPillToggle(
@@ -558,6 +619,10 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
                 prefs.overlayMode = OverlayMode.TRANSLATION
             }
         }
+    }
+
+    private fun setupOverlaySection() {
+        refreshOverlayModeSection()
 
         // -- Minimum text size slider (always shown) --
         // Read when the overlay view is built (it shapes the layout), so a
@@ -672,6 +737,7 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
 
     private fun buildDisplayRows() {
         llDisplayOptions.removeAllViews()
+        refreshHideOverlaysRow()
         if (displayList.isEmpty()) {
             llDisplayOptions.addView(TextView(this).apply {
                 text = getString(R.string.settings_no_displays_found)
@@ -758,6 +824,7 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
 
         row.addView(iv)
         row.addView(tv)
+        row.isSelected = isSelected
         if (isSelected) {
             val checkSize = (20 * dp).toInt()
             row.addView(ImageView(this).apply {
@@ -1027,10 +1094,13 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
         }
         val checked = if (explicit == null) 0
         else optionTokens.indexOf(explicit).takeIf { it >= 0 } ?: 0
-        AlertDialog.Builder(this)
+        val picker = OverlayAlert.Builder(this)
             .setTitle(getString(R.string.settings_ocr_context_picker_title, getString(ocrContextLabel(context))))
-            .setSingleChoiceItems(titles.toTypedArray(), checked) { dialog, which ->
-                dialog.dismiss()
+        titles.forEachIndexed { which, label ->
+            val isChecked = which == checked
+            val fill = themeColor(if (isChecked) R.attr.ptAccent else R.attr.ptDivider)
+            val ink = if (isChecked) inkOn(fill) else themeColor(R.attr.ptText)
+            picker.addButton(label, fill, ink) {
                 val token = optionTokens.getOrNull(which)
                 if (token == null) {
                     store.clear(context, id)
@@ -1048,8 +1118,8 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
                     if (backend != null) selectOcr(id, backend, ocrContextScope(context), context)
                 }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        }
+        picker.addCancelButton(getString(android.R.string.cancel)).show()
     }
 
     /** Preprocessing profile row inside the OCR card: standard, gentler or
@@ -1072,20 +1142,21 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
         subtitle.text = labelText(prefs.ocrQualityProfile)
         row.setOnClickListener {
             val profiles = OcrQualityProfile.entries
-            val labels = profiles.map { labelText(it) }.toTypedArray()
             val current = profiles.indexOf(prefs.ocrQualityProfile).coerceAtLeast(0)
-            AlertDialog.Builder(this)
-                .setTitle(R.string.settings_ocr_clarity_title)
-                .setSingleChoiceItems(labels, current) { dialog, which ->
-                    val picked = profiles[which]
-                    prefs.ocrQualityProfileKey = picked.key
-                    OcrManager.instance.ocrQualityProfile = picked
-                    subtitle.text = labelText(picked)
+            val picker = OverlayAlert.Builder(this)
+                .setTitle(getString(R.string.settings_ocr_clarity_title))
+            profiles.forEachIndexed { which, profile ->
+                val isChecked = which == current
+                val fill = themeColor(if (isChecked) R.attr.ptAccent else R.attr.ptDivider)
+                val ink = if (isChecked) inkOn(fill) else themeColor(R.attr.ptText)
+                picker.addButton(labelText(profile), fill, ink) {
+                    prefs.ocrQualityProfileKey = profile.key
+                    OcrManager.instance.ocrQualityProfile = profile
+                    subtitle.text = labelText(profile)
                     refreshLiveForOcrChange()
-                    dialog.dismiss()
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            }
+            picker.addCancelButton(getString(android.R.string.cancel)).show()
         }
         container.addView(row)
     }
@@ -1216,10 +1287,17 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
             }
         }
 
-        // Tap the row body to select this engine (downloading first if needed);
-        // re-tapping the already-installed current engine is a no-op.
-        view.setOnClickListener {
-            if (!(isSelected && downloaded)) selectOcr(id, backend)
+        // Tap the row body to select this engine (downloading first if needed).
+        // The already-installed current engine is a status row, not a dead
+        // button: it exposes selected state and drops the click/ripple.
+        view.isSelected = isSelected
+        val canSelect = !(isSelected && downloaded)
+        view.isClickable = canSelect
+        view.isFocusable = canSelect
+        if (canSelect) {
+            view.setOnClickListener { selectOcr(id, backend) }
+        } else {
+            view.setOnClickListener(null)
         }
         return view
     }
@@ -1413,9 +1491,9 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
             .addButton(
                 getString(R.string.settings_ocr_delete_confirm),
                 themeColor(R.attr.ptDanger),
-                themeColor(R.attr.ptAccentOn),
+                inkOn(themeColor(R.attr.ptDanger)),
             ) { deleteOcr(backend) }
-            .addCancelButton()
+            .addCancelButton(getString(android.R.string.cancel))
             .show()
     }
 
@@ -1458,9 +1536,9 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
             isInstalled = { installed },
             isOn = { prefs.useMangaOcr && installed },
             isDownloading = { mangaOcrDownloading },
-            onDownload = { downloadAndEnableMangaOcr() },
-            onEnable = { setMangaOcrEnabled(true) },
-            onDisable = { confirmDisableMangaOcr() },
+            onDownload = { if (!mangaOcrDownloading) downloadAndEnableMangaOcr() },
+            onEnable = { if (!mangaOcrDownloading) setMangaOcrEnabled(true) },
+            onDisable = { if (!mangaOcrDownloading) confirmDisableMangaOcr() },
         )
     }
 
@@ -1554,7 +1632,11 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
                     MangaOcrProvisioning.helper().humanSize(this),
                 ),
             )
-            .addButton(getString(R.string.settings_ocr_disable_keep), themeColor(R.attr.ptAccent)) {
+            .addButton(
+                getString(R.string.settings_ocr_disable_keep),
+                themeColor(R.attr.ptAccent),
+                inkOn(themeColor(R.attr.ptAccent)),
+            ) {
                 setMangaOcrEnabled(false)
             }
             .addButton(
@@ -1578,7 +1660,7 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
                     setupOcrSection()
                 }
             }
-            .addCancelButton()
+            .addCancelButton(getString(android.R.string.cancel))
             .show()
     }
 
@@ -1607,6 +1689,19 @@ class CaptureOverlaySettingsActivity : SettingsSubPageActivity() {
             card.post { card.requestRectangleOnScreen(android.graphics.Rect(0, 0, card.width, card.height)) }
         }
         selectOcr(id, backend, scope)
+    }
+
+    /** Readable ink for text/icons on a filled accent or danger button. */
+    private fun inkOn(fill: Int): Int = onFillInk(ComposeColor(fill)).toArgb()
+
+    /** The shared action-row layout draws a 36dp pill; lift it to a
+     *  comfortable 48dp touch target on the sections built here. */
+    private fun widenActionButton(button: MaterialButton) {
+        button.minHeight = (48 * resources.displayMetrics.density).toInt()
+        button.layoutParams?.let { lp ->
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            button.layoutParams = lp
+        }
     }
 
     companion object {

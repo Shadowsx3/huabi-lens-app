@@ -2,6 +2,7 @@ package com.huabi.lens.ocr
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import com.huabi.lens.OcrManager
 import com.huabi.lens.OcrQualityProfile
 import com.huabi.lens.Prefs
@@ -17,6 +18,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+
+private const val TAG = "OcrProfiles"
 
 /**
  * One user-created OCR profile: a named, reusable setup for a language.
@@ -352,8 +355,35 @@ object OcrProfileBackends {
     }
 }
 
-/** Outcome of applying an OCR profile to the live app settings. */
-data class OcrProfileApplyOutcome(val ok: Boolean, val error: String? = null)
+/** Typed reason applying an OCR profile failed; safe to log or map to UI copy. */
+sealed interface OcrProfileApplyError {
+    data object UnknownLanguage : OcrProfileApplyError
+    data object NoReadersAvailable : OcrProfileApplyError
+    data object MainReaderUnavailable : OcrProfileApplyError
+    data class ContextReaderUnavailable(val context: OcrUsageContext) : OcrProfileApplyError
+    data object ReaderDownloadFailed : OcrProfileApplyError
+}
+
+/**
+ * Outcome of applying an OCR profile to the live app settings.
+ * [error] is already localized for direct display; [errorKind] is the typed
+ * cause for callers that want to choose their own copy or log details.
+ */
+data class OcrProfileApplyOutcome(
+    val ok: Boolean,
+    val error: String? = null,
+    val errorKind: OcrProfileApplyError? = null,
+)
+
+private fun OcrProfileApplyError.localizedMessage(ctx: Context): String = when (this) {
+    OcrProfileApplyError.ReaderDownloadFailed ->
+        ctx.getString(R.string.ocr_catalog_download_failed)
+    OcrProfileApplyError.UnknownLanguage,
+    OcrProfileApplyError.NoReadersAvailable,
+    OcrProfileApplyError.MainReaderUnavailable,
+    is OcrProfileApplyError.ContextReaderUnavailable ->
+        ctx.getString(R.string.reader_ocr_unavailable)
+}
 
 /**
  * Applies a profile atomically after making sure its readers are installed:
@@ -366,6 +396,13 @@ data class OcrProfileApplyOutcome(val ok: Boolean, val error: String? = null)
  */
 object OcrProfileApplier {
 
+    private fun failure(ctx: Context, error: OcrProfileApplyError): OcrProfileApplyOutcome =
+        OcrProfileApplyOutcome(
+            ok = false,
+            error = error.localizedMessage(ctx),
+            errorKind = error,
+        )
+
     suspend fun apply(
         ctx: Context,
         profile: OcrProfile,
@@ -373,21 +410,28 @@ object OcrProfileApplier {
     ): OcrProfileApplyOutcome = withContext(Dispatchers.IO) {
         val appCtx = ctx.applicationContext
         val language = SourceLangId.fromCode(profile.languageCode)
-            ?: return@withContext OcrProfileApplyOutcome(false, "Unknown language")
+            ?: return@withContext failure(appCtx, OcrProfileApplyError.UnknownLanguage)
         val available = OcrModelManager.availableBackends(appCtx, language)
         if (available.isEmpty()) {
-            return@withContext OcrProfileApplyOutcome(false, "No text reader is available for this language on this device")
+            return@withContext failure(appCtx, OcrProfileApplyError.NoReadersAvailable)
         }
         val availableTokens = available.map { it.selectionToken }.toSet()
         val standardToken = profile.standardToken?.takeIf { it in availableTokens }
         if (profile.standardToken != null && standardToken == null) {
-            return@withContext OcrProfileApplyOutcome(false, "The main reader in this profile is not available on this device")
+            return@withContext failure(appCtx, OcrProfileApplyError.MainReaderUnavailable)
         }
         val contextTokens = linkedMapOf<OcrUsageContext, String>()
         for (context in OcrUsageContext.entries) {
             val token = profile.contextTokens[context.storageKey] ?: continue
             if (token !in availableTokens) {
-                return@withContext OcrProfileApplyOutcome(false, "A reader needed for ${context.storageKey} is not available on this device")
+                Log.w(
+                    TAG,
+                    "profile ${profile.id} needs ${context.storageKey} token '$token', which is not available on this device",
+                )
+                return@withContext failure(
+                    appCtx,
+                    OcrProfileApplyError.ContextReaderUnavailable(context),
+                )
             }
             contextTokens[context] = token
         }
@@ -407,13 +451,15 @@ object OcrProfileApplier {
                     }
                 }
                 if (!installed) {
-                    return@withContext OcrProfileApplyOutcome(false, "The reader model could not be downloaded. Check your connection and try again")
+                    Log.w(TAG, "reader model install failed for ${backend.selectionToken} (${backend.packKeys})")
+                    return@withContext failure(appCtx, OcrProfileApplyError.ReaderDownloadFailed)
                 }
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Throwable) {
-            return@withContext OcrProfileApplyOutcome(false, "The reader model could not be downloaded. Check your connection and try again")
+        } catch (e: Throwable) {
+            Log.w(TAG, "reader model install threw for profile ${profile.id}", e)
+            return@withContext failure(appCtx, OcrProfileApplyError.ReaderDownloadFailed)
         }
 
         val prefs = Prefs(appCtx)

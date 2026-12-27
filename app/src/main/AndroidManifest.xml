@@ -557,6 +557,18 @@
             android:label="@string/home_news_title"
             android:theme="@style/Theme.Huabi" />
 
+        <activity
+            android:name=".ui.review.ReviewActivity"
+            android:exported="false"
+            android:label="@string/settings_cell_review"
+            android:theme="@style/Theme.Huabi" />
+
+        <activity
+            android:name=".ui.backup.BackupActivity"
+            android:exported="false"
+            android:label="@string/settings_cell_backup"
+            android:theme="@style/Theme.Huabi" />
+
     </application>
 
 </manifest>

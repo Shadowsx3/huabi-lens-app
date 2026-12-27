@@ -93,8 +93,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -118,6 +121,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -125,13 +130,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huabi.lens.R
+import com.huabi.lens.emulator.ConsoleSystem
 import com.huabi.lens.emulator.GbaControlTheme
 import com.huabi.lens.emulator.GbaImportResult
 import com.huabi.lens.emulator.GbaLibraryStore
 import com.huabi.lens.emulator.GbaRom
 import com.huabi.lens.emulator.GbaSettings
 import com.huabi.lens.emulator.GbaVideoFilter
+import com.huabi.lens.emulator.RomImportMessages
 import com.huabi.lens.ui.retro.LocalRetroStyle
+import com.huabi.lens.ui.retro.RetroStyle
 import com.huabi.lens.ui.retro.PixelRule
 import com.huabi.lens.ui.retro.RetroAlertDialog
 import com.huabi.lens.ui.retro.RetroDialogWindow
@@ -148,6 +156,7 @@ import com.huabi.lens.ui.retro.RetroSupportSwitchRow
 import com.huabi.lens.ui.retro.RetroSupportWindow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -169,8 +178,36 @@ internal val GBA_LANGUAGE_CHOICES: List<String?> = listOf(
     GBA_LANG_EN,
 )
 
+/**
+ * OpenDocument takes MIME types, not file extensions, and ROM formats (.gba,
+ * .gb, .gbc, .nds, .nes, .sfc, .smc, .chd, .pbp, .bin, .img, .iso, .cso, .3ds,
+ * .cci, .cxi, .cue) have no registered MIME type. The wildcard MIME filter
+ * lets the player pick any of them; the library store validates the extension
+ * and surfaces a clear Invalid(reason) message for anything unsupported.
+ */
+private val GBA_ROM_PICKER_MIME_TYPES = arrayOf("*/*")
+
 /** Maximum stored title length, matching the library store's rename limit. */
 private const val GBA_TITLE_MAX_LENGTH = 80
+
+/**
+ * Distinct console systems present in [roms], in [ConsoleSystem] declaration
+ * order. The library filter row only appears when this holds two or more
+ * systems; a single-system library still badges each game card.
+ */
+internal fun gbaPresentSystems(roms: List<GbaRom>): List<ConsoleSystem> =
+    ConsoleSystem.entries.filter { system -> roms.any { it.system == system } }
+
+/**
+ * Games shown for a filter chip: [systemFilterId] null or blank means All. A
+ * filter that no longer matches anything (for example after deleting the last
+ * game of that system) falls back to the full list instead of a blank screen.
+ */
+internal fun gbaFilterRoms(roms: List<GbaRom>, systemFilterId: String?): List<GbaRom> {
+    if (systemFilterId.isNullOrBlank()) return roms
+    val filtered = roms.filter { it.system.id == systemFilterId }
+    return if (filtered.isEmpty()) roms else filtered
+}
 
 /** Coarse "last played" buckets rendered on a game card. */
 internal enum class GbaPlayedUnit { NEVER, JUST_NOW, MINUTES, HOURS, DAYS }
@@ -289,19 +326,25 @@ fun GbaLibraryScreen(
 
     var settings by remember { mutableStateOf(GbaSettings()) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showSetup by rememberSaveable { mutableStateOf(false) }
+    // Selected filter chip stored as the stable ConsoleSystem id (null = All).
+    var systemFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<GbaLibraryDialog?>(null) }
+    var languageJob by remember { mutableStateOf<Job?>(null) }
 
     val nowMs = remember(roms, refreshKey) { System.currentTimeMillis() }
-
-    LaunchedEffect(Unit) {
-        settings = withContext(Dispatchers.IO) {
-            gbaIoOr(GbaSettings()) { GbaLibraryStore.settings(ctx) }
-        }
+    val presentSystems = remember(roms) { gbaPresentSystems(roms) }
+    val activeFilter = remember(systemFilter, presentSystems) {
+        systemFilter?.takeIf { id -> presentSystems.any { it.id == id } }
     }
+    val visibleRoms = remember(roms, activeFilter) { gbaFilterRoms(roms, activeFilter) }
 
     LaunchedEffect(refreshKey, reloadNonce) {
         val snapshot = withContext(Dispatchers.IO) {
+            // Reload settings on return too: changing theme/filter/sound in a
+            // game must update the library's settings summary row.
+            settings = gbaIoOr(GbaSettings()) { GbaLibraryStore.settings(ctx) }
             val list = gbaIoOr(emptyList<GbaRom>()) { GbaLibraryStore.snapshot(ctx) }
             val flags = list.associate { rom ->
                 rom.id to gbaIoOr(false) {
@@ -326,6 +369,41 @@ fun GbaLibraryScreen(
         }
     }
 
+    fun finishImport(result: GbaImportResult) {
+        when (result) {
+            is GbaImportResult.Success -> {
+                Toast.makeText(
+                    ctx,
+                    ctx.getString(R.string.emulator_import_success_toast, result.rom.title),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                reloadNonce++
+            }
+            is GbaImportResult.Duplicate -> {
+                dialog = GbaLibraryDialog.Duplicate(result.rom.title)
+                reloadNonce++
+            }
+            is GbaImportResult.Invalid -> {
+                val reason = result.reason.trim()
+                val message = if (reason.isEmpty()) {
+                    ctx.getString(R.string.emulator_import_error_generic)
+                } else {
+                    ctx.getString(R.string.emulator_import_invalid_message, reason)
+                }
+                dialog = GbaLibraryDialog.ImportFailed(message)
+            }
+            is GbaImportResult.Error -> {
+                val detail = result.message.trim()
+                val message = if (detail.isEmpty()) {
+                    ctx.getString(R.string.emulator_import_error_generic)
+                } else {
+                    ctx.getString(R.string.emulator_import_error_message, detail)
+                }
+                dialog = GbaLibraryDialog.ImportFailed(message)
+            }
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null || busy) return@rememberLauncherForActivityResult
         busy = true
@@ -337,38 +415,24 @@ fun GbaLibraryScreen(
                 }
             }
             busy = false
-            when (result) {
-                is GbaImportResult.Success -> {
-                    Toast.makeText(
-                        ctx,
-                        ctx.getString(R.string.emulator_import_success_toast, result.rom.title),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                    reloadNonce++
-                }
-                is GbaImportResult.Duplicate -> {
-                    dialog = GbaLibraryDialog.Duplicate(result.rom.title)
-                    reloadNonce++
-                }
-                is GbaImportResult.Invalid -> {
-                    val reason = result.reason.trim()
-                    val message = if (reason.isEmpty()) {
-                        ctx.getString(R.string.emulator_import_error_generic)
-                    } else {
-                        ctx.getString(R.string.emulator_import_invalid_message, reason)
-                    }
-                    dialog = GbaLibraryDialog.ImportFailed(message)
-                }
-                is GbaImportResult.Error -> {
-                    val detail = result.message.trim()
-                    val message = if (detail.isEmpty()) {
-                        ctx.getString(R.string.emulator_import_error_generic)
-                    } else {
-                        ctx.getString(R.string.emulator_import_error_message, detail)
-                    }
-                    dialog = GbaLibraryDialog.ImportFailed(message)
+            finishImport(result)
+        }
+    }
+
+    // PlayStation .cue sheets point at sibling track files, so they are
+    // imported from a folder picked through the system tree picker; the store
+    // copies the .cue plus its tracks and rewrites the stored cue paths.
+    val cueFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri: Uri? ->
+        if (treeUri == null || busy) return@rememberLauncherForActivityResult
+        busy = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                gbaIoOr<GbaImportResult>(GbaImportResult.Error("")) {
+                    GbaLibraryStore.importCueFolder(ctx, treeUri)
                 }
             }
+            busy = false
+            finishImport(result)
         }
     }
 
@@ -393,6 +457,32 @@ fun GbaLibraryScreen(
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp,
                 )
+                // Gentle reminder of every console the built-in engine accepts.
+                val supportedShape = RoundedCornerShape(10.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(supportedShape)
+                        .background(retro.soft(retro.titleTeal, 0.26f, 0.16f))
+                        .border(1.5.dp, retro.ink.copy(alpha = 0.5f), supportedShape)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.emulator_library_supported_label).uppercase(),
+                        color = retro.textMuted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.8.sp,
+                        lineHeight = 13.sp,
+                    )
+                    Text(
+                        stringResource(R.string.emulator_library_supported_systems),
+                        color = retro.text,
+                        fontSize = 12.sp,
+                        lineHeight = 16.5.sp,
+                    )
+                }
                 // The empty-state card below carries the only primary Add
                 // button when the library is empty; avoid two competing CTAs.
                 if (loaded && roms.isNotEmpty()) {
@@ -400,11 +490,24 @@ fun GbaLibraryScreen(
                         text = stringResource(
                             if (busy) R.string.emulator_import_busy else R.string.emulator_import_add,
                         ),
-                        onClick = { if (!busy) picker.launch(arrayOf("*/*")) },
+                        onClick = { if (!busy) picker.launch(GBA_ROM_PICKER_MIME_TYPES) },
                         enabled = !busy,
                         primary = true,
                         iconRes = R.drawable.ic_add,
                         modifier = Modifier.fillMaxWidth(),
+                    )
+                    RetroSupportButton(
+                        text = stringResource(R.string.emulator_import_add_folder),
+                        onClick = { if (!busy) cueFolderPicker.launch(null) },
+                        enabled = !busy,
+                        iconRes = R.drawable.ic_folder,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        stringResource(R.string.emulator_import_folder_hint),
+                        color = retro.textMuted,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
                     )
                 }
                 val rowShape = RoundedCornerShape(12.dp)
@@ -417,6 +520,20 @@ fun GbaLibraryScreen(
                     ),
                     iconRes = R.drawable.ic_settings,
                     onClick = { showSettings = true },
+                    trailing = { RetroSupportChevron() },
+                    modifier = Modifier
+                        .clip(rowShape)
+                        .background(retro.panelSoft)
+                        .border(2.dp, retro.ink, rowShape),
+                )
+                // Console setup: one compact sheet explains all 8 systems, the
+                // file types each one accepts, optional BIOS notes and how
+                // tap-to-look-up works, so no console needs manual setup.
+                RetroSupportRow(
+                    title = stringResource(R.string.emulator_setup_title),
+                    subtitle = stringResource(R.string.emulator_setup_summary),
+                    iconRes = R.drawable.ic_game_controller,
+                    onClick = { showSetup = true },
                     trailing = { RetroSupportChevron() },
                     modifier = Modifier
                         .clip(rowShape)
@@ -438,13 +555,39 @@ fun GbaLibraryScreen(
             }
             roms.isEmpty() -> {
                 GbaEmptyState(
-                    onAdd = { if (!busy) picker.launch(arrayOf("*/*")) },
+                    onAdd = { if (!busy) picker.launch(GBA_ROM_PICKER_MIME_TYPES) },
+                    onAddFolder = { if (!busy) cueFolderPicker.launch(null) },
                     enabled = !busy,
                 )
             }
             else -> {
+                // Filter row only when more than one system is in the library;
+                // even a single-system library badges each game card.
+                if (presentSystems.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RetroFilterChip(
+                            label = stringResource(R.string.emulator_library_filter_all),
+                            selected = activeFilter == null,
+                            onClick = { systemFilter = null },
+                        )
+                        presentSystems.forEach { system ->
+                            RetroFilterChip(
+                                label = stringResource(consoleSystemBadgeRes(system)),
+                                selected = activeFilter == system.id,
+                                onClick = { systemFilter = system.id },
+                            )
+                        }
+                    }
+                }
                 RetroSupportLabel(
-                    stringResource(R.string.emulator_library_list_heading, roms.size),
+                    stringResource(R.string.emulator_library_list_heading, visibleRoms.size),
                     modifier = Modifier.padding(top = 2.dp),
                 )
                 val titleColors = listOf(
@@ -453,7 +596,7 @@ fun GbaLibraryScreen(
                     retro.titleYellow,
                     retro.titleOrange,
                 )
-                roms.forEachIndexed { index, rom ->
+                visibleRoms.forEachIndexed { index, rom ->
                     key(rom.id) {
                         GbaGameCard(
                             rom = rom,
@@ -475,6 +618,10 @@ fun GbaLibraryScreen(
             onChange = { applySettings(it) },
             onDismiss = { showSettings = false },
         )
+    }
+
+    if (showSetup) {
+        ConsoleSetupDialog(onDismiss = { showSetup = false })
     }
 
     when (val current = dialog) {
@@ -535,7 +682,7 @@ fun GbaLibraryScreen(
                     iconRes = R.drawable.ic_warning_triangle,
                     titleBarColor = retro.titleBerry,
                     confirmFill = retro.danger,
-                    confirmTextColor = retro.dangerInk,
+                    confirmTextColor = com.huabi.lens.ui.retro.onFillInk(retro.danger),
                 )
             }
         }
@@ -559,7 +706,11 @@ fun GbaLibraryScreen(
                         }
                     },
                     onLanguageOverride = { code ->
-                        scope.launch {
+                        val previous = languageJob
+                        languageJob = scope.launch {
+                            // Chain writes so rapid chip taps persist in the
+                            // order tapped and the final highlight wins.
+                            previous?.join()
                             val updated = withContext(Dispatchers.IO) {
                                 gbaIoOr<GbaRom?>(null) {
                                     GbaLibraryStore.setLanguageOverride(ctx, rom.id, code)
@@ -581,6 +732,7 @@ fun GbaLibraryScreen(
 @Composable
 private fun GbaEmptyState(
     onAdd: () -> Unit,
+    onAddFolder: () -> Unit,
     enabled: Boolean,
 ) {
     val retro = LocalRetroStyle.current
@@ -633,6 +785,27 @@ private fun GbaEmptyState(
                 iconRes = R.drawable.ic_add,
                 modifier = Modifier.fillMaxWidth(),
             )
+            RetroSupportButton(
+                text = stringResource(R.string.emulator_import_add_folder),
+                onClick = onAddFolder,
+                enabled = enabled,
+                iconRes = R.drawable.ic_folder,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.emulator_import_folder_hint),
+                color = retro.textMuted,
+                fontSize = 11.5.sp,
+                lineHeight = 16.sp,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                stringResource(R.string.emulator_library_empty_note),
+                color = retro.textMuted,
+                fontSize = 11.5.sp,
+                lineHeight = 16.sp,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -678,7 +851,16 @@ private fun GbaGameCard(
                 lineHeight = 16.sp,
             )
             Spacer(Modifier.height(8.dp))
-            GbaLanguageChip(text = gbaLanguageStatusLabel(rom))
+            // System badge first, then the language chip: the console is the
+            // first thing to recognise when a library holds several systems.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GbaSystemBadge(system = rom.system)
+                GbaLanguageChip(text = gbaLanguageStatusLabel(rom))
+            }
             Spacer(Modifier.height(12.dp))
             Row(
                 Modifier.fillMaxWidth(),
@@ -697,6 +879,49 @@ private fun GbaGameCard(
                 GbaOverflowButton(onClick = onOptions)
             }
         }
+    }
+}
+
+/** Accent token (from the retro theme) used for a console's badge tiles. */
+private fun gbaSystemAccent(system: ConsoleSystem, retro: RetroStyle): Color = when (system) {
+    ConsoleSystem.GBA -> retro.titleTeal
+    ConsoleSystem.GB -> retro.titleYellow
+    ConsoleSystem.NDS -> retro.titlePink
+    ConsoleSystem.NES -> retro.titleOrange
+    ConsoleSystem.SNES -> retro.titleBerry
+    ConsoleSystem.PS1 -> retro.titleTeal
+    ConsoleSystem.PSP -> retro.titleYellow
+    ConsoleSystem.N3DS -> retro.titlePink
+}
+
+/** Compact console badge shown beside a game's language chip. */
+@Composable
+private fun GbaSystemBadge(
+    system: ConsoleSystem,
+    modifier: Modifier = Modifier,
+) {
+    val retro = LocalRetroStyle.current
+    val shape = RoundedCornerShape(8.dp)
+    val tint = gbaSystemAccent(system, retro)
+    val label = stringResource(consoleSystemBadgeRes(system))
+    val description = stringResource(R.string.emulator_library_system_badge_cd, label)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(retro.soft(tint, 0.46f, 0.26f))
+            .border(1.5.dp, retro.ink, shape)
+            .semantics { contentDescription = description }
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = retro.onSoft(tint),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+            lineHeight = 15.sp,
+            maxLines = 1,
+        )
     }
 }
 
@@ -755,6 +980,7 @@ private fun GbaOptionsDialog(
 ) {
     val retro = LocalRetroStyle.current
     var name by rememberSaveable(rom.id) { mutableStateOf(rom.title) }
+    var renameSubmitted by remember(rom.id) { mutableStateOf(false) }
     val trimmed = name.trim()
     val selectedLanguage = gbaSelectedLanguageOverride(rom.languageOverride)
 
@@ -781,14 +1007,22 @@ private fun GbaOptionsDialog(
                     placeholder = stringResource(R.string.emulator_options_rename_placeholder),
                     imeAction = ImeAction.Done,
                     onImeAction = {
-                        if (trimmed.isNotEmpty() && trimmed != rom.title) onRename(trimmed)
+                        if (!renameSubmitted && trimmed.isNotEmpty() && trimmed != rom.title) {
+                            renameSubmitted = true
+                            onRename(trimmed)
+                        }
                     },
                     modifier = Modifier.weight(1f),
                 )
                 RetroSupportButton(
                     text = stringResource(R.string.btn_save),
-                    onClick = { onRename(trimmed) },
-                    enabled = trimmed.isNotEmpty() && trimmed != rom.title,
+                    onClick = {
+                        if (!renameSubmitted) {
+                            renameSubmitted = true
+                            onRename(trimmed)
+                        }
+                    },
+                    enabled = !renameSubmitted && trimmed.isNotEmpty() && trimmed != rom.title,
                     primary = true,
                 )
             }
@@ -969,6 +1203,179 @@ private fun gbaLastPlayedLabel(lastPlayedAtMs: Long, nowMs: Long): String {
             R.string.emulator_library_last_played,
             stringResource(R.string.emulator_library_played_days_ago, relative.count),
         )
+    }
+}
+
+/**
+ * "Console setup" help sheet: how tap-to-look-up works, every supported system
+ * with its file types, and optional BIOS hints when the engine catalog exposes
+ * one. Purely informational, easy to dismiss, no configuration required.
+ */
+@Composable
+private fun ConsoleSetupDialog(onDismiss: () -> Unit) {
+    val retro = LocalRetroStyle.current
+    val ctx = LocalContext.current
+    // Short, localized setup notes only for consoles that benefit from them;
+    // everything else is truly plug-and-play.
+    val biosHints = remember(ctx) {
+        ConsoleSystem.entries.associateWith { system ->
+            val res = when (system) {
+                ConsoleSystem.NDS -> R.string.emulator_setup_hint_nds
+                ConsoleSystem.PS1 -> R.string.emulator_setup_hint_ps1
+                ConsoleSystem.PSP -> R.string.emulator_setup_hint_psp
+                ConsoleSystem.N3DS -> R.string.emulator_setup_hint_3ds
+                else -> null
+            }
+            res?.let { ctx.getString(it) }
+        }
+    }
+    RetroDialogWindow(
+        title = stringResource(R.string.emulator_setup_title),
+        onDismiss = onDismiss,
+        titleBarColor = retro.titleTeal,
+        iconRes = R.drawable.ic_game_controller,
+        footer = {
+            RetroSupportButton(
+                text = stringResource(R.string.emulator_setup_done),
+                onClick = onDismiss,
+                primary = true,
+                modifier = Modifier.weight(1f),
+            )
+        },
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            RetroSupportLabel(stringResource(R.string.emulator_setup_how_title))
+            ConsoleSetupStepRow(1, stringResource(R.string.emulator_setup_how_1))
+            ConsoleSetupStepRow(2, stringResource(R.string.emulator_setup_how_2))
+            ConsoleSetupStepRow(3, stringResource(R.string.emulator_setup_how_3))
+            PixelRule(color = retro.divider)
+            RetroSupportLabel(stringResource(R.string.emulator_setup_systems_title))
+            ConsoleSystem.entries.forEach { system ->
+                ConsoleSetupSystemRow(system = system, biosHint = biosHints[system])
+            }
+            Text(
+                stringResource(R.string.emulator_setup_touch_note),
+                color = retro.textMuted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+            Text(
+                stringResource(R.string.emulator_setup_controller_note),
+                color = retro.textMuted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+            RetroSupportNote(stringResource(R.string.emulator_library_privacy_note))
+        }
+    }
+}
+
+@Composable
+private fun ConsoleSetupStepRow(number: Int, text: String) {
+    val retro = LocalRetroStyle.current
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(shape)
+                .background(retro.soft(retro.titleTeal, 0.45f, 0.26f))
+                .border(1.5.dp, retro.ink, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                number.toString(),
+                color = retro.onSoft(retro.titleTeal),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Black,
+                lineHeight = 14.sp,
+            )
+        }
+        Text(
+            text,
+            color = retro.text,
+            fontSize = 13.sp,
+            lineHeight = 18.5.sp,
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 1.5.dp),
+        )
+    }
+}
+
+@Composable
+private fun ConsoleSetupSystemRow(system: ConsoleSystem, biosHint: String?) {
+    val retro = LocalRetroStyle.current
+    val shape = RoundedCornerShape(12.dp)
+    val tint = gbaSystemAccent(system, retro)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(retro.panelSoft)
+            .border(1.5.dp, retro.ink.copy(alpha = 0.55f), shape)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val badgeShape = RoundedCornerShape(8.dp)
+        Box(
+            modifier = Modifier
+                .widthIn(min = 46.dp)
+                .heightIn(min = 30.dp)
+                .clip(badgeShape)
+                .background(retro.soft(tint, 0.48f, 0.28f))
+                .border(1.5.dp, retro.ink, badgeShape)
+                .padding(horizontal = 7.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(consoleSystemBadgeRes(system)),
+                color = retro.onSoft(tint),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black,
+                lineHeight = 14.sp,
+                maxLines = 1,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                stringResource(consoleSystemNameRes(system)),
+                color = retro.text,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                lineHeight = 17.sp,
+            )
+            Text(
+                stringResource(
+                    R.string.emulator_setup_formats,
+                    RomImportMessages.supportedExtensionsLabel(system),
+                ),
+                color = retro.textMuted,
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
+            )
+            if (biosHint != null) {
+                Text(
+                    biosHint,
+                    color = retro.textMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                )
+            }
+        }
     }
 }
 

@@ -119,6 +119,9 @@ fun ReaderTextBody(
     onDismissVocab: () -> Unit = {},
     sentenceModeEnabled: Boolean = settings.sentenceModeEnabled,
     chromeVisible: Boolean = false,
+    /** Extra top chrome height beyond the base chrome inset (sentence bar,
+     *  translation/TTS notices) so sentence mode never hides the first line. */
+    chromeExtraTopDp: Float = 0f,
     sourceLangId: com.huabi.lens.language.SourceLangId? = null,
     /**
      * Hoisted transient-overlay state (lookup + sentence cards). When the
@@ -171,6 +174,7 @@ fun ReaderTextBody(
             showVocab = showVocab,
             onDismissVocab = onDismissVocab,
             chromeVisible = chromeVisible,
+            chromeExtraTopDp = chromeExtraTopDp,
             sourceLangId = effectiveLangId,
             overlayState = overlayState,
         )
@@ -201,6 +205,7 @@ private fun ReaderTextPage(
     showVocab: Boolean = false,
     onDismissVocab: () -> Unit = {},
     chromeVisible: Boolean = false,
+    chromeExtraTopDp: Float = 0f,
     sourceLangId: com.huabi.lens.language.SourceLangId? = null,
     overlayState: ReaderTextOverlayState? = null,
 ) {
@@ -291,9 +296,14 @@ private fun ReaderTextPage(
             }
             overlays.lookupState = ReaderLookupUiState.Result(model)
             if (sentence != null) {
+                val sentenceLang = ReaderBookLanguage.lookupLanguageFor(
+                    text = sentence,
+                    bookLanguage = effectiveLangId,
+                    appFallback = Prefs(appCtx).sourceLangId,
+                )
                 val outcome = try {
                     withContext(Dispatchers.IO) {
-                        sentenceHook.translate(appCtx, sentence, targetLang, effectiveLangId)
+                        sentenceHook.translate(appCtx, sentence, targetLang, sentenceLang)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -459,7 +469,9 @@ private fun ReaderTextPage(
                         val blockH = activeBlockHeight
                         if (heightPx > 0 && !top.isNaN() && blockH > 0f) {
                             val chrome = currentChromeVisible
-                            val topMargin = with(density) { (if (chrome) ReaderLayout.textChromeInsetDp else 12).dp.toPx() }
+                            val topMargin = with(density) {
+                                (if (chrome) ReaderLayout.textChromeInsetDp + chromeExtraTopDp else 12f).dp.toPx()
+                            }
                             val bottomMargin = with(density) { (if (chrome) BOTTOM_CHROME_RESERVE_DP else 24).dp.toPx() }
                             val zoneTop = topMargin + with(density) { 8.dp.toPx() }
                             val zoneBottom = heightPx - bottomMargin - with(density) { 8.dp.toPx() }
@@ -481,11 +493,25 @@ private fun ReaderTextPage(
                     // the first paragraph is never hidden behind the title
                     // bar and audio controls; the reserved space collapses
                     // smoothly when chrome auto-hides.
+                    val expandedInsetDp = (ReaderLayout.textChromeInsetDp + chromeExtraTopDp).dp
                     val topInset by animateDpAsState(
-                        targetValue = if (chromeVisible) ReaderLayout.textChromeInsetDp.dp else 20.dp,
+                        targetValue = if (chromeVisible) expandedInsetDp else 20.dp,
                         animationSpec = tween(160),
                         label = "readerTextTopInset",
                     )
+                    // Compensate scroll for the inset change so hiding/showing
+                    // chrome never makes the paragraph being read jump.
+                    var lastInsetPx by remember { mutableStateOf<Float?>(null) }
+                    LaunchedEffect(scroll) {
+                        snapshotFlow { topInset }.collect { inset ->
+                            val px = with(density) { inset.toPx() }
+                            val last = lastInsetPx
+                            lastInsetPx = px
+                            if (last != null && last != px) {
+                                runCatching { scroll.dispatchRawDelta(px - last) }
+                            }
+                        }
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -907,7 +933,7 @@ fun ReaderTokenizedParagraph(
         text = annotated,
         modifier = modifier
             .fillMaxWidth()
-            .pointerInput(rendered, annotated) {
+            .pointerInput(rendered) {
                 // Only taps on the actual glyph band count: getOffsetForPosition
                 // clamps to the nearest character, so a tap in the empty margin
                 // right of a short line or below the paragraph used to open the

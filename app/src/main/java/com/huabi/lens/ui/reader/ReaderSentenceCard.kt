@@ -56,7 +56,7 @@ fun ReaderSentenceCard(
                 text = stringResource(R.string.reader_lookup_close),
                 onClick = onClose,
                 fill = retro.panel,
-                textColor = retro.titleInk,
+                textColor = retro.text,
             )
         },
     ) {

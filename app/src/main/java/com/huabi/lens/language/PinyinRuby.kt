@@ -289,7 +289,8 @@ object PinyinRuby {
     /** True when [toneless] (lowercase, no tone marks, ü spelled ü) is one of
      *  the standard Hanyu Pinyin syllables. Shared with [PinyinFormatter] so
      *  numbered-reading conversion rejects labels and English words. */
-    internal fun isPinyinSyllable(toneless: String): Boolean = toneless in PINYIN_SYLLABLES
+    internal fun isPinyinSyllable(toneless: String): Boolean =
+        plainPinyin(toneless.lowercase(Locale.ROOT)) in PINYIN_SYLLABLES
 
     /** Pinyin letters: Latin a-z plus ü, ê and the tone-marked vowels. */
     private const val PINYIN_LETTERS = "abcdefghijklmnopqrstuvwxyzüāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜêếề"

@@ -8,17 +8,32 @@ Huabi Lens is an independent app. It is not affiliated with, endorsed by or
 sponsored by Nintendo or any console maker. No games, ROMs or BIOS files are
 included with the app or offered by this site.
 
-Built-in GBA emulator
----------------------
-The built-in emulator screen uses:
+Built-in retro emulator
+-----------------------
+The built-in emulator library uses:
   * LibretroDroid 0.14.0. Copyright (C) 2019-2024 Filippo Scognamiglio and
     contributors. License: GNU General Public License v3.0.
-  * mGBA libretro core, built from mGBA. Copyright (C) 2013-2026 Vicki Pfau
+  * mGBA libretro core (GBA, GB, GBC). Copyright (C) 2013-2026 Vicki Pfau
     and contributors. License: Mozilla Public License 2.0, with inih under
     BSD-3-Clause and blip_buf under LGPL-2.1 inside the core.
-No game ROMs or BIOS files are included. Users add their own .gba files.
-The full license texts for these components are kept with the app's
-emulator notices.
+  * melonDS DS libretro core (NDS). License: GPL-3.0-or-later.
+  * Nestopia libretro core (NES). License: GPL-2.0-or-later, with nes_ntsc
+    under LGPL-2.1-or-later.
+  * bsnes libretro core (SNES). License: GPL-3.0 only, with libco, nall,
+    ruby and hiro under ISC-style licenses.
+  * PCSX-ReARMed libretro core (PS1). License: GPL-2.0-or-later.
+  * PPSSPP libretro core (PSP). License: GPL-2.0-or-later, bundling
+    compatible permissive components such as zlib, Lua 5.4, libdeflate and
+    snappy.
+  * Azahar libretro core (3DS, arm64-v8a only), based on Citra. License:
+    GPL-3.0-or-later. The build enables Azahar's CPU software renderer with
+    a one-line CMake option change; the patch is published with the source.
+No game ROMs, BIOS, firmware or encryption keys are included. Users add
+their own game files for the eight supported systems: Game Boy Advance,
+Game Boy and Game Boy Color, Nintendo DS, NES, SNES, PlayStation, PSP and
+Nintendo 3DS. Encrypted 3DS files cannot be decrypted without console keys,
+which are not included. The full license texts for these components are kept
+with the app's emulator notices.
 
 Fonts
 -----
@@ -49,13 +64,16 @@ own licence. Major groups listed on the app's Thanks & credits page include:
     Huabi Lens.
   * Google ML Kit on-device OCR and translation; Sudachi and SudachiDict
     (Apache 2.0); Yomitan deinflection rules and dictionary format
-    (GPL-3.0); HanLP (Apache 2.0); KOMORAN (Apache 2.0); Apache Lucene and
-    Snowball (Apache 2.0); OpenCC4j (Apache 2.0); MNN (Apache 2.0);
-    PaddleOCR and PP-OCR models (Apache 2.0); OpenCV (Apache 2.0);
-    Silero VAD (MIT); slimt and Marian NMT (GPL-2.0-or-later, with Marian
-    components under MPL-2.0); Meiki OCR (LGPL-3.0); MangaOCR and
-    Manga109-s (Apache 2.0, with dataset terms); PyThaiNLP newmm
-    (Apache 2.0).
+    (GPL-3.0); HanLP (Apache 2.0); KOMORAN (Apache 2.0); the Kengdic-derived
+    Korean dictionary supplement (MPL-2.0 / LGPL-2.0-or-later); Revised
+    Romanization of Korean; Apache Lucene and Snowball (Apache 2.0); OpenCC4j
+    (Apache 2.0); MNN (Apache 2.0); PaddleOCR and PP-OCR models (Apache
+    2.0); OpenCV (Apache 2.0); Silero VAD (MIT); slimt and Marian NMT
+    (GPL-2.0-or-later, with Marian components under MPL-2.0); Meiki OCR
+    (LGPL-3.0); MangaOCR and Manga109-s (Apache 2.0, with dataset terms);
+    PyThaiNLP newmm (Apache 2.0). Tool icons include Material Symbols
+    (Apache 2.0). The Korean grammar guide, starter stories and other
+    original lesson text were written for Huabi Lens.
   * Optional model packs, when a user chooses to download them, include
     models under Apache 2.0 or their own model licences, and Firefox
     Translations / Bergamot models (CC BY-SA 4.0).

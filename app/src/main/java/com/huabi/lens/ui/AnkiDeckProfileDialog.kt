@@ -51,6 +51,30 @@ class AnkiDeckProfileDialog : DialogFragment() {
     private var insetTop = 0
     private var insetBottom = 0
 
+    /** In-progress form values. Kept on the fragment and mirrored into the
+     *  saved-state bundle so rotation or process recreation does not wipe
+     *  what the user typed before the async deck/model load finishes. */
+    private data class Draft(
+        val name: String,
+        val packages: String,
+        val language: String,
+        val tags: String,
+        val deckId: Long?,
+        val deckName: String,
+        val modelId: Long?,
+        val modelName: String,
+    )
+
+    private var draft: Draft? = null
+    private var nameField: EditText? = null
+    private var packagesField: EditText? = null
+    private var languageField: EditText? = null
+    private var tagsField: EditText? = null
+    private var deckSpinnerRef: Spinner? = null
+    private var modelSpinnerRef: Spinner? = null
+    private var deckChoicesRef: List<DeckChoice> = emptyList()
+    private var modelChoicesRef: List<ModelChoice> = emptyList()
+
     private data class DeckChoice(val id: Long, val name: String)
     private data class ModelChoice(val id: Long?, val label: String)
 
@@ -59,6 +83,54 @@ class AnkiDeckProfileDialog : DialogFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         profileId = arguments?.getString(ARG_PROFILE_ID)?.takeIf { it.isNotBlank() }
+        draft = savedInstanceState?.getBundle(STATE_DRAFT)?.let { b ->
+            Draft(
+                name = b.getString(STATE_NAME, ""),
+                packages = b.getString(STATE_PACKAGES, ""),
+                language = b.getString(STATE_LANGUAGE, ""),
+                tags = b.getString(STATE_TAGS, ""),
+                deckId = if (b.containsKey(STATE_DECK_ID)) b.getLong(STATE_DECK_ID) else null,
+                deckName = b.getString(STATE_DECK_NAME, ""),
+                modelId = if (b.containsKey(STATE_MODEL_ID)) b.getLong(STATE_MODEL_ID) else null,
+                modelName = b.getString(STATE_MODEL_NAME, ""),
+            )
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        syncDraftFromViews()
+        super.onSaveInstanceState(outState)
+        draft?.let { d ->
+            outState.putBundle(STATE_DRAFT, Bundle().apply {
+                putString(STATE_NAME, d.name)
+                putString(STATE_PACKAGES, d.packages)
+                putString(STATE_LANGUAGE, d.language)
+                putString(STATE_TAGS, d.tags)
+                d.deckId?.let { putLong(STATE_DECK_ID, it) }
+                putString(STATE_DECK_NAME, d.deckName)
+                d.modelId?.let { putLong(STATE_MODEL_ID, it) }
+                putString(STATE_MODEL_NAME, d.modelName)
+            })
+        }
+    }
+
+    private fun syncDraftFromViews() {
+        val name = nameField ?: return
+        val packages = packagesField ?: return
+        val language = languageField ?: return
+        val tags = tagsField ?: return
+        val deck = deckSpinnerRef?.let { sp -> deckChoicesRef.getOrNull(sp.selectedItemPosition) }
+        val model = modelSpinnerRef?.let { sp -> modelChoicesRef.getOrNull(sp.selectedItemPosition) }
+        draft = Draft(
+            name = name.text.toString(),
+            packages = packages.text.toString(),
+            language = language.text.toString(),
+            tags = tags.text.toString(),
+            deckId = deck?.id,
+            deckName = deck?.name.orEmpty(),
+            modelId = model?.id,
+            modelName = model?.label.orEmpty(),
+        )
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
@@ -109,6 +181,12 @@ class AnkiDeckProfileDialog : DialogFragment() {
 
     override fun onDestroyView() {
         column = null
+        nameField = null
+        packagesField = null
+        languageField = null
+        tagsField = null
+        deckSpinnerRef = null
+        modelSpinnerRef = null
         super.onDestroyView()
     }
 
@@ -128,6 +206,7 @@ class AnkiDeckProfileDialog : DialogFragment() {
         val prefs = Prefs(ctx)
         val existing = profileId?.let { id -> AnkiDeckRouter.profiles(prefs).firstOrNull { it.id == id } }
         val editing = existing != null
+        val saved = draft
 
         col.addView(TextView(ctx).apply {
             text = ctx.getString(
@@ -161,11 +240,11 @@ class AnkiDeckProfileDialog : DialogFragment() {
 
         val nameEt = addField(
             ctx.getString(R.string.anki_deck_profile_name_hint),
-            existing?.name.orEmpty(),
+            saved?.name ?: existing?.name.orEmpty(),
         )
         val packagesEt = addField(
             ctx.getString(R.string.anki_deck_profile_packages_hint),
-            existing?.foregroundPackages?.joinToString(", ").orEmpty(),
+            saved?.packages ?: existing?.foregroundPackages?.joinToString(", ").orEmpty(),
         )
         packagesEt.apply {
             isSingleLine = false
@@ -175,28 +254,42 @@ class AnkiDeckProfileDialog : DialogFragment() {
         }
         val languageEt = addField(
             ctx.getString(R.string.anki_deck_profile_language_hint),
-            existing?.languagePair.orEmpty(),
+            saved?.language ?: existing?.languagePair.orEmpty(),
         )
         val tagsEt = addField(
             ctx.getString(R.string.anki_deck_profile_tags_hint),
-            existing?.tags?.joinToString(", ").orEmpty(),
+            saved?.tags ?: existing?.tags?.joinToString(", ").orEmpty(),
         )
+        nameField = nameEt
+        packagesField = packagesEt
+        languageField = languageEt
+        tagsField = tagsEt
 
         addLabel(R.string.anki_deck_profile_deck_label)
         val deckChoices = ArrayList<DeckChoice>()
         for ((id, name) in decks) deckChoices += DeckChoice(id, name)
-        if (existing != null && deckChoices.none { it.id == existing.deckId }) {
-            deckChoices.add(0, DeckChoice(existing.deckId, existing.deckName))
+        val selectedDeckId = if (saved != null) saved.deckId else existing?.deckId
+        val selectedDeckName = if (saved != null) saved.deckName else existing?.deckName.orEmpty()
+        if (selectedDeckId != null && deckChoices.none { it.id == selectedDeckId }) {
+            deckChoices.add(
+                0,
+                DeckChoice(
+                    selectedDeckId,
+                    selectedDeckName.ifBlank { existing?.deckName.orEmpty() },
+                ),
+            )
         }
         val deckSpinner = Spinner(ctx).apply {
             adapter = ArrayAdapter(
                 ctx, android.R.layout.simple_spinner_item, deckChoices.map { it.name },
             ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         }
-        existing?.let { ex ->
-            val idx = deckChoices.indexOfFirst { it.id == ex.deckId }
+        if (selectedDeckId != null) {
+            val idx = deckChoices.indexOfFirst { it.id == selectedDeckId }
             if (idx >= 0) deckSpinner.setSelection(idx)
         }
+        deckSpinnerRef = deckSpinner
+        deckChoicesRef = deckChoices
         col.addView(deckSpinner)
 
         addLabel(R.string.anki_deck_profile_card_type_label)
@@ -205,20 +298,26 @@ class AnkiDeckProfileDialog : DialogFragment() {
         modelChoices += ModelChoice(-1L, ctx.getString(R.string.anki_card_type_row_empty))
         modelChoices += ModelChoice(AnkiListeningCard.MODEL_ID, ctx.getString(R.string.anki_preset_listening_title))
         for (m in models) modelChoices += ModelChoice(m.id, m.name)
-        existing?.modelId?.let { id ->
-            if (modelChoices.none { it.id == id }) {
-                modelChoices += ModelChoice(id, existing.modelName.ifBlank { "#$id" })
+        val selectedModelId = if (saved != null) saved.modelId else existing?.modelId
+        val selectedModelLabel = if (saved != null) {
+            saved.modelName.ifBlank {
+                if (existing?.modelId == saved.modelId) existing?.modelName.orEmpty() else ""
             }
+        } else {
+            existing?.modelName.orEmpty()
+        }
+        if (selectedModelId != null && modelChoices.none { it.id == selectedModelId }) {
+            modelChoices += ModelChoice(selectedModelId, selectedModelLabel.ifBlank { "#$selectedModelId" })
         }
         val modelSpinner = Spinner(ctx).apply {
             adapter = ArrayAdapter(
                 ctx, android.R.layout.simple_spinner_item, modelChoices.map { it.label },
             ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         }
-        existing?.let { ex ->
-            val idx = modelChoices.indexOfFirst { it.id == ex.modelId }
-            if (idx >= 0) modelSpinner.setSelection(idx)
-        }
+        val modelIdx = modelChoices.indexOfFirst { it.id == selectedModelId }
+        if (modelIdx >= 0) modelSpinner.setSelection(modelIdx)
+        modelSpinnerRef = modelSpinner
+        modelChoicesRef = modelChoices
         col.addView(modelSpinner)
 
         val save = PtAccentButton(ctx, minHeightDp = 50).apply {
@@ -300,6 +399,15 @@ class AnkiDeckProfileDialog : DialogFragment() {
     companion object {
         const val TAG = "AnkiDeckProfileDialog"
         private const val ARG_PROFILE_ID = "profile_id"
+        private const val STATE_DRAFT = "draft"
+        private const val STATE_NAME = "name"
+        private const val STATE_PACKAGES = "packages"
+        private const val STATE_LANGUAGE = "language"
+        private const val STATE_TAGS = "tags"
+        private const val STATE_DECK_ID = "deck_id"
+        private const val STATE_DECK_NAME = "deck_name"
+        private const val STATE_MODEL_ID = "model_id"
+        private const val STATE_MODEL_NAME = "model_name"
 
         fun newInstance(profileId: String?): AnkiDeckProfileDialog =
             AnkiDeckProfileDialog().apply {

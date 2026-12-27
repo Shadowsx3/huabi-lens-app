@@ -78,6 +78,9 @@ internal class WordExplainGroup(
     subject: WordInSentence,
     carried: Explanation?,
     private val host: Host,
+    /** Deterministic built-in answer from local dictionary/grammar data for
+     *  the sentence asked, shown when no AI model is available. */
+    private val offline: ((AskSentence) -> com.huabi.lens.ask.OfflineExplanation?)? = null,
     /** Whether anything could answer the question, asked at each tap of
      *  the row ([TranslationBackendRegistry.hasCompleter]). */
     private val hasLlm: () -> Boolean = { TranslationBackendRegistry.hasCompleter() },
@@ -160,6 +163,24 @@ internal class WordExplainGroup(
         isVisible = false
     }
 
+    /** Relabels a [builtinSource] answer as a request to the AI model
+     *  instead: with no model it opens the host's setup alert. */
+    private val upgradeButton = TextView(ctx).apply {
+        text = ctx.getString(R.string.word_explain_ask_ai)
+        textSize = 13f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setTextColor(ctx.themeColor(R.attr.ptAccent))
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(48)
+        minWidth = dp(48)
+        isClickable = true
+        isFocusable = true
+        setBackgroundResource(themeResource(android.R.attr.selectableItemBackground))
+        isVisible = false
+    }
+
+    private val builtinSource: String get() = ctx.getString(R.string.word_explain_builtin_source)
+
     /** Who answered, and before that, for an answer cut at the service's
      *  length limit, a line saying so; styled as the Ask card's footer. */
     private val footerText = TextView(ctx).apply {
@@ -192,6 +213,9 @@ internal class WordExplainGroup(
                 addView(retryButton, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 ).also { it.topMargin = dp(4) })
+                addView(upgradeButton, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).also { it.topMargin = dp(2) })
                 addView(footerText, wrapLine().also { it.topMargin = dp(6) })
             },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
@@ -206,11 +230,34 @@ internal class WordExplainGroup(
         card.addView(answerRow, wrapLine())
         askRow.setOnClickListener {
             if (!hasLlm()) {
-                host.onAskNeedsLlm()
+                val sentence = host.sentence() ?: subject.sentence
+                val built = offline?.invoke(sentence)
+                if (built != null) {
+                    val body = built.detail ?: built.lines.joinToString("\n")
+                    press(askRow) {
+                        session.restore(
+                            sentence,
+                            Explanation(body, builtinSource).answering(question),
+                        )
+                    }
+                } else {
+                    host.onAskNeedsLlm()
+                }
                 return@setOnClickListener
             }
             press(askRow) {
                 session.bind(host.sentence())
+                session.ask(question)
+            }
+        }
+        upgradeButton.setOnClickListener {
+            val sentence = host.sentence() ?: subject.sentence
+            if (!hasLlm()) {
+                host.onAskNeedsLlm()
+                return@setOnClickListener
+            }
+            press(upgradeButton) {
+                session.bind(sentence)
                 session.ask(question)
             }
         }
@@ -249,6 +296,8 @@ internal class WordExplainGroup(
         footerText.text = shown.footer
         footerText.isVisible = shown.footer != null
         retryButton.isVisible = shown.retry
+        val builtin = state is AskState.Answered && state.answeredBy == builtinSource
+        upgradeButton.isVisible = builtin
     }
 
     /** [action], a press of [control]. Its state is drawn by the time it

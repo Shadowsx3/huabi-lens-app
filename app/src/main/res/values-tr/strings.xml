@@ -31,7 +31,7 @@
 
     <string name="accessibility_dialog_title">Erişilebilirlik izni gerekli</string>
 
-    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g>, alt ekranda açık kalırken üst ekrandaki oyun ekranının görüntülerini yakalamak için Erişilebilirlik iznine ihtiyaç duyar.\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> hiçbir arayüz içeriğini okumaz, girişi izlemez veya herhangi bir kişisel veriye erişmez — yalnızca Çevir düğmesine dokunduğunuzda ya da canlı modu başlattığınızda ekran görüntüsü alır.\n\nAyarlar → Erişilebilirlik → İndirilen uygulamalar → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → Etkinleştir yolunu izleyin.</string>
+    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g>, alt ekranda açık kalırken üst ekrandaki oyun ekranının görüntülerini yakalamak için Erişilebilirlik iznine ihtiyaç duyar.\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> hiçbir arayüz içeriğini okumaz, girişi izlemez veya herhangi bir kişisel veriye erişmez · yalnızca Çevir düğmesine dokunduğunuzda ya da canlı modu başlattığınızda ekran görüntüsü alır.\n\nAyarlar → Erişilebilirlik → İndirilen uygulamalar → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → Etkinleştir yolunu izleyin.</string>
 
     <string name="accessibility_dialog_open">Erişilebilirlik Ayarlarını Aç</string>
 
@@ -231,7 +231,7 @@
 
     <string name="pack_upgrade_mandatory_title">Güncelleme Gerekli</string>
 
-    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nBu güncelleme zorunludur — yüklü sürüm artık desteklenmiyor. Şimdi güncelleyin veya başka bir dil seçmek için paketi silin.</string>
+    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nBu güncelleme zorunludur · yüklü sürüm artık desteklenmiyor. Şimdi güncelleyin veya başka bir dil seçmek için paketi silin.</string>
 
     <string name="pack_upgrade_button_delete">Sil</string>
 
@@ -249,7 +249,7 @@
 
     <string name="lang_section_update_packs_title">Dil paketlerini güncelle</string>
     <string name="lang_section_offline_models_title">Çevrimdışı modelleri indir</string>
-    <string name="lang_section_offline_models_subtitle"><xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> için çevrimdışı çeviri indirilmedi. Uygulama çevrimiçi olarak çalışmaya devam eder.</string>
+    <string name="lang_section_offline_models_subtitle"><xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> için çevrimdışı çeviri henüz indirilmedi. Bağlantı olmadan çeviri yapmak için çevrimdışı modeli indirin. Bir hizmet ekleyene kadar çevrimiçi çeviri kapalı kalır.</string>
 
     <string name="settings_no_displays_found">Ekran bulunamadı</string>
 
@@ -265,14 +265,14 @@
          TRANSLATION FALLBACK NOTES
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="note_mlkit_no_internet">⚠ İnternet bağlantısı yok — çevrimdışı çeviri gösteriliyor (daha düşük kalite).</string>
+    <string name="note_mlkit_no_internet">⚠ İnternet bağlantısı yok · çevrimdışı çeviri gösteriliyor (daha düşük kalite).</string>
 
-    <string name="note_mlkit_service_unavailable">⚠ Çeviri hizmeti kullanılamıyor — çevrimdışı çeviri gösteriliyor (daha düşük kalite).</string>
+    <string name="note_mlkit_service_unavailable">⚠ Çeviri hizmeti kullanılamıyor · çevrimdışı çeviri gösteriliyor (daha düşük kalite).</string>
     <string name="note_mlkit_service_cooldown">⚠ Çeviri hizmeti geçici olarak kullanılamıyor. Çevrimdışı çeviri gösteriliyor (daha düşük kalite). Yeniden deneme: <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_quota_exhausted">⚠ Çeviri kotası doldu. Çevrimdışı çeviri gösteriliyor (daha düşük kalite). Yeniden deneme: <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_account_issue">⚠ Çeviri hizmeti hesabında sorun var (faturalandırma veya bakiye). Çevrimdışı çeviri gösteriliyor (daha düşük kalite). Ayarlardan hizmeti kontrol edin.</string>
 
-    <string name="note_low_memory_fallback">⚠ Düşük bellek — çevrimdışı çeviri gösteriliyor (daha düşük kalite).</string>
+    <string name="note_low_memory_fallback">⚠ Düşük bellek · çevrimdışı çeviri gösteriliyor (daha düşük kalite).</string>
 
     <string name="translation_source_label"><xliff:g id="backend_name" example="DeepL">%1$s</xliff:g> tarafından çevrildi</string>
 
@@ -300,11 +300,11 @@
 
     <string name="error_live_mode_unsupported_backend">Canlı mod, geçerli ekran yakalama yöntemiyle kullanılamıyor.</string>
 
-    <string name="error_screen_capture_denied">Canlı mod durduruldu — ekran yakalama izni reddedildi.</string>
+    <string name="error_screen_capture_denied">Canlı mod durduruldu · ekran yakalama izni reddedildi.</string>
 
-    <string name="error_single_app_not_fullscreen">Çeviri duraklatıldı — yakalanan uygulama ekranı kaplamıyor. Uygulama tekrar tam ekran olduğunda devam eder.</string>
+    <string name="error_single_app_not_fullscreen">Çeviri duraklatıldı · yakalanan uygulama ekranı kaplamıyor. Uygulama tekrar tam ekran olduğunda devam eder.</string>
 
-    <string name="error_capture_blocked_secure">Hiçbir şey okunamıyor — korumalı içerik ekran yakalamayı engelliyor.</string>
+    <string name="error_capture_blocked_secure">Hiçbir şey okunamıyor · korumalı içerik ekran yakalamayı engelliyor.</string>
 
     <string name="probe_initializing">Hazırlanıyor…</string>
 
@@ -641,7 +641,7 @@
 
     <string name="anki_game_audio_row_subtitle">Yeni cümle kartlarının gerçek seslendirmeyi kullanabilmesi için oyun sesinin son birkaç dakikasını saklar</string>
 
-    <string name="anki_game_audio_permission_denied">İzin reddedildi — oyun sesi kaydı kapalı kalır</string>
+    <string name="anki_game_audio_permission_denied">İzin reddedildi · oyun sesi kaydı kapalı kalır</string>
 
     <string name="anki_audio_offer_title">Oyun sesi kaydedilsin mi?</string>
 
@@ -651,7 +651,7 @@
 
     <string name="audio_source_game_ready">Yakın zamanda oynadığınız oyundan</string>
 
-    <string name="audio_source_game_enable_hint">Kayıt yapılmıyor — sonraki kartlarda oyun sesini yakalamak için açın</string>
+    <string name="audio_source_game_enable_hint">Kayıt yapılmıyor · sonraki kartlarda oyun sesini yakalamak için açın</string>
 
     <string name="game_audio_zoom_hint">Daha fazla veya daha az ses görmek için parmaklarınızı yaklaştırıp uzaklaştırın</string>
 
@@ -679,7 +679,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">Alan eşlemesini düzenle</string>
 
-    <string name="anki_field_mapping_title"><xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g> öğesini yapılandır</string>
+    <string name="anki_field_mapping_title"><xliff:g id="card_type_name" example="cümle şablonu sentence">%1$s</xliff:g> öğesini yapılandır</string>
 
     <string name="anki_field_mapping_save">Kaydet</string>
 
@@ -691,7 +691,7 @@
 
     <string name="anki_models_unavailable">Kart türlerine bakmak için <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> uygulamanıza ulaşılamadı. Birazdan tekrar deneyin.</string>
 
-    <string name="anki_card_type_basic_no_mapping">Temel kart türleri alan eşlemesi gerektirmez — Ön ve Arka, bir sözcük mü yoksa cümle mi kaydettiğinize göre otomatik olarak doldurulur.</string>
+    <string name="anki_card_type_basic_no_mapping">Temel kart türleri alan eşlemesi gerektirmez · Ön ve Arka, bir sözcük mü yoksa cümle mi kaydettiğinize göre otomatik olarak doldurulur.</string>
 
     <string name="anki_content_source_pick_title">\"<xliff:g id="field_name" example="Expression">%1$s</xliff:g>\" alanını eşle</string>
 
@@ -702,7 +702,7 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_none">Boş</string>
-    <string name="anki_content_none_desc">Hiçbir şey göndermez — <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> alanı boş kalır.</string>
+    <string name="anki_content_none_desc">Hiçbir şey göndermez · <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> alanı boş kalır.</string>
 
     <string name="anki_content_expression">Sözcük / madde başı</string>
     <string name="anki_content_expression_desc">Vurgulanan sözcüğün sözlük biçimi, parantezsiz. Örnek: 聞く</string>
@@ -747,20 +747,20 @@
     <string name="anki_content_words_table_desc"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> uygulamasının cümlede algıladığı her sözcüğün, okunuşları ve tanımlarıyla birlikte biçimlendirilmiş bir listesi.</string>
 
     <string name="anki_content_pitch_position">Perde vurgusu konumu</string>
-    <string name="anki_content_pitch_position_desc">Vurgulanan sözcüğün perde vurgusu düşüş konum(lar)ı, virgülle ayrılmış. <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'in “PitchPosition” veya <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>\'in “PAOverride” alanı için. Örnek: 0,2</string>
+    <string name="anki_content_pitch_position_desc">Vurgulanan sözcüğün perde vurgusu düşüş konum(lar)ı, virgülle ayrılmış. <xliff:g id="brand_lapis" example="cümle şablonu">cümle şablonu</xliff:g>\'in “PitchPosition” veya <xliff:g id="brand_jpmn" example="madencilik şablonu">madencilik şablonu</xliff:g>\'in “PAOverride” alanı için. Örnek: 0,2</string>
 
     <string name="anki_content_frequency_values">Sıklık listesi</string>
-    <string name="anki_content_frequency_values_desc">Vurgulanan sözcüğün ★ derecesi ve her sıklık sözlüğü değeri, liste olarak. <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'in “Frequency” alanı için.</string>
+    <string name="anki_content_frequency_values_desc">Vurgulanan sözcüğün ★ derecesi ve her sıklık sözlüğü değeri, liste olarak. <xliff:g id="brand_lapis" example="cümle şablonu">cümle şablonu</xliff:g>\'in “Frequency” alanı için.</string>
 
-    <string name="anki_content_frequency_stylized">Sıklık listesi (JPMN stili)</string>
-    <string name="anki_content_frequency_stylized_desc">Aynı sıklık listesi, <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>\'in “FrequenciesStylized” alanı için kendi biçimlendirilmiş formatında üretilir. Yalnızca <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> kartlarında kullanın.</string>
+    <string name="anki_content_frequency_stylized">Sıklık listesi (madencilik şablonu stili)</string>
+    <string name="anki_content_frequency_stylized_desc">Aynı sıklık listesi, <xliff:g id="brand_jpmn" example="madencilik şablonu">madencilik şablonu</xliff:g>\'in “FrequenciesStylized” alanı için kendi biçimlendirilmiş formatında üretilir. Yalnızca <xliff:g id="brand_jpmn" example="madencilik şablonu">madencilik şablonu</xliff:g> kartlarında kullanın.</string>
 
     <string name="anki_content_frequency_harmonic">Sıklık sıralama numarası</string>
-    <string name="anki_content_frequency_harmonic_desc">Kartları sıklığa göre sıralamak için tek bir sayı; sözcüğün sözlük sıklıklarının harmonik ortalaması (düşük = daha sık). <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'in “FreqSort” veya <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>\'in “FrequencySort” alanı için.</string>
+    <string name="anki_content_frequency_harmonic_desc">Kartları sıklığa göre sıralamak için tek bir sayı; sözcüğün sözlük sıklıklarının harmonik ortalaması (düşük = daha sık). <xliff:g id="brand_lapis" example="cümle şablonu">cümle şablonu</xliff:g>\'in “FreqSort” veya <xliff:g id="brand_jpmn" example="madencilik şablonu">madencilik şablonu</xliff:g>\'in “FrequencySort” alanı için.</string>
     <string name="anki_content_glossary">Tanımlar (<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> biçimi)</string>
-    <string name="anki_content_glossary_desc">Vurgulanan sözcüğün tüm sözlüklerdeki tanımları, <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>\'ın yazdığı biçimde. <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g> için hazırlanmış kart türlerine yöneliktir; örneğin <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'in “Glossary” alanı.</string>
+    <string name="anki_content_glossary_desc">Vurgulanan sözcüğün tüm sözlüklerdeki tanımları, <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>\'ın yazdığı biçimde. <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g> için hazırlanmış kart türlerine yöneliktir; örneğin <xliff:g id="brand_lapis" example="cümle şablonu">cümle şablonu</xliff:g>\'in “Glossary” alanı.</string>
     <string name="anki_content_glossary_primary">Ana sözlük (<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> biçimi)</string>
-    <string name="anki_content_glossary_primary_desc">Vurgulanan sözcüğü içeren sözlüklerden yalnızca sıralamanızda ilk gelen, <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>\'ın yazdığı biçimde. <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>\'in “MainDefinition” alanı için.</string>
+    <string name="anki_content_glossary_primary_desc">Vurgulanan sözcüğü içeren sözlüklerden yalnızca sıralamanızda ilk gelen, <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>\'ın yazdığı biçimde. <xliff:g id="brand_lapis" example="cümle şablonu">cümle şablonu</xliff:g>\'in “MainDefinition” alanı için.</string>
     <string name="anki_content_notes">Notlar</string>
     <string name="anki_content_notes_desc">Kaydetmeden önce karta eklediğiniz not. Not eklemezseniz boş kalır.</string>
 
@@ -769,13 +769,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">Sözcük kartı işareti (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">Yalnızca sözcük modundaki gönderimlerde \"x\" üretir — <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g>\'nun “Is Vocabulary Card” gibi şablon alanları için kullanın.</string>
+    <string name="anki_content_flag_vocabulary_desc">Yalnızca sözcük modundaki gönderimlerde \"x\" üretir · <xliff:g id="brand_migaku" example="kelime şablonu">kelime şablonu</xliff:g>\'nun “Is Vocabulary Card” gibi şablon alanları için kullanın.</string>
 
     <string name="anki_content_flag_sentence">Cümle kartı işareti (x)</string>
-    <string name="anki_content_flag_sentence_desc">Yalnızca cümle modundaki gönderimlerde \"x\" üretir — <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> veya <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> şablonlarındaki “IsSentenceCard” gibi alanlar için kullanın.</string>
+    <string name="anki_content_flag_sentence_desc">Yalnızca cümle modundaki gönderimlerde \"x\" üretir · <xliff:g id="brand_lapis" example="cümle şablonu">cümle şablonu</xliff:g> veya <xliff:g id="brand_jpmn" example="madencilik şablonu">madencilik şablonu</xliff:g> şablonlarındaki “IsSentenceCard” gibi alanlar için kullanın.</string>
 
     <string name="anki_content_flag_targeted_sentence">Hedefli cümle kartı işareti (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">Vurgulanan bir hedef sözcük içeren cümle gönderimlerinde \"x\" üretir — <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> şablonundaki “IsTargetedSentenceCard” için kullanın.</string>
+    <string name="anki_content_flag_targeted_sentence_desc">Vurgulanan bir hedef sözcük içeren cümle gönderimlerinde \"x\" üretir · <xliff:g id="brand_jpmn" example="madencilik şablonu">madencilik şablonu</xliff:g> şablonundaki “IsTargetedSentenceCard” için kullanın.</string>
 
     <string name="anki_content_flag_always_on">Her zaman açık işaret (x)</string>
     <string name="anki_content_flag_always_on_desc">Her zaman \"x\" üretir. Koşulsuz olarak etkin olmasını istediğiniz şablon alanları için kullanın.</string>
@@ -839,7 +839,7 @@
 
     <string name="llm_backend_base_url_label">Özel URL</string>
     <string name="llm_backend_base_url_custom_hint">Sunucunuzun URL\'sini girin</string>
-    <string name="llm_backend_base_url_invalid">https:// kullanın — http:// yalnızca yerel veya LAN adresi için izinlidir</string>
+    <string name="llm_backend_base_url_invalid">https:// kullanın · http:// yalnızca yerel veya LAN adresi için izinlidir</string>
 
     <string name="llm_backend_get_key_title_fmt"><xliff:g id="backend_name" example="OpenAI">%1$s</xliff:g> API anahtarı edinin</string>
     <string name="llm_backend_thinking_title">Düşünme modu</string>
@@ -925,11 +925,11 @@
 
     <string name="llm_prompt_fatal_blank">İstem boş olamaz.</string>
 
-    <string name="llm_prompt_fatal_missing_text">İstem {text} içermelidir — aksi takdirde çevrilecek ifade modele hiç gönderilmez.</string>
+    <string name="llm_prompt_fatal_missing_text">İstem {text} içermelidir · aksi takdirde çevrilecek ifade modele hiç gönderilmez.</string>
 
-    <string name="llm_prompt_fatal_missing_strings">İstem {strings} içermelidir — aksi takdirde çevrilecek ifadeler modele hiç gönderilmez.</string>
+    <string name="llm_prompt_fatal_missing_strings">İstem {strings} içermelidir · aksi takdirde çevrilecek ifadeler modele hiç gönderilmez.</string>
 
-    <string name="llm_prompt_fatal_missing_word">İstem {word} içermelidir — aksi takdirde modele hangi sözcüğü sorduğunuz hiç bildirilmez.</string>
+    <string name="llm_prompt_fatal_missing_word">İstem {word} içermelidir · aksi takdirde modele hangi sözcüğü sorduğunuz hiç bildirilmez.</string>
 
     <string name="llm_prompt_warning_title">Bu istemi gözden geçirin</string>
 
@@ -1190,7 +1190,7 @@
 
     <string name="hymt_legal_message"><xliff:g id="brand_tencent" example="Tencent">Tencent</xliff:g> şirketinin <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> modeli, <xliff:g id="license_name" example="Tencent HY Community License Agreement">Tencent HY Community License Agreement</xliff:g> kapsamında lisanslanmıştır. Bu lisans, Avrupa Birliği, Birleşik Krallık ve Güney Kore içindeki kullanımı hariç tutar.\n\n“Kabul Ediyorum” düğmesine dokunarak, aşağıdakileri beyan ve taahhüt edersiniz:\n\n(1) Şu anda AB, Birleşik Krallık veya Güney Kore içinde ikamet etmiyor ve bulunmuyorsunuz.\n\n(2) Bu modelin çıktılarını başka herhangi bir yapay zekâ modelini geliştirmek için kullanmayacaksınız (lisansın <xliff:g id="license_section" example="§5(b)">§5(b)</xliff:g> maddesi uyarınca).</string>
 
-    <string name="hymt_legal_agree">Kabul Ediyorum — <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g>\'ı Etkinleştir</string>
+    <string name="hymt_legal_agree">Kabul Ediyorum · <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g>\'ı Etkinleştir</string>
 
     <string name="hymt_legal_cancel">İptal</string>
 
@@ -1229,17 +1229,17 @@
          WARNING-TONE LLM STATUS LINE
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="llm_status_low_memory_badge">Düşük bellek — çeviriler yedek ile yapılıyor</string>
+    <string name="llm_status_low_memory_badge">Düşük bellek · çeviriler yedek ile yapılıyor</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          FLOATING-ICON MENU WARNING PILL
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="degraded_warning_offline">Çevrimdışı — çeviri kalitesi düşük</string>
+    <string name="degraded_warning_offline">Çevrimdışı · çeviri kalitesi düşük</string>
     <string name="degraded_warning_cooldown">Hizmet kullanılamıyor, kalite düşük. Yeniden deneme: <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g></string>
     <string name="degraded_warning_quota">Kota doldu, kalite düşük. Yeniden deneme: <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g></string>
     <string name="degraded_warning_account">Hizmet hesabında sorun var. Kalite düşük</string>
-    <string name="degraded_warning_low_memory">Düşük bellek — çeviri kalitesi düşük</string>
+    <string name="degraded_warning_low_memory">Düşük bellek · çeviri kalitesi düşük</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          TRANSLATION ERROR PILL
@@ -1432,7 +1432,7 @@
 
     <string name="settings_hide_overlays_during_auto_mode">Otomatik modda yer paylaşımlarını gizle</string>
 
-    <string name="settings_hide_overlays_ignored_multi_display">Birden fazla ekran seçildiğinde yok sayılır — yer paylaşımları her birinde gösterilir.</string>
+    <string name="settings_hide_overlays_ignored_multi_display">Birden fazla ekran seçildiğinde yok sayılır · yer paylaşımları her birinde gösterilir.</string>
 
     <string name="settings_touches_refresh_title">Ekrana dokunmak çeviriyi yeniler</string>
     <string name="settings_vertical_grow_title">Dikey metni genişlet</string>
@@ -1540,7 +1540,7 @@
 
     <string name="crash_email_subject"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> çökmesi – v<xliff:g id="version" example="2.2.0">%1$s</xliff:g></string>
 
-    <string name="crash_email_body">Yeniden oluşturma adımları:\n\n(İsteğe bağlı — bu olduğunda ne yaptığınızı açıklayın.)\n\nCihaz bilgileri ekteki dosyada yer alır.</string>
+    <string name="crash_email_body">Yeniden oluşturma adımları:\n\n(İsteğe bağlı · bu olduğunda ne yaptığınızı açıklayın.)\n\nCihaz bilgileri ekteki dosyada yer alır.</string>
 
     <string name="crash_email_chooser_title">Çökme raporunu gönder</string>
 
@@ -1783,7 +1783,7 @@
     <string name="yomitan_duplicate_message"><xliff:g id="title" example="Jitendex.org">%1$s</xliff:g> zaten içe aktarılmış. Tekrar içe aktarmak için önce silin.</string>
     <string name="yomitan_delete_title"><xliff:g id="title" example="Jitendex.org">%1$s</xliff:g> silinsin mi?</string>
     <string name="yomitan_delete_message">Bu, içe aktarılan sözlüğü uygulamadan kaldırır.</string>
-    <string name="yomitan_delete_message_multi">Bu sözlük birden fazla bölümde görünüyor — hepsinden kaldırılacak.</string>
+    <string name="yomitan_delete_message_multi">Bu sözlük birden fazla bölümde görünüyor · hepsinden kaldırılacak.</string>
     <string name="yomitan_delete_confirm">Sil</string>
     <string name="cd_yomitan_delete">Sözlüğü sil</string>
     <string name="yomitan_category_recommended">Önerilenler</string>
@@ -1915,7 +1915,7 @@
 
     <string name="camera_back_cd">Geri</string>
 
-    <string name="camera_no_text_hint">Okunabilir metin yok — yaklaşmayı deneyin veya odaklamak için dokunun</string>
+    <string name="camera_no_text_hint">Okunabilir metin yok · yaklaşmayı deneyin veya odaklamak için dokunun</string>
 
     <string name="camera_pause_cd">Otomatik çeviriyi duraklat</string>
 
@@ -1944,7 +1944,7 @@
     <string name="settings_hotkeys_furigana">Furigana</string>
     <string name="settings_hotkeys_pinyin">Pinyin</string>
 
-    <string name="settings_anki_digest">Deste: <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Kart türü: <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">Deste: <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Kart türü: <xliff:g id="card_type_name" example="cümle şablonu sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">Varsayılan</string>
     <string name="settings_anki_setup_summary">Sözcük ve cümleleri bilgi kartı yapın</string>
 
@@ -1987,7 +1987,7 @@
 
     <string name="tts_no_engine_dialog_title">Metin Okuma Yok</string>
 
-    <string name="tts_no_engine_dialog_message">Sözcükleri sesli okumak için kullanılabilir bir metin okuma motoru yok. Bir tane yükleyin — veya cihazınızda zaten bir motor varsa, Android ayarlarından etkinleştirin.</string>
+    <string name="tts_no_engine_dialog_message">Sözcükleri sesli okumak için kullanılabilir bir metin okuma motoru yok. Bir tane yükleyin · veya cihazınızda zaten bir motor varsa, Android ayarlarından etkinleştirin.</string>
 
     <string name="tts_no_engine_get_google">Google TTS\'yi Edin</string>
 
@@ -2041,7 +2041,7 @@
          SETTINGS — Capture Display section
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="capture_display_row_label">Ekran <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">Ekran <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states)

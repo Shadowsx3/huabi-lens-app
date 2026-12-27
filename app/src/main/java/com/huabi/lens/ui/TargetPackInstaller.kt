@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.huabi.lens.R
@@ -15,11 +16,30 @@ import com.huabi.lens.language.LanguagePackCatalogLoader
 import com.huabi.lens.language.LanguagePackStore
 import com.huabi.lens.translation.llm.humanSize
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+
+private const val TAG = "TargetPackInstaller"
+
+/** Typed reason a pack/model load step failed; never shown to the user as-is. */
+internal enum class PackOperationFailure {
+    DOWNLOAD_FAILED,
+    PACK_MISSING,
+    PACK_CORRUPT,
+    TOKENIZER_INIT_FAILED,
+    MODEL_LOAD_FAILED,
+}
+
+/** Carries a user-safe failure kind while keeping the raw detail for logs. */
+internal class PackOperationException(
+    val failure: PackOperationFailure,
+    detail: String,
+    cause: Throwable? = null,
+) : Exception(detail, cause)
 
 /**
  * Minimal progress surface used by the installer and the picker's source-load
@@ -200,13 +220,14 @@ class TargetPackInstaller internal constructor(
         /** Always called once when the attempt settles (success, error or cancel), on the main thread. */
         onFinished: (() -> Unit)? = null,
     ) {
-        // Single-flight: if an install is already in progress, ignore the
-        // re-entry. Protects against rapid double-taps on the welcome
-        // page's Continue button (the install dialog's scrim blocks most
-        // but not all double-taps in-frame) and similarly for picker rows.
-        if (activeJob?.isActive == true) return
+        // Single-flight: if an install is already in progress (or still
+        // cancelling), ignore the re-entry. Protects against rapid double-taps
+        // on the welcome page's Continue button (the install dialog's scrim
+        // blocks most but not all double-taps in-frame) and similarly for
+        // picker rows.
+        if (activeJob?.isCompleted == false) return
         var finished = false
-        fun finish() {
+        fun settle() {
             if (finished) return
             finished = true
             if (onFinished != null) mainHandler.post { onFinished() }
@@ -223,7 +244,7 @@ class TargetPackInstaller internal constructor(
         if (needsTargetPack) {
             dialog.setMessage(context.getString(R.string.install_downloading_definitions))
             dialog.setProgress(0)
-            activeJob = scope.launch {
+            val job = scope.launch(start = CoroutineStart.LAZY) {
                 val result = LanguagePackStore.installTarget(
                     context.applicationContext, targetCode
                 ) { progress ->
@@ -250,19 +271,31 @@ class TargetPackInstaller internal constructor(
                         runLoadThenFinish(dialog, sourceLangCode, targetCode, onSuccess)
                     }
                     is InstallResult.Failed -> {
+                        Log.w(TAG, "target pack install failed for $targetCode: ${result.reason}", result.cause)
                         dialog.dismiss()
-                        host.error(result.reason)
+                        host.error(context.getString(R.string.lang_download_error_title))
                     }
                     is InstallResult.Cancelled -> dialog.dismiss()
                 }
-            }.also { job -> job.invokeOnCompletion { finish() } }
+            }
+            trackActiveJob(job) { settle() }
         } else {
             dialog.setMessage(context.getString(R.string.install_downloading_translation_model))
             dialog.setIndeterminate(true)
-            activeJob = scope.launch {
+            val job = scope.launch(start = CoroutineStart.LAZY) {
                 runLoadThenFinish(dialog, sourceLangCode, targetCode, onSuccess)
-            }.also { job -> job.invokeOnCompletion { finish() } }
+            }
+            trackActiveJob(job) { settle() }
         }
+    }
+
+    private fun trackActiveJob(job: Job, finish: () -> Unit) {
+        activeJob = job
+        job.invokeOnCompletion {
+            mainHandler.post { if (activeJob === job) activeJob = null }
+            finish()
+        }
+        job.start()
     }
 
     fun cancel() {
@@ -299,10 +332,11 @@ class TargetPackInstaller internal constructor(
             }
             onSuccess()
         } catch (_: kotlin.coroutines.cancellation.CancellationException) {
-            // User tapped Cancel — dialog already dismissed, silent.
+            // User tapped Cancel - dialog already dismissed, silent.
         } catch (e: Exception) {
+            Log.e(TAG, "translation model preload failed for $sourceLangCode -> $targetCode", e)
             dialog.dismiss()
-            host.error(e.message ?: "Failed to download translation model")
+            host.error(context.getString(R.string.lang_setup_offline_model_unavailable))
         }
     }
 }

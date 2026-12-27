@@ -3,6 +3,7 @@ package com.huabi.lens.emulator
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,19 +15,28 @@ import java.io.InputStream
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * On-disk library for the built-in GBA emulator. Pure data and file
- * persistence: no UI and no emulator library types are referenced here.
+ * On-disk library for the built-in retro emulator (GBA, GB/GBC, NDS, NES,
+ * SNES, PS1, PSP and 3DS). Pure data and file persistence: no UI and no
+ * emulator library types are referenced here.
  *
  * Layout under `context.filesDir/emulator`:
- *  - `library.json`            versioned metadata: ROM list, per-ROM cheats,
- *                              save-state timestamps, settings
- *  - `roms/<id>.gba`           imported ROM copy, [id] = SHA-256 hex of contents
+ *  - `library.json`            versioned metadata: ROM list (each with its
+ *                              `system` id and stored `romExtension`),
+ *                              per-ROM cheats, save-state timestamps, settings
+ *  - `roms/<id>.<ext>`         imported ROM copy, [id] = SHA-256 hex of contents,
+ *                              `<ext>` = lower-case original extension (legacy
+ *                              GBA entries and old libraries use `.gba`)
  *  - `saves/<id>.sav`          battery save (SRAM); previous copy kept as `.sav.bak`
  *  - `states/<id>_<slot>.state` quick-save-state payload
  *  - `states/<id>_<slot>.png`  optional screenshot for that slot
  *  - `tmp/`                    in-flight imports only
+ *
+ * Library JSON version 1 (GBA-only, no `system`/`romExtension` fields) is read
+ * transparently: entries load as [ConsoleSystem.GBA] backed by `roms/<id>.gba`.
+ * Unknown system ids also fall back to GBA.
  *
  * Every metadata mutation is a read-modify-write of `library.json` under one
  * lock, written atomically through a temp file plus rename. Corrupt or
@@ -41,12 +51,13 @@ object GbaLibraryStore {
 
     const val ROOT_DIR = "emulator"
     const val LIBRARY_FILE = "library.json"
-    const val LIBRARY_VERSION = 1
+    const val LIBRARY_VERSION = 2
 
     private const val ROMS_DIR = "roms"
     private const val SAVES_DIR = "saves"
     private const val STATES_DIR = "states"
     private const val TMP_DIR = "tmp"
+    private const val LEGACY_ROM_EXTENSION = "gba"
 
     private const val MAX_TITLE_LENGTH = 200
     private const val MAX_FILE_NAME_LENGTH = 200
@@ -57,7 +68,13 @@ object GbaLibraryStore {
     private val ALL_SLOTS: List<String> = listOf(SLOT_AUTO) + MANUAL_SLOTS
     private val ALL_SLOT_SET: Set<String> = ALL_SLOTS.toSet()
     private val SAFE_ID = Regex("^[A-Za-z0-9_-]{1,128}$")
+    private val SAFE_EXTENSION = Regex("^[a-z0-9]{1,5}$")
     private val lock = Any()
+
+    // Fast id -> stored extension lookup so romFile() does not re-parse
+    // library.json on every call. Keyed by the roms directory path + id; always
+    // refreshed by load()/persist() and validated against the file on disk.
+    private val romExtensionCache = ConcurrentHashMap<String, String>()
 
     // ---------------------------------------------------------------- paths
 
@@ -74,7 +91,22 @@ object GbaLibraryStore {
     private fun statesDir(ctx: Context): File = File(rootDir(ctx), STATES_DIR)
     private fun tmpDir(ctx: Context): File = File(rootDir(ctx), TMP_DIR)
 
-    private fun romFileUnsafe(ctx: Context, id: String): File = File(romsDir(ctx), "$id.gba")
+    private fun romFileUnsafe(ctx: Context, id: String, extension: String): File =
+        File(romsDir(ctx), "$id.$extension")
+
+    private fun cacheKey(ctx: Context, id: String): String = romsDir(ctx).absolutePath + "|" + id
+
+    private fun cacheStateExtensions(ctx: Context, records: Map<String, RomRecord>) {
+        val prefix = romsDir(ctx).absolutePath + "|"
+        val keys = romExtensionCache.keys.iterator()
+        while (keys.hasNext()) {
+            if (keys.next().startsWith(prefix)) keys.remove()
+        }
+        for ((id, record) in records) {
+            romExtensionCache[prefix + id] = record.romExtension
+        }
+    }
+
     private fun sramFile(ctx: Context, id: String): File = File(savesDir(ctx), "$id.sav")
     private fun sramBackupFile(ctx: Context, id: String): File = File(savesDir(ctx), "$id.sav.bak")
     private fun stateFileUnsafe(ctx: Context, id: String, slot: String): File =
@@ -100,12 +132,14 @@ object GbaLibraryStore {
     }
 
     /**
-     * Copies the picked document into `roms/<sha256>.gba` while hashing it,
-     * validates the GBA header and registers the ROM. Identical content that
-     * is already in the library returns [GbaImportResult.Duplicate] and leaves
-     * the existing entry untouched. A `.zip` name, oversize file or invalid
-     * header returns [GbaImportResult.Invalid]; stream/storage failures return
-     * [GbaImportResult.Error]. Nothing partial is left behind on any outcome.
+     * Copies the picked document into `roms/<sha256>.<ext>` while hashing it,
+     * validates it for the system implied by the display name's extension and
+     * registers the ROM. Identical content that is already in the library
+     * (from any system) returns [GbaImportResult.Duplicate] and leaves the
+     * existing entry untouched. A `.zip` name, unknown extension, oversize
+     * file or failed validation returns [GbaImportResult.Invalid];
+     * stream/storage failures return [GbaImportResult.Error]. Nothing partial
+     * is left behind on any outcome.
      */
     suspend fun importRom(
         ctx: Context,
@@ -115,12 +149,262 @@ object GbaLibraryStore {
         importRomBlocking(ctx, uri, displayName)
     }
 
+    /**
+     * Imports PlayStation `.cue` + track-file games from a folder picked with
+     * the system folder picker. A single-file picker cannot read the `.bin`
+     * files a `.cue` sheet points at, so the folder is the unit of import:
+     *
+     *  - every `.cue` sheet in the folder is inspected; each `FILE` reference
+     *    must resolve to a file in the same folder (case-insensitive);
+     *  - the tracks are copied into `roms/` as `<id>__track<N>.<ext>` and the
+     *    stored `<id>.cue` is rewritten to name them (all other cue lines are
+     *    kept verbatim);
+     *  - [GbaRom.id] hashes the cue text plus every track's bytes, so picking
+     *    the same folder again is detected as a duplicate;
+     *  - the total is capped at the PS1 disc limit (4 GB). A folder without a
+     *    usable `.cue` returns [GbaImportResult.Invalid] with guidance.
+     */
+    suspend fun importCueFolder(
+        ctx: Context,
+        treeUri: Uri,
+    ): GbaImportResult = withContext(Dispatchers.IO) {
+        importCueFolderBlocking(ctx, treeUri)
+    }
+
+    private data class TreeDoc(val name: String, val docId: String)
+
+    private fun importCueFolderBlocking(ctx: Context, treeUri: Uri): GbaImportResult {
+        val app = appCtx(ctx)
+        val files = listTreeFiles(app, treeUri)
+            ?: return GbaImportResult.Error("Could not read the selected folder.")
+        val cues = files
+            .filter { it.name.lowercase(Locale.ROOT).endsWith(".cue") }
+            .sortedBy { it.name.lowercase(Locale.ROOT) }
+        if (cues.isEmpty()) {
+            return GbaImportResult.Invalid(
+                "No .cue file was found in this folder. Pick the folder that holds the .cue file and its .bin tracks.",
+            )
+        }
+        val byName = files.associateBy { it.name.lowercase(Locale.ROOT) }
+        var firstSuccess: GbaImportResult? = null
+        var firstFailure: GbaImportResult? = null
+        for (cue in cues) {
+            val result = importOneCueFolder(app, treeUri, cue, byName)
+            if (result is GbaImportResult.Success || result is GbaImportResult.Duplicate) {
+                if (firstSuccess == null) firstSuccess = result
+            } else if (firstFailure == null) {
+                firstFailure = result
+            }
+        }
+        return firstSuccess ?: firstFailure ?: GbaImportResult.Invalid("No .cue file could be imported.")
+    }
+
+    private fun listTreeFiles(app: Context, treeUri: Uri): List<TreeDoc>? {
+        val treeDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: return null
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+        val out = ArrayList<TreeDoc>()
+        runCatching {
+            app.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+                val idCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                if (idCol < 0 || nameCol < 0) return null
+                while (cursor.moveToNext()) {
+                    val mime = if (mimeCol >= 0) cursor.getString(mimeCol).orEmpty() else ""
+                    if (mime == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    val id = cursor.getString(idCol) ?: continue
+                    val name = cursor.getString(nameCol).orEmpty().trim()
+                    if (name.isEmpty()) continue
+                    out.add(TreeDoc(name, id))
+                }
+            }
+        }.onFailure { return null }
+        return out
+    }
+
+    private fun importOneCueFolder(
+        app: Context,
+        treeUri: Uri,
+        cue: TreeDoc,
+        byName: Map<String, TreeDoc>,
+    ): GbaImportResult {
+        val resolver = app.contentResolver
+        val cueDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, cue.docId)
+        val cueBytes = try {
+            resolver.openInputStream(cueDocUri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    if (n == 0) continue
+                    if (out.size() + n > Ps1CueSheet.maxCueBytes()) {
+                        return GbaImportResult.Invalid(
+                            "The .cue file is too large to be a valid cue sheet. Keep the .cue and its .bin files together, then pick the folder again.",
+                        )
+                    }
+                    out.write(buffer, 0, n)
+                }
+                out.toByteArray()
+            }
+        } catch (e: Exception) {
+            return GbaImportResult.Error(e.message ?: "Could not read the .cue file.")
+        } ?: return GbaImportResult.Error("Could not read the .cue file.")
+
+        val text = String(cueBytes, Charsets.UTF_8)
+        val refs = Ps1CueSheet.references(text)
+        if (refs.isEmpty()) {
+            return GbaImportResult.Invalid("The .cue file could not be read: it doesn't list any track files.")
+        }
+        // Resolve each unique track in first-appearance order, keeping the
+        // original folder document that matched its base name.
+        val tracks = ArrayList<TreeDoc>()
+        val trackByKey = HashMap<String, Int>()
+        for (ref in refs) {
+            val base = ref.baseName
+            if (base.isEmpty()) {
+                return GbaImportResult.Invalid("The .cue file has a track entry without a file name.")
+            }
+            val key = base.lowercase(Locale.ROOT)
+            if (key in trackByKey) continue
+            val doc = byName[key] ?: return GbaImportResult.Invalid(
+                "The .cue file lists \"$base\", but that file is not in the folder. " +
+                    "Keep the .cue and its .bin files together, then pick the folder again.",
+            )
+            trackByKey[key] = tracks.size
+            tracks.add(doc)
+        }
+        val maxBytes = GbaRomInspector.maxSizeBytes(ConsoleSystem.PS1)
+        val maxLabel = GbaRomInspector.maxSizeLabel(ConsoleSystem.PS1)
+        if (cueBytes.size.toLong() > maxBytes) {
+            return GbaImportResult.Invalid("The game is larger than $maxLabel.")
+        }
+
+        val tmpRoot = tmpDir(app)
+        if (!tmpRoot.exists() && !tmpRoot.mkdirs()) {
+            return GbaImportResult.Error("Could not prepare storage for the import.")
+        }
+        val stage = File(tmpRoot, "cue-${UUID.randomUUID()}")
+        if (!stage.mkdirs()) return GbaImportResult.Error("Could not prepare storage for the import.")
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            digest.update(cueBytes)
+            var total = cueBytes.size.toLong()
+            val staged = ArrayList<File>()
+            val buffer = ByteArray(STREAM_BUFFER_BYTES)
+            for ((index, doc) in tracks.withIndex()) {
+                val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, doc.docId)
+                val input = try {
+                    resolver.openInputStream(docUri)
+                } catch (e: Exception) {
+                    return GbaImportResult.Error(e.message ?: "Could not read \"${doc.name}\".")
+                } ?: return GbaImportResult.Error("Could not read \"${doc.name}\".")
+                val part = File(stage, "track${index + 1}.part")
+                try {
+                    input.use { ins ->
+                        FileOutputStream(part).use { out ->
+                            while (true) {
+                                val n = ins.read(buffer)
+                                if (n < 0) break
+                                if (n == 0) continue
+                                total += n
+                                if (total > maxBytes) {
+                                    return GbaImportResult.Invalid("The game is larger than $maxLabel.")
+                                }
+                                digest.update(buffer, 0, n)
+                                out.write(buffer, 0, n)
+                            }
+                            out.flush()
+                        }
+                    }
+                } catch (e: Exception) {
+                    return GbaImportResult.Error(e.message ?: "Could not read \"${doc.name}\".")
+                }
+                staged.add(part)
+            }
+            val id = hex(digest.digest())
+            val sidecars = tracks.mapIndexed { index, doc ->
+                "${id}__track${index + 1}.${Ps1CueSheet.extensionOf(doc.name)}"
+            }
+            val sidecarByKey = tracks.mapIndexed { index, doc ->
+                doc.name.lowercase(Locale.ROOT) to sidecars[index]
+            }.toMap()
+            val rewritten = Ps1CueSheet.rewrite(text) { raw, _ ->
+                val key = Ps1CueSheet.baseNameOf(raw).lowercase(Locale.ROOT)
+                sidecarByKey[key] ?: sidecars.first()
+            }
+            val stagedCue = File(stage, "game.cue")
+            FileOutputStream(stagedCue).use { out ->
+                out.write(rewritten.toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+
+            synchronized(lock) {
+                val state = load(app)
+                val existing = state.records[id]
+                if (existing != null) {
+                    return@synchronized GbaImportResult.Duplicate(existing.rom)
+                }
+                val roms = romsDir(app)
+                if (!roms.exists() && !roms.mkdirs()) {
+                    return@synchronized GbaImportResult.Error("Could not prepare storage for the import.")
+                }
+                val cueDest = romFileUnsafe(app, id, "cue")
+                if (!moveInto(stagedCue, cueDest)) {
+                    return@synchronized GbaImportResult.Error("Could not store the ROM file.")
+                }
+                val moved = ArrayList<File>()
+                for (i in staged.indices) {
+                    val dest = File(roms, sidecars[i])
+                    if (!moveInto(staged[i], dest)) {
+                        runCatching { cueDest.delete() }
+                        moved.forEach { runCatching { it.delete() } }
+                        return@synchronized GbaImportResult.Error("Could not store the track files.")
+                    }
+                    moved.add(dest)
+                }
+                val rom = GbaRom(
+                    id = id,
+                    title = titleFromFileName(cue.name, id),
+                    fileName = cue.name,
+                    sizeBytes = total,
+                    importedAtMs = System.currentTimeMillis(),
+                    system = ConsoleSystem.PS1,
+                )
+                val nextRecords = LinkedHashMap(state.records)
+                nextRecords[id] = RomRecord(rom = rom, romExtension = "cue")
+                if (!persist(app, state.copy(records = nextRecords))) {
+                    runCatching { cueDest.delete() }
+                    moved.forEach { runCatching { it.delete() } }
+                    return@synchronized GbaImportResult.Error("Could not save the library.")
+                }
+                GbaImportResult.Success(rom)
+            }
+        } finally {
+            runCatching { stage.deleteRecursively() }
+        }
+    }
+
     private fun importRomBlocking(ctx: Context, uri: Uri, displayName: String?): GbaImportResult {
         val app = appCtx(ctx)
         val rawName = displayName?.takeIf { it.isNotBlank() } ?: queryDisplayName(app.contentResolver, uri)
         val fileName = cleanFileName(rawName)
         if (fileName != null && fileName.lowercase(Locale.ROOT).endsWith(".zip")) {
-            return GbaImportResult.Invalid("ZIP archives are not supported. Extract the .gba file and import it instead.")
+            return GbaImportResult.Invalid(RomImportMessages.zipArchive())
+        }
+        val system = ConsoleSystem.forFileName(fileName.orEmpty())
+            ?: return GbaImportResult.Invalid(RomImportMessages.unsupportedExtension())
+        val maxBytes = GbaRomInspector.maxSizeBytes(system)
+        val minBytes = GbaRomInspector.minSizeBytes(system)
+        val romExtension = extensionFromFileName(fileName, system)
+        if (romExtension == "cue") {
+            runCatching { app.contentResolver.openInputStream(uri)?.close() }
+            return GbaImportResult.Invalid(RomImportMessages.cueNeedsFolder())
         }
         val opened: InputStream? = try {
             app.contentResolver.openInputStream(uri)
@@ -148,7 +432,7 @@ object GbaLibraryStore {
                         if (n < 0) break
                         if (n == 0) continue
                         total += n
-                        if (total > GbaRomInspector.MAX_ROM_BYTES) {
+                        if (total > maxBytes) {
                             tooBig = true
                             break
                         }
@@ -168,16 +452,16 @@ object GbaLibraryStore {
 
         if (tooBig) {
             runCatching { tmp.delete() }
-            return GbaImportResult.Invalid("ROM is larger than 64 MB.")
+            return GbaImportResult.Invalid("ROM is larger than ${GbaRomInspector.maxSizeLabel(system)}.")
         }
-        if (total < GbaRomInspector.HEADER_SIZE) {
+        if (total < minBytes) {
             runCatching { tmp.delete() }
-            return GbaImportResult.Invalid("File is too small to be a GBA ROM.")
+            return GbaImportResult.Invalid(tooSmallMessage(system))
         }
-        val info = GbaRomInspector.inspect(tmp)
+        val info = GbaRomInspector.inspect(tmp, system)
         if (info == null) {
             runCatching { tmp.delete() }
-            return GbaImportResult.Invalid("Not a valid GBA ROM: the cartridge header is missing or damaged.")
+            return GbaImportResult.Invalid(invalidHeaderMessage(system))
         }
         val id = hex(digest.digest())
 
@@ -193,13 +477,13 @@ object GbaLibraryStore {
                 runCatching { tmp.delete() }
                 return@synchronized GbaImportResult.Error("Could not prepare storage for the import.")
             }
-            val dest = romFileUnsafe(ctx, id)
+            val dest = romFileUnsafe(ctx, id, romExtension)
             if (!moveInto(tmp, dest)) {
                 runCatching { tmp.delete() }
                 return@synchronized GbaImportResult.Error("Could not store the ROM file.")
             }
             val title = info.title.ifBlank { titleFromFileName(fileName, id) }
-            val resolvedFileName = fileName ?: "$title.gba"
+            val resolvedFileName = fileName ?: "$title.$romExtension"
             val rom = GbaRom(
                 id = id,
                 title = title,
@@ -207,9 +491,10 @@ object GbaLibraryStore {
                 sizeBytes = total,
                 importedAtMs = System.currentTimeMillis(),
                 detectedLanguage = info.suggestedLanguage,
+                system = system,
             )
             val nextRecords = LinkedHashMap(state.records)
-            nextRecords[id] = RomRecord(rom = rom)
+            nextRecords[id] = RomRecord(rom = rom, romExtension = romExtension)
             if (!persist(ctx, state.copy(records = nextRecords))) {
                 runCatching { dest.delete() }
                 return@synchronized GbaImportResult.Error("Could not save the library.")
@@ -226,11 +511,18 @@ object GbaLibraryStore {
     fun deleteRom(ctx: Context, id: String): Boolean = synchronized(lock) {
         if (!isSafeId(id)) return@synchronized false
         val state = load(ctx)
-        if (!state.records.containsKey(id)) return@synchronized false
+        val record = state.records[id] ?: return@synchronized false
         val nextRecords = LinkedHashMap(state.records)
         nextRecords.remove(id)
         val saved = persist(ctx, state.copy(records = nextRecords))
-        runCatching { romFileUnsafe(ctx, id).delete() }
+        val stored = storedFileForDelete(ctx, id, record)
+        runCatching { stored?.delete() }
+        // A .cue game stores its track files beside the cue as <id>__track*.
+        runCatching {
+            romsDir(ctx).listFiles()?.forEach { file ->
+                if (file.name.startsWith("${id}__")) runCatching { file.delete() }
+            }
+        }
         runCatching { sramFile(ctx, id).delete() }
         runCatching { sramBackupFile(ctx, id).delete() }
         deleteStateFiles(ctx, id)
@@ -265,8 +557,20 @@ object GbaLibraryStore {
         val add = if (addedPlayMs > 0L) addedPlayMs else 0L
         val base = if (current.playTimeMs > 0L) current.playTimeMs else 0L
         val playTime = if (Long.MAX_VALUE - base < add) Long.MAX_VALUE else base + add
+        // Strictly newer than every timestamp in the library so snapshot
+        // ordering puts the just-played game first even within one clock tick
+        // and even when another ROM was imported in the same millisecond.
+        val libraryMax = state.records.values.maxOfOrNull { record ->
+            maxOf(record.rom.importedAtMs, record.rom.lastPlayedAtMs)
+        } ?: 0L
+        val playedAt = maxOf(
+            System.currentTimeMillis(),
+            current.importedAtMs + 1L,
+            current.lastPlayedAtMs + 1L,
+            libraryMax + 1L,
+        )
         val updated = current.copy(
-            lastPlayedAtMs = System.currentTimeMillis(),
+            lastPlayedAtMs = playedAt,
             playTimeMs = playTime,
         )
         val nextRecords = LinkedHashMap(state.records)
@@ -283,11 +587,52 @@ object GbaLibraryStore {
     fun setLanguageOverride(ctx: Context, id: String, languageCode: String?): GbaRom? =
         updateRom(ctx, id) { it.copy(languageOverride = normalizeLanguage(languageCode)) }
 
-    /** Returns the imported ROM file, or null when the id is invalid or the file is missing. */
-    fun romFile(ctx: Context, id: String): File? {
-        if (!isSafeId(id)) return null
-        val file = romFileUnsafe(ctx, id)
-        return if (file.isFile) file else null
+    /**
+     * Returns the imported ROM file, or null when the id is invalid or the file
+     * is missing. Resolves `roms/<id>.<stored extension>` from the in-memory
+     * extension cache, refreshing from `library.json` on a miss. Legacy GBA
+     * entries (including old metadata without system/extension fields) resolve
+     * to `roms/<id>.gba`, with a direct `.gba` fallback if metadata is absent.
+     */
+    fun romFile(ctx: Context, id: String): File? = synchronized(lock) {
+        if (!isSafeId(id)) return@synchronized null
+        val key = cacheKey(ctx, id)
+        val cachedExt = romExtensionCache[key]
+        if (cachedExt != null) {
+            val cached = romFileUnsafe(ctx, id, cachedExt)
+            if (cached.isFile) return@synchronized cached
+            romExtensionCache.remove(key, cachedExt)
+        }
+        val record = load(ctx).records[id]
+        if (record != null) {
+            val file = romFileUnsafe(ctx, id, record.romExtension)
+            if (file.isFile) return@synchronized file
+            // Extension metadata can lag the file on disk (legacy entry or an
+            // extension added later). Recover by probing the system's valid
+            // extensions and refresh the cache.
+            for (ext in (listOf(LEGACY_ROM_EXTENSION) + record.rom.system.extensions).distinct()) {
+                val candidate = romFileUnsafe(ctx, id, ext)
+                if (candidate.isFile) {
+                    romExtensionCache[key] = ext
+                    return@synchronized candidate
+                }
+            }
+        }
+        // Legacy/corrupt-metadata fallback: old libraries only ever used `.gba`.
+        val legacy = romFileUnsafe(ctx, id, LEGACY_ROM_EXTENSION)
+        if (legacy.isFile) return@synchronized legacy
+        null
+    }
+
+    /** Resolved stored file for deletion, probing every valid extension if the recorded one is stale. */
+    private fun storedFileForDelete(ctx: Context, id: String, record: RomRecord): File? {
+        val recorded = romFileUnsafe(ctx, id, record.romExtension)
+        if (recorded.isFile) return recorded
+        for (ext in (listOf(LEGACY_ROM_EXTENSION) + record.rom.system.extensions).distinct()) {
+            val candidate = romFileUnsafe(ctx, id, ext)
+            if (candidate.isFile) return candidate
+        }
+        return null
     }
 
     // ---------------------------------------------------------------- SRAM
@@ -520,6 +865,8 @@ object GbaLibraryStore {
         val rom: GbaRom,
         val cheats: List<GbaCheat> = emptyList(),
         val stateTimes: Map<String, Long> = emptyMap(),
+        /** Lower-case stored extension under `roms/<id>.<romExtension>`. */
+        val romExtension: String = LEGACY_ROM_EXTENSION,
     )
 
     private data class LibraryState(
@@ -529,7 +876,11 @@ object GbaLibraryStore {
 
     // ----------------------------------------------------------- json load
 
-    private fun load(ctx: Context): LibraryState = loadFile(libraryFile(ctx))
+    private fun load(ctx: Context): LibraryState {
+        val state = loadFile(libraryFile(ctx))
+        cacheStateExtensions(ctx, state.records)
+        return state
+    }
 
     private fun loadFile(file: File): LibraryState {
         if (!file.isFile) return LibraryState()
@@ -567,6 +918,12 @@ object GbaLibraryStore {
     private fun parseRecord(obj: JSONObject): RomRecord? {
         val id = obj.optNullableString("id")?.trim().orEmpty()
         if (!isSafeId(id)) return null
+        // Old version-1 entries have no system field and load as GBA; unknown ids also fall back to GBA.
+        val system = consoleSystemForId(obj.optNullableString("system"))
+        val storedExtension = obj.optNullableString("romExtension")?.trim()?.lowercase(Locale.ROOT)
+        val romExtension = storedExtension
+            ?.takeIf { SAFE_EXTENSION.matches(it) && it in system.extensions }
+            ?: system.extensions.first()
         val rom = GbaRom(
             id = id,
             title = obj.optNullableString("title").orEmpty(),
@@ -577,6 +934,7 @@ object GbaLibraryStore {
             languageOverride = normalizeLanguage(obj.optNullableString("languageOverride")),
             detectedLanguage = normalizeLanguage(obj.optNullableString("detectedLanguage")),
             playTimeMs = obj.optLong("playTimeMs", 0L),
+            system = system,
         )
         val cheats = ArrayList<GbaCheat>()
         obj.optJSONArray("cheats")?.let { array ->
@@ -603,14 +961,21 @@ object GbaLibraryStore {
                 }
             }
         }
-        return RomRecord(rom = rom, cheats = cheats, stateTimes = stateTimes)
+        return RomRecord(
+            rom = rom,
+            cheats = cheats,
+            stateTimes = stateTimes,
+            romExtension = romExtension,
+        )
     }
 
     // ---------------------------------------------------------- json write
 
     private fun persist(ctx: Context, state: LibraryState): Boolean {
         val bytes = runCatching { encode(state).toByteArray(Charsets.UTF_8) }.getOrNull() ?: return false
-        return writeAtomic(libraryFile(ctx), bytes)
+        val written = writeAtomic(libraryFile(ctx), bytes)
+        if (written) cacheStateExtensions(ctx, state.records)
+        return written
     }
 
     private fun encode(state: LibraryState): String {
@@ -638,6 +1003,8 @@ object GbaLibraryStore {
             rom.languageOverride?.let { obj.put("languageOverride", it) }
             rom.detectedLanguage?.let { obj.put("detectedLanguage", it) }
             obj.put("playTimeMs", rom.playTimeMs)
+            obj.put("system", rom.system.id)
+            obj.put("romExtension", record.romExtension)
             val cheats = JSONArray()
             for (cheat in record.cheats) {
                 cheats.put(
@@ -692,9 +1059,43 @@ object GbaLibraryStore {
         return if (cleaned.length > MAX_FILE_NAME_LENGTH) cleaned.substring(0, MAX_FILE_NAME_LENGTH) else cleaned
     }
 
+    /** Lower-cased original extension when it is a valid extension for [system]; otherwise canonical. */
+    private fun extensionFromFileName(fileName: String?, system: ConsoleSystem): String {
+        val raw = fileName?.substringAfterLast('.', "").orEmpty().trim().lowercase(Locale.ROOT)
+        return if (SAFE_EXTENSION.matches(raw) && raw in system.extensions) raw else system.extensions.first()
+    }
+
+    private fun systemLabel(system: ConsoleSystem): String = when (system) {
+        ConsoleSystem.GBA -> "GBA"
+        ConsoleSystem.GB -> "Game Boy"
+        ConsoleSystem.NDS -> "Nintendo DS"
+        ConsoleSystem.NES -> "NES"
+        ConsoleSystem.SNES -> "SNES"
+        ConsoleSystem.PS1 -> "PlayStation"
+        ConsoleSystem.PSP -> "PSP"
+        ConsoleSystem.N3DS -> "Nintendo 3DS"
+    }
+
+    private fun tooSmallMessage(system: ConsoleSystem): String =
+        if (system == ConsoleSystem.GBA) {
+            "File is too small to be a GBA ROM."
+        } else {
+            "File is too small to be a ${systemLabel(system)} ROM."
+        }
+
+    private fun invalidHeaderMessage(system: ConsoleSystem): String =
+        if (system == ConsoleSystem.GBA) {
+            "Not a valid GBA ROM: the cartridge header is missing or damaged."
+        } else {
+            "Not a valid ${systemLabel(system)} ROM: the file header is missing or damaged."
+        }
+
+    /** Title fallback from the display name, stripping any recognised ROM extension (not just `.gba`). */
     private fun titleFromFileName(fileName: String?, id: String): String {
         val raw = fileName?.trim().orEmpty()
-        val withoutExt = if (raw.lowercase(Locale.ROOT).endsWith(".gba")) raw.dropLast(4).trim() else raw
+        val dot = raw.lastIndexOf('.')
+        val ext = if (dot >= 0) raw.substring(dot + 1).lowercase(Locale.ROOT) else ""
+        val withoutExt = if (dot >= 0 && ext in ConsoleSystem.allExtensions) raw.substring(0, dot).trim() else raw
         val cleaned = sanitizeTitle(withoutExt)
         return cleaned.ifEmpty { "Game ${id.take(8)}" }
     }

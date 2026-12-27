@@ -160,7 +160,7 @@ private fun RetroDialogCloseButton(onDismiss: () -> Unit) {
     val shape = RoundedCornerShape(9.dp)
     Box(
         Modifier
-            .size(44.dp)
+            .size(48.dp)
             .clip(shape)
             .background(retro.titleInk)
             .border(2.dp, retro.ink, shape)

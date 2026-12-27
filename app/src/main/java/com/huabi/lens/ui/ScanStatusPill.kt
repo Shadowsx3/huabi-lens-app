@@ -39,7 +39,7 @@ internal class ScanStatusPill(context: Context) : LinearLayout(context) {
         gravity = Gravity.CENTER_VERTICAL
         isClickable = false
         isFocusable = false
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         setPadding(dp(12), dp(7), dp(12), dp(7))
         background = GradientDrawable().apply {
             cornerRadius = dp(18).toFloat()
@@ -56,10 +56,11 @@ internal class ScanStatusPill(context: Context) : LinearLayout(context) {
 
     private fun dp(v: Int): Int = (v * density).toInt()
 
-    /** Place the pill just above a bottom inset (gesture/navigation bar). */
-    fun placeAboveBottom(bottomInsetPx: Int) {
+    /** Place the pill just above a bottom inset (gesture/navigation bar) and
+     *  any extra reserved controls (the compact Continue playing pill). */
+    fun placeAboveBottom(bottomInsetPx: Int, extraPx: Int = 0) {
         val lp = layoutParams as? ViewGroup.MarginLayoutParams ?: return
-        val margin = bottomInsetPx + dp(14)
+        val margin = bottomInsetPx + dp(14) + extraPx
         if (lp.bottomMargin != margin) {
             lp.bottomMargin = margin
             layoutParams = lp
@@ -71,6 +72,7 @@ internal class ScanStatusPill(context: Context) : LinearLayout(context) {
         val token = generation
         animate().cancel()
         label.text = text
+        contentDescription = text
         spinner.visibility = if (busy) VISIBLE else GONE
         visibility = VISIBLE
         animate().alpha(1f).setDuration(140).start()

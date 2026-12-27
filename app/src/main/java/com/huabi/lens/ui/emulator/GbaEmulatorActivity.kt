@@ -9,7 +9,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.media.AudioManager
-import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
@@ -45,6 +44,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -66,12 +66,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import com.huabi.lens.BuildConfig
 import com.huabi.lens.Prefs
 import com.huabi.lens.R
 import com.huabi.lens.companion.CompanionLive
 import com.huabi.lens.applyEdgeToEdge
 import com.huabi.lens.applyTheme
+import com.huabi.lens.emulator.ConsoleSystem
+import com.huabi.lens.emulator.CiaExtractResult
 import com.huabi.lens.emulator.GbaCheat
 import com.huabi.lens.emulator.GbaCheatCodes
 import com.huabi.lens.emulator.GbaControlTheme
@@ -81,6 +82,8 @@ import com.huabi.lens.emulator.GbaRomInspector
 import com.huabi.lens.emulator.GbaSaveSlotInfo
 import com.huabi.lens.emulator.GbaSettings
 import com.huabi.lens.emulator.GbaVideoFilter
+import com.huabi.lens.emulator.RetroCiaConverter
+import com.huabi.lens.emulator.RetroCoreCatalog
 import com.huabi.lens.language.LanguagePackStore
 import com.huabi.lens.language.ScriptFamily
 import com.huabi.lens.language.SourceLangId
@@ -118,18 +121,20 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.zip.ZipFile
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 /**
- * Portrait built-in GBA player: LibretroDroid + mGBA rendering in the upper
- * handheld stage, a friendly study panel for OCR/translation/words/grammar
- * that automatically pauses the game before scanning, and a tactile retro
- * control deck. Saves, auto-resume, save states with screenshots, cheats,
- * themes and language auto-detection are all managed here without any network
- * or account. Only user-imported .gba files are played.
+ * Built-in multi-system retro player (GBA, GB/GBC, NDS, NES, SNES, PS1, PSP
+ * and 3DS via libretrodroid GLRetroView and the RetroCoreCatalog cores): the
+ * game renders in the upper handheld stage, a friendly study panel handles
+ * OCR/translation/words/grammar and automatically pauses the game before
+ * scanning, and a tactile retro control deck sends buttons, analog sticks and
+ * touch-screen pointer events. Saves, auto-resume, save states with
+ * screenshots, cheats, themes and language auto-detection are managed here
+ * without any network or account. Only user-imported files are played, and no
+ * games, BIOS or firmware are bundled.
  */
 class GbaEmulatorActivity : AppCompatActivity() {
 
@@ -144,7 +149,10 @@ class GbaEmulatorActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B,
             KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
             KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
+            KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2,
+            KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR,
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
+            KeyEvent.KEYCODE_BUTTON_MODE,
         )
         private val SUPPORTED_OCR_LANGS = setOf(
             SourceLangId.JA, SourceLangId.ZH, SourceLangId.ZH_HANT, SourceLangId.KO,
@@ -158,8 +166,18 @@ class GbaEmulatorActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var rom: GbaRom
+    private var system: ConsoleSystem = ConsoleSystem.GBA
     private var retroView: GLRetroView? = null
     private var data: GLRetroViewData? = null
+    // Active touch-screen pointer for NDS/3DS-style cores (single pointer).
+    private var pointerActive = false
+    private var pointerDownTime = 0L
+    private var pointerLastX = 0f
+    private var pointerLastY = 0f
+    // Buttons whose DOWN was forwarded, so their UP is always delivered even
+    // if a panel or sheet opened in between (prevents stuck inputs in the core).
+    private val heldPadButtons = HashSet<GbaPadButton>()
+    private val heldGamepadKeys = HashSet<Int>()
     private var settings by mutableStateOf(GbaSettings())
     private var headerHint: SourceLangId? = null
     private var detectedLanguage: SourceLangId? = null
@@ -180,6 +198,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
     private var autoDetectJob: Job? = null
     private var lookupGeneration = 0
     private val companionFrameToken = Any()
+    @Volatile
     private var lastCompanionJpeg: ByteArray? = null
     private var companionFrameRegistered = false
     private var currentLogEntryId: Int? = null
@@ -187,10 +206,13 @@ class GbaEmulatorActivity : AppCompatActivity() {
      *  retry never re-runs OCR. */
     private var lastLookupItems: List<String> = emptyList()
     private var nextLogEntryId = 1
+    /** Serializes dialogue-log writes so quick updates never race on disk. */
+    private val dialogueLogIo = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val translationCache = HashMap<Pair<String, SourceLangId>, GbaTextAnalyzer.Translation>()
     private val wordCache = HashMap<Triple<SourceLangId, String, String>, GbaTextAnalyzer.WordInfo>()
 
     private var ui by mutableStateOf(GbaEmulatorUiState())
+    private var gbaTourStep by mutableStateOf(-1)
     private var fatalTitle by mutableStateOf<String?>(null)
     private var fatalMessage by mutableStateOf<String?>(null)
 
@@ -232,9 +254,18 @@ class GbaEmulatorActivity : AppCompatActivity() {
             return
         }
         rom = stored
+        system = stored.system
         settings = GbaLibraryStore.settings(this)
-        val info = GbaRomInspector.inspect(romFile)
-        headerHint = info?.suggestedLanguage?.let { SourceLangId.fromCode(it) }
+        // Validate against the stored console's format (GBA header, GB title,
+        // iNES magic, NDS UTF-16 title, size bounds for the disc/handheld
+        // images). A file that no longer passes is reported before any core
+        // starts so a bad ROM can never hang the emulator setup.
+        val info = GbaRomInspector.inspect(romFile, system)
+        if (info == null) {
+            showFatal(getString(R.string.emulator_core_missing_title), getString(R.string.emulator_game_load_failed))
+            return
+        }
+        headerHint = info.suggestedLanguage?.let { SourceLangId.fromCode(it) }
             ?.takeIf { it in SUPPORTED_OCR_LANGS }
         detectedLanguage = rom.detectedLanguage?.let { SourceLangId.fromCode(it) }
             ?.takeIf { it in SUPPORTED_OCR_LANGS }
@@ -243,28 +274,128 @@ class GbaEmulatorActivity : AppCompatActivity() {
         autoLanguage = override == null
         selectedLanguage = override ?: detectedLanguage ?: headerHint ?: defaultAppLanguage()
         resolvedLanguage = selectedLanguage
-        val core = resolveCoreFile()
+        // Zero-step setup: pick the core for this console immediately. The
+        // catalog caches its ABI/device checks and never downloads firmware;
+        // cores look for user-supplied BIOS files in systemDirectory.
+        val coreSupported = runCatching { RetroCoreCatalog.isSupportedOnDevice(this, system) }
+            .getOrDefault(false)
+        val core = if (coreSupported) {
+            runCatching { RetroCoreCatalog.coreFileFor(this, system) }.getOrNull()
+        } else {
+            null
+        }
         if (core == null) {
-            showFatal(getString(R.string.emulator_core_missing_title), getString(R.string.emulator_core_missing_message))
+            showFatal(
+                getString(R.string.emulator_core_unavailable_title),
+                getString(R.string.emulator_core_unavailable_message),
+            )
             return
         }
+        cheats = GbaLibraryStore.cheats(this, rom.id)
+        if (system == ConsoleSystem.N3DS && romFile.extension.equals("cia", ignoreCase = true)) {
+            prepareCiaAndStart(core, romFile)
+            return
+        }
+        startWithGame(core, romFile)
+    }
+
+    /** A .cia is an install archive; Azahar loads its plain NCCH payload. Extract once to the cache off the main thread. */
+    private fun prepareCiaAndStart(core: File, ciaFile: File) {
+        setContent {
+            HuabiHomeTheme {
+                val retro = LocalRetroStyle.current
+                Box(
+                    Modifier.fillMaxSize().background(retro.wallpaperBottom),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        CircularProgressIndicator(
+                            color = retro.accent,
+                            strokeWidth = 3.dp,
+                            modifier = Modifier.size(36.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.emulator_cia_preparing),
+                            color = retro.text,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+        lifecycleScope.launch {
+            val outDir = File(cacheDir, "emulator_derived").apply { mkdirs() }
+            val outFile = File(outDir, "${rom.id}.cxi")
+            val result = withContext(Dispatchers.IO) {
+                when (val inspected = RetroCiaConverter.inspect(ciaFile)) {
+                    is CiaExtractResult.Ready -> RetroCiaConverter.extractToCxi(ciaFile, outFile, inspected.contentSize)
+                    else -> inspected
+                }
+            }
+            if (isFinishing || isDestroyed) return@launch
+            when (result) {
+                is CiaExtractResult.Ready -> if (outFile.isFile && outFile.length() > 0L) {
+                    startWithGame(core, outFile)
+                } else {
+                    showFatal(
+                        getString(R.string.emulator_core_missing_title),
+                        getString(R.string.emulator_cia_invalid_message),
+                    )
+                }
+                is CiaExtractResult.NeedsDecryption -> showFatal(
+                    getString(R.string.emulator_cia_encrypted_title),
+                    getString(R.string.emulator_cia_encrypted_message),
+                )
+                is CiaExtractResult.Invalid -> showFatal(
+                    getString(R.string.emulator_core_missing_title),
+                    getString(R.string.emulator_cia_invalid_message),
+                )
+            }
+        }
+    }
+
+    /** Builds the core view and Compose surface for [gameFile] (the stored ROM, or an extracted CXI for a CIA). */
+    private fun startWithGame(core: File, gameFile: File) {
         pendingAutoState = GbaLibraryStore.readState(this, rom.id, GbaLibraryStore.SLOT_AUTO)
             ?.takeIf { it.isNotEmpty() }
-        cheats = GbaLibraryStore.cheats(this, rom.id)
-        val viewData = buildViewData(romFile, core)
+        val viewData = try {
+            buildViewData(gameFile, core, system)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not prepare core paths", e)
+            showFatal(
+                getString(R.string.emulator_core_unavailable_title),
+                getString(R.string.emulator_core_unavailable_message),
+            )
+            return
+        }
         data = viewData
-        val view = GLRetroView(this, viewData).apply {
-            keepScreenOn = true
+        val view = try {
+            GLRetroView(this, viewData).apply {
+                keepScreenOn = true
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not create GLRetroView", e)
+            showFatal(getString(R.string.emulator_core_missing_title), getString(R.string.emulator_gl_failed))
+            return
         }
         retroView = view
         lifecycle.addObserver(view)
         registerCompanionGameFrame()
+        val restoredLog = GbaDialogueLogStore.load(this, rom.id)
+        if (restoredLog.isNotEmpty()) {
+            nextLogEntryId = maxOf(nextLogEntryId, restoredLog.maxOf { it.id } + 1)
+        }
         ui = GbaEmulatorUiState(
             title = rom.title,
             soundOn = settings.sound,
             hapticsEnabled = settings.haptics,
             fastForward = false,
             ready = false,
+            dialogLog = restoredLog,
             panel = GbaLookupPanelState(
                 visible = false,
                 languageLabel = GbaTextAnalyzer.languageLabel(selectedLanguage),
@@ -304,8 +435,10 @@ class GbaEmulatorActivity : AppCompatActivity() {
         }
     }
 
-    private fun buildViewData(romFile: File, core: File): GLRetroViewData {
-        val systemDir = File(filesDir, "emulator/system").apply { mkdirs() }
+    private fun buildViewData(romFile: File, core: File, system: ConsoleSystem): GLRetroViewData {
+        // Per-console system directory: cores find user-supplied BIOS/firmware
+        // there (nothing is bundled or downloaded).
+        val systemDir = RetroCoreCatalog.systemDirectory(this, system).apply { mkdirs() }
         val savesDir = File(filesDir, "emulator/core_saves").apply { mkdirs() }
         return GLRetroViewData(this).apply {
             coreFilePath = core.absolutePath
@@ -313,7 +446,9 @@ class GbaEmulatorActivity : AppCompatActivity() {
             systemDirectory = systemDir.absolutePath
             savesDirectory = savesDir.absolutePath
             saveRAMState = GbaLibraryStore.readSram(this@GbaEmulatorActivity, rom.id)
-            variables = arrayOf()
+            // Per-console core options (e.g. NDS/3DS screen layout, 3DS CPU
+            // clock, PS1 region); GBA gets the same empty set as before.
+            variables = RetroCoreCatalog.coreVariables(system)
             shader = shaderFor(settings.videoFilter)
             viewportAlignment = ViewportAlignment.CENTER
             rumbleEventsEnabled = false
@@ -335,41 +470,6 @@ class GbaEmulatorActivity : AppCompatActivity() {
         R.string.emulator_filter_lcd -> ShaderConfig.LCD
         R.string.emulator_filter_crt -> ShaderConfig.CRT
         else -> ShaderConfig.Default
-    }
-
-    /**
-     * Resolve the mGBA libretro core packaged for this ABI. Debug/release
-     * manifests may keep native libs inside the APK (not extracted), so look
-     * in nativeLibraryDir first and otherwise extract the right lib/<abi>/
-     * entry to filesDir/cores/ once.
-     */
-    private fun resolveCoreFile(): File? {
-        val abi = Build.SUPPORTED_ABIS.firstOrNull { it == "arm64-v8a" || it == "armeabi-v7a" }
-            ?: return null
-        val name = "libmgba_libretro_android.so"
-        val extractedDir = File(filesDir, "cores").apply { mkdirs() }
-        val dest = File(extractedDir, "${abi}_v${BuildConfig.VERSION_CODE}_$name")
-        if (dest.isFile && dest.length() > 0L) return dest
-        val nativeDirCandidate = File(applicationInfo.nativeLibraryDir, name)
-        if (nativeDirCandidate.isFile && nativeDirCandidate.length() > 0L) return nativeDirCandidate
-        return try {
-            val apk = File(applicationInfo.sourceDir)
-            ZipFile(apk).use { zip ->
-                val entry = zip.getEntry("lib/$abi/$name") ?: return null
-                val tmp = File(extractedDir, "${abi}_v${BuildConfig.VERSION_CODE}_$name.tmp")
-                zip.getInputStream(entry).use { input ->
-                    tmp.outputStream().use { output -> input.copyTo(output) }
-                }
-                if (!tmp.renameTo(dest)) {
-                    tmp.copyTo(dest, overwrite = true)
-                    tmp.delete()
-                }
-            }
-            dest.takeIf { it.isFile && it.length() > 0L }
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not extract GBA core", e)
-            null
-        }
     }
 
     private fun showFatal(title: String, message: String) {
@@ -405,6 +505,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
             GbaControlTheme.FAMICOM -> GbaControlThemeUi.FAMICOM
             GbaControlTheme.NEON -> GbaControlThemeUi.NEON
         }
+        Box(Modifier.fillMaxSize()) {
         GbaEmulatorScreen(
             gameView = {
                 AndroidView(
@@ -413,6 +514,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 )
             },
             state = state,
+            system = system,
             controlTheme = themeUi,
             onBack = { handleBack() },
             onOpenMenu = { openSheet { menuOpen = true } },
@@ -422,6 +524,9 @@ class GbaEmulatorActivity : AppCompatActivity() {
             onCopyTranslation = { copyPanelText() },
             onCopySource = { copySourceText() },
             onSelectWord = { id -> selectWord(id) },
+            onTapScreenWord = { id -> focusScreenWord(id) },
+            onClearScreenWord = { clearScreenWordSelection() },
+            onSpeakLine = { speakCapturedLine() },
             onOpenWordEntry = { id -> openFullEntry(id) },
             onOpenSaves = { openSavesSheet() },
             onOpenCheats = { openCheatsSheet() },
@@ -435,8 +540,28 @@ class GbaEmulatorActivity : AppCompatActivity() {
             onCollapseLookup = { collapseLookup() },
             onPadDown = { button -> onPad(button, down = true) },
             onPadUp = { button -> onPad(button, down = false) },
+            onAnalog = { stick, x, y -> handleAnalog(stick, x, y) },
+            onPointer = { x, y, pressed -> handlePointer(x, y, pressed) },
         )
         GbaDialogs()
+        if (gbaTourStep >= 0 && ui.ready && ui.errorMessage == null) {
+            GbaEmuCoachOverlay(
+                step = gbaTourStep,
+                onNext = {
+                    if (gbaTourStep >= 3) {
+                        prefs.gbaTourDone = true
+                        gbaTourStep = -1
+                    } else {
+                        gbaTourStep++
+                    }
+                },
+                onSkip = {
+                    prefs.gbaTourDone = true
+                    gbaTourStep = -1
+                },
+            )
+        }
+        }
     }
 
     @Composable
@@ -462,7 +587,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 iconRes = R.drawable.ic_delete,
                 titleBarColor = retro.titleBerry,
                 confirmFill = retro.danger,
-                confirmTextColor = retro.dangerInk,
+                confirmTextColor = com.huabi.lens.ui.retro.onFillInk(retro.danger),
             )
         }
         if (confirmRestart) {
@@ -496,7 +621,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 iconRes = R.drawable.ic_delete,
                 titleBarColor = retro.titleBerry,
                 confirmFill = retro.danger,
-                confirmTextColor = retro.dangerInk,
+                confirmTextColor = com.huabi.lens.ui.retro.onFillInk(retro.danger),
             )
         }
         confirmCheatDelete?.let { id ->
@@ -514,7 +639,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 iconRes = R.drawable.ic_delete,
                 titleBarColor = retro.titleBerry,
                 confirmFill = retro.danger,
-                confirmTextColor = retro.dangerInk,
+                confirmTextColor = com.huabi.lens.ui.retro.onFillInk(retro.danger),
             )
         }
     }
@@ -532,7 +657,9 @@ class GbaEmulatorActivity : AppCompatActivity() {
         confirmRestart || confirmSlotDelete != null || confirmCheatDelete != null || confirmClearLog
 
     private fun openSheet(show: () -> Unit) {
-        if (ui.errorMessage != null) return
+        // Menus/settings stay reachable while the game core is in its error
+        // state: the error card tells the user to open the menu, and Exit to
+        // library lives there. Scanning itself stays blocked on error.
         sheetOpen = true
         show()
         syncLogicalPause()
@@ -590,6 +717,13 @@ class GbaEmulatorActivity : AppCompatActivity() {
 
     private fun syncLogicalPause() {
         val shouldPause = lookupPaused || sheetOpen || ui.logVisible
+        // Never leave a synthetic touch-screen press or a held stick behind
+        // when the reading panel, log or a sheet takes over the stage.
+        if (shouldPause) {
+            releaseHeldButtons()
+            releasePointer()
+            centerMotionAxes()
+        }
         if (!surfaceReady) return
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         val view = retroView ?: return
@@ -655,6 +789,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
         val view = retroView ?: return
         ui = ui.copy(ready = true)
         view.audioEnabled = settings.sound
+        if (!prefs.gbaTourDone && gbaTourStep < 0) gbaTourStep = 0
         lifecycleScope.launch {
             if (pendingAutoState != null) {
                 val state = pendingAutoState
@@ -677,7 +812,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
     private fun onEmulatorError(code: Int) {
         Log.w(TAG, "Emulator error $code")
         val message = when (code) {
-            GLRetroView.ERROR_LOAD_LIBRARY -> getString(R.string.emulator_core_missing_message)
+            GLRetroView.ERROR_LOAD_LIBRARY -> getString(R.string.emulator_core_unavailable_message)
             GLRetroView.ERROR_LOAD_GAME -> getString(R.string.emulator_game_load_failed)
             GLRetroView.ERROR_GL_NOT_COMPATIBLE -> getString(R.string.emulator_gl_failed)
             else -> getString(R.string.emulator_game_load_failed)
@@ -707,6 +842,11 @@ class GbaEmulatorActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        com.huabi.lens.tts.TtsEngine.stop()
+        // Lift any held buttons or touch-screen pointer before the surface
+        // goes away so the core never wakes up with a stuck press on resume.
+        releaseHeldButtons()
+        releasePointer()
         if (::rom.isInitialized && surfaceReady && ui.errorMessage == null) {
             // Keep a recent game frame cached for the Companion stream while
             // this activity is in the background (the live surface is gone
@@ -731,6 +871,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
         wordJob?.cancel()
         autoDetectJob?.cancel()
         clearThumbnails()
+        dialogueLogIo.shutdown()
         retroView?.let { view -> runCatching { lifecycle.removeObserver(view) } }
         super.onDestroy()
     }
@@ -752,9 +893,11 @@ class GbaEmulatorActivity : AppCompatActivity() {
     private fun companionGameJpeg(): ByteArray? {
         val view = retroView ?: return lastCompanionJpeg
         if (view.width <= 0 || view.height <= 0) return lastCompanionJpeg
-        // Called by RemoteFrameSender on its IO thread; PixelCopy needs main.
+        // Called by RemoteFrameSender on its own IO thread. Waiting on the
+        // main thread there is fine: the copy and the JPEG encode never
+        // run on it (see [captureGameFrame] / [refreshCompanionJpeg]).
         return try {
-            runBlocking(Dispatchers.Main) {
+            runBlocking {
                 withTimeoutOrNull(1500) { refreshCompanionJpeg() }
             } ?: lastCompanionJpeg
         } catch (_: Throwable) {
@@ -769,18 +912,23 @@ class GbaEmulatorActivity : AppCompatActivity() {
             null
         } ?: return lastCompanionJpeg
         return try {
-            val maxWidth = 1280
-            val scaled = if (frame.width > maxWidth) {
-                val h = (frame.height.toLong() * maxWidth / frame.width).toInt().coerceAtLeast(1)
-                Bitmap.createScaledBitmap(frame, maxWidth, h, true)
-            } else {
-                frame
+            // Scale + JPEG-encode off the main thread: this is up to a
+            // couple of megapixel passes that used to block a frame.
+            val jpeg = withContext(Dispatchers.Default) {
+                val maxWidth = 1280
+                val scaled = if (frame.width > maxWidth) {
+                    val h = (frame.height.toLong() * maxWidth / frame.width).toInt().coerceAtLeast(1)
+                    Bitmap.createScaledBitmap(frame, maxWidth, h, true)
+                } else {
+                    frame
+                }
+                val out = ByteArrayOutputStream()
+                val ok = scaled.compress(Bitmap.CompressFormat.JPEG, 74, out)
+                if (scaled !== frame) scaled.recycle()
+                if (ok) out.toByteArray() else null
             }
-            val out = ByteArrayOutputStream()
-            val ok = scaled.compress(Bitmap.CompressFormat.JPEG, 74, out)
-            if (scaled !== frame) scaled.recycle()
-            if (ok) lastCompanionJpeg = out.toByteArray()
-            lastCompanionJpeg
+            if (jpeg != null) lastCompanionJpeg = jpeg
+            jpeg ?: lastCompanionJpeg
         } catch (_: Throwable) {
             lastCompanionJpeg
         } finally {
@@ -981,6 +1129,20 @@ class GbaEmulatorActivity : AppCompatActivity() {
             val targetLang = prefs.targetLang.ifBlank { "en" }
             val sameLanguage = SourceLanguageProfiles[ocr.language].translationCode
                 .equals(targetLang, ignoreCase = true)
+            // On a CJK game screen an English copyright/logo footer is OCR
+            // furniture, not study content: it stays in the visible source
+            // line but is not translated, turned into word chips, or handed
+            // to the word-detail dialog's sentence/grammar panel.
+            val furnitureItems = if (ocr.language == SourceLangId.EN) {
+                emptySet()
+            } else {
+                ocr.items.indices.filterTo(HashSet()) { i ->
+                    GbaTextAnalyzer.isLatinFurnitureLine(ocr.items[i])
+                }
+            }
+            val translatable = ocr.items.filterIndexed { i, _ -> i !in furnitureItems }
+            val studyText = translatable.joinToString("\n").ifBlank { ocr.text }
+            val translationItems = translatable.ifEmpty { ocr.items }.ifEmpty { listOf(ocr.text) }
             // Reuse the existing log row when the same line and language are
             // scanned again, otherwise add the new line at the top.
             val entryId = ui.dialogLog.firstOrNull {
@@ -990,6 +1152,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
             val freshEntry = GbaDialogLogEntry(
                 id = entryId,
                 sourceText = ocr.text,
+                studyText = studyText,
                 languageLabel = newLabel,
                 languageCode = langCode,
                 sameLanguage = sameLanguage,
@@ -1000,25 +1163,16 @@ class GbaEmulatorActivity : AppCompatActivity() {
                     expanded = keepExpanded,
                     loading = false,
                     sourceText = ocr.text,
+                    studyText = studyText,
                     translationLoading = !sameLanguage,
                     sameLanguage = sameLanguage,
                     languageLabel = newLabel,
+                    languageCode = langCode,
                     autoLanguage = autoLanguage,
                 ),
                 dialogLog = listOf(freshEntry) + ui.dialogLog.filter { it.id != entryId },
             )
-            // On a CJK game screen an English copyright/logo footer is OCR
-            // furniture, not study content: it stays in the visible source
-            // line but is not translated or turned into word chips.
-            val furnitureItems = if (ocr.language == SourceLangId.EN) {
-                emptySet()
-            } else {
-                ocr.items.indices.filterTo(HashSet()) { i ->
-                    GbaTextAnalyzer.isLatinFurnitureLine(ocr.items[i])
-                }
-            }
-            val translatable = ocr.items.filterIndexed { i, _ -> i !in furnitureItems }
-            val translationItems = translatable.ifEmpty { ocr.items }.ifEmpty { listOf(ocr.text) }
+            persistDialogueLog()
             lastLookupItems = translationItems
             coroutineScope {
                 val tokensDef = async {
@@ -1039,19 +1193,63 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 val boxesAligned = ocr.itemBoxes.size == ocr.items.size
                 val chips = tokens.map { tok ->
                     val itemText = ocr.items.getOrNull(tok.itemIndex).orEmpty()
-                    val row = ocr.itemBoxes.getOrNull(tok.itemIndex)?.takeIf { boxesAligned }
-                    val len = itemText.length.coerceAtLeast(1)
+                    val itemLines = itemText.split('\n')
+                    val lineStarts = IntArray(itemLines.size)
+                    for (i in 1 until itemLines.size) {
+                        lineStarts[i] = lineStarts[i - 1] + itemLines[i - 1].length + 1
+                    }
+                    fun lineIndexAt(pos: Int): Int {
+                        if (lineStarts.isEmpty()) return 0
+                        var idx = 0
+                        for (i in lineStarts.indices) {
+                            if (lineStarts[i] <= pos) idx = i else break
+                        }
+                        return idx
+                    }
+                    val startLine = lineIndexAt(tok.startInItem)
+                    val endLine = lineIndexAt((tok.endInItem - 1).coerceAtLeast(tok.startInItem))
+                    val lineText = itemLines.getOrNull(startLine).orEmpty()
+                    val perItemLines = ocr.itemLineBoxes.getOrNull(tok.itemIndex)
+                    val row = (perItemLines?.getOrNull(startLine)
+                        ?: ocr.itemBoxes.getOrNull(tok.itemIndex)?.takeIf { boxesAligned })
+                    val lineCols = ocr.itemLineCharBoxes.getOrNull(tok.itemIndex)?.getOrNull(startLine)
+                    val colStart = (tok.startInItem - lineStarts.getOrElse(startLine) { 0 })
+                        .coerceIn(0, lineText.length)
+                    val colEnd = if (endLine == startLine) {
+                        (tok.endInItem - lineStarts.getOrElse(startLine) { 0 })
+                            .coerceIn(colStart, lineText.length)
+                    } else {
+                        lineText.length
+                    }
                     var wordBox: GbaTextAnalyzer.NormBox? = null
-                    var lineBox: GbaTextAnalyzer.NormBox? = null
-                    if (row != null) {
-                        val f0 = (tok.startInItem.toFloat() / len).coerceIn(0f, 1f)
-                        val f1 = (tok.endInItem.toFloat() / len).coerceIn(0f, 1f)
+                    if (lineCols != null && lineCols.isNotEmpty() && colEnd > colStart) {
+                        // Prefer OCR's exact per-character glyph boxes: the
+                        // local parser's token range maps to the real strokes
+                        // instead of assuming a uniform character width.
+                        var l = Float.POSITIVE_INFINITY
+                        var t = Float.POSITIVE_INFINITY
+                        var r = Float.NEGATIVE_INFINITY
+                        var b = Float.NEGATIVE_INFINITY
+                        for (i in colStart until colEnd.coerceAtMost(lineCols.size)) {
+                            val cb = lineCols.getOrNull(i) ?: continue
+                            if (cb.left < l) l = cb.left
+                            if (cb.top < t) t = cb.top
+                            if (cb.right > r) r = cb.right
+                            if (cb.bottom > b) b = cb.bottom
+                        }
+                        if (r > l && b > t) {
+                            wordBox = GbaTextAnalyzer.NormBox(l, t, r, b)
+                        }
+                    }
+                    val lineLen = lineText.length
+                    if (wordBox == null && row != null && lineLen > 0) {
+                        val f0 = (colStart.toFloat() / lineLen).coerceIn(0f, 1f)
+                        val f1 = (colEnd.toFloat() / lineLen).coerceIn(f0, 1f)
                         val width = row.right - row.left
                         val w0 = row.left + width * f0
                         val w1 = (w0 + (width * (f1 - f0)).coerceAtLeast(width * 0.04f))
                             .coerceAtMost(row.right)
                         wordBox = GbaTextAnalyzer.NormBox(w0, row.top, w1, row.bottom)
-                        lineBox = row
                     }
                     GbaWordChip(
                         id = tok.id,
@@ -1059,7 +1257,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                         lookupForm = tok.lookupForm,
                         reading = tok.reading,
                         box = wordBox,
-                        lineBox = lineBox,
+                        lineBox = row ?: wordBox,
                     )
                 }
                 val pieces = GbaTextAnalyzer.annotateSource(
@@ -1104,6 +1302,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
         ui = ui.copy(
             dialogLog = ui.dialogLog.map { if (it.id == entryId) transform(it) else it },
         )
+        persistDialogueLog()
     }
 
     /** Tap on the peek card: grow it into the full reading panel. */
@@ -1147,6 +1346,20 @@ class GbaEmulatorActivity : AppCompatActivity() {
     private fun clearLog() {
         currentLogEntryId = null
         ui = ui.copy(dialogLog = emptyList())
+        val romId = if (::rom.isInitialized) rom.id else null
+        if (romId != null && !dialogueLogIo.isShutdown) {
+            val ctx = applicationContext
+            dialogueLogIo.execute { GbaDialogueLogStore.delete(ctx, romId) }
+        }
+    }
+
+    /** Persist the per-game dialogue log off the main thread. */
+    private fun persistDialogueLog() {
+        if (!::rom.isInitialized || dialogueLogIo.isShutdown) return
+        val romId = rom.id
+        val entries = ui.dialogLog
+        val ctx = applicationContext
+        dialogueLogIo.execute { GbaDialogueLogStore.save(ctx, romId, entries) }
     }
 
     private fun openLogEntry(entryId: Int) {
@@ -1173,6 +1386,12 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 expanded = true,
                 loading = false,
                 sourceText = entry.sourceText,
+                studyText = entry.studyText.ifBlank {
+                    entry.sourceText.lines()
+                        .filterNot { GbaTextAnalyzer.isLatinFurnitureLine(it) }
+                        .joinToString("\n")
+                        .ifBlank { entry.sourceText }
+                },
                 translation = entry.translation,
                 translationFailed = entry.translationFailed,
                 translationLoading = resumeTranslation,
@@ -1183,6 +1402,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 languageLabel = entry.languageLabel.ifBlank {
                     GbaTextAnalyzer.languageLabel(resolvedLanguage)
                 },
+                languageCode = entry.languageCode,
                 autoLanguage = autoLanguage,
             ),
             logVisible = false,
@@ -1211,7 +1431,36 @@ class GbaEmulatorActivity : AppCompatActivity() {
         }
     }
 
+    /** Reads the captured line aloud with the device voice, offline. */
+    private fun speakCapturedLine() {
+        val panel = ui.panel
+        val text = panel.studyText.ifBlank { panel.sourceText }.trim()
+        if (text.isEmpty()) return
+        val lang = resolvedLanguage
+        lifecycleScope.launch {
+            val result = com.huabi.lens.tts.TtsEngine.speak(
+                applicationContext, text, lang,
+            )
+            when (result) {
+                is com.huabi.lens.tts.TtsEngine.SpeakResult.Spoken -> Unit
+                com.huabi.lens.tts.TtsEngine.SpeakResult.NoEngine -> {
+                    com.huabi.lens.ui.showTtsNoEngineDialog(
+                        com.huabi.lens.ui.TtsAlertTarget.InActivity(this@GbaEmulatorActivity),
+                    ) { }
+                }
+                is com.huabi.lens.tts.TtsEngine.SpeakResult.LanguageUnsupported -> {
+                    com.huabi.lens.ui.showTtsLanguageUnsupportedDialog(
+                        com.huabi.lens.ui.TtsAlertTarget.InActivity(this@GbaEmulatorActivity),
+                        lang,
+                        result.engineLabel,
+                    )
+                }
+            }
+        }
+    }
+
     private fun closeLookupAndResume() {
+        com.huabi.lens.tts.TtsEngine.stop()
         lookupGeneration++
         lookupJob?.cancel()
         wordJob?.cancel()
@@ -1232,20 +1481,56 @@ class GbaEmulatorActivity : AppCompatActivity() {
         syncLogicalPause()
     }
 
-    private fun selectWord(id: Int) {
+    /**
+     * A word box tapped directly on the paused LCD: focus it and put its
+     * info in the readout/anchored card while the line glows, without
+     * covering the game with the full-screen dialog. Tapping the anchored
+     * card (or the chip) opens that dialog.
+     */
+    private fun focusScreenWord(id: Int) {
+        selectWord(id, showDialog = false)
+    }
+
+    /** Dismiss the on-screen word focus (outside tap on the LCD). */
+    private fun clearScreenWordSelection() {
+        val selectedId = ui.panel.selectedWordId ?: return
+        wordJob?.cancel()
+        // Drop the cancelled lookup's spinner so a deselected word never
+        // looks stuck loading in the readout chips/tabs.
+        val words = ui.panel.words.map { w ->
+            if (w.id == selectedId && w.loading && w.definition == null) w.copy(loading = false) else w
+        }
+        ui = ui.copy(panel = ui.panel.copy(selectedWordId = null, words = words))
+    }
+
+    private fun selectWord(id: Int, showDialog: Boolean = true) {
         val panel = ui.panel
         val word = panel.words.firstOrNull { it.id == id } ?: return
         // Default popup behaviour mirrors the manga reader's word dialog:
         // tapping a chip opens the rich WordDetailBottomSheet over the paused
-        // game. When the game language differs from the app source language,
-        // fall back to the inline card (Open still reaches the dictionary).
-        val popupShown = showWordDialog(word)
-        if (word.definition != null && !word.loading) {
+        // game. On-screen box taps focus the word in place instead.
+        // Switching focus away from a word still looking up must clear its
+        // spinner; its job may still finish into the log/cache, but this
+        // panel's chip is no longer the selected one and would stay loading.
+        val settledWords = panel.words.map { w ->
+            if (w.id != id && w.loading && w.definition == null) w.copy(loading = false) else w
+        }
+        // Never open the full dictionary page while the word has no info yet
+        // (or is still loading): first focus it, load its details in place,
+        // and let a later tap/open-entry press show the rich page.
+        val readyForDialog = word.definition != null && !word.loading
+        val popupShown = if (showDialog && readyForDialog) showWordDialog(word) else false
+        if (showDialog && readyForDialog && !popupShown) {
+            // The sheet cannot represent a game read in another language;
+            // open the dedicated dictionary page instead of a dead tap.
+            openFullEntry(id)
+        }
+        if (readyForDialog) {
             // Preserve the reader mode the user is in: a chip tapped from the
             // compact peek stays in peek (now focused on this word), while one
             // tapped in the expanded reader returns to that reader after the
             // popup closes instead of collapsing unexpectedly.
-            ui = ui.copy(panel = panel.copy(selectedWordId = id))
+            ui = ui.copy(panel = panel.copy(selectedWordId = id, words = settledWords))
             return
         }
         if (panel.selectedWordId == id && word.loading) return
@@ -1261,7 +1546,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
         ui = ui.copy(
             panel = panel.copy(
                 selectedWordId = id,
-                words = panel.words.map { if (it.id == id) it.copy(loading = true) else it },
+                words = settledWords.map { if (it.id == id) it.copy(loading = true) else it },
             ),
         )
         wordJob = lifecycleScope.launch {
@@ -1270,8 +1555,17 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 ?: GbaTextAnalyzer.lookupWord(this@GbaEmulatorActivity, token, lang).also { found ->
                     synchronized(wordCache) { wordCache[key] = found }
                 }
+            val packMissing = info.definitions.isEmpty() && runCatching {
+                com.huabi.lens.language.LanguagePackStore.isInstalled(
+                    applicationContext, lang.packId,
+                )
+            }.getOrDefault(true).not()
             val defText = if (info.definitions.isEmpty()) {
-                getString(R.string.emulator_no_definition, token.surface)
+                if (packMissing) {
+                    getString(R.string.emulator_dictionary_missing, GbaTextAnalyzer.languageLabel(lang))
+                } else {
+                    getString(R.string.emulator_no_definition, token.surface)
+                }
             } else {
                 info.definitions.joinToString("\n")
             }
@@ -1282,6 +1576,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                     forms = info.forms,
                     kanji = info.kanji,
                     loading = false,
+                    dictionaryMissing = packMissing,
                 ) else it
             }
             if (latest.selectedWordId == id) {
@@ -1348,7 +1643,9 @@ class GbaEmulatorActivity : AppCompatActivity() {
      * language (the caller then falls back to the dictionary screen).
      */
     private fun showWordDialog(word: GbaWordChip): Boolean {
-        if (resolvedLanguage != prefs.sourceLangId) return false
+        // The sheet takes the game's resolved language explicitly
+        // (sourceLangId below), so it works even when the game differs from
+        // the app's source language.
         if (supportFragmentManager.findFragmentByTag(WordDetailBottomSheet.TAG) != null) return true
         val panel = ui.panel
         val results = panel.words.associate { w ->
@@ -1359,12 +1656,15 @@ class GbaEmulatorActivity : AppCompatActivity() {
             reading = word.reading.ifBlank { null },
             surface = word.surface,
             screenshotPath = null,
-            sentenceOriginal = panel.sourceText.takeIf { it.isNotBlank() },
+            // The dialog's sentence/grammar panel should see the study line
+            // (without OCR copyright/logo furniture), not the raw scan.
+            sentenceOriginal = panel.studyText.ifBlank { panel.sourceText }.takeIf { it.isNotBlank() },
             sentenceTranslation = panel.translation,
             sentenceWordResults = results,
             lookupForm = word.lookupForm.ifBlank { word.surface },
             lookupReading = word.reading.ifBlank { null },
             ownSentence = true,
+            sourceLangId = resolvedLanguage,
         ).show(supportFragmentManager, WordDetailBottomSheet.TAG)
         return true
     }
@@ -1396,38 +1696,38 @@ class GbaEmulatorActivity : AppCompatActivity() {
         val w = view.width
         val h = view.height
         if (w <= 0 || h <= 0) return null
+        // The ARGB_8888 buffer is up to ~8 MB at 1080p: allocate it off the
+        // main thread so a lookup or a companion tick never janks a frame.
+        val frame = withContext(Dispatchers.Default) {
+            runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }.getOrNull()
+        } ?: return null
         val handler = Handler(Looper.getMainLooper())
-        return suspendCancellableCoroutine { cont ->
-            // Copy the GL surface itself, never the composited window: the
-            // Compose chrome, glass sheen and reading overlays sit above the
-            // game and would otherwise be baked into the OCR frame and into
-            // saved screenshots.
-            val frame = runCatching {
-                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            }.getOrNull()
-            if (frame == null) {
-                cont.resume(null)
-                return@suspendCancellableCoroutine
-            }
-            val onCopy = { status: Int ->
-                if (status == PixelCopy.SUCCESS) {
-                    if (cont.isActive) cont.resume(frame) else frame.recycle()
-                } else {
+        // Copy the GL surface itself, never the composited window: the
+        // Compose chrome, glass sheen and reading overlays sit above the
+        // game and would otherwise be baked into the OCR frame and into
+        // saved screenshots. PixelCopy's view overload is called on main.
+        return withContext(Dispatchers.Main.immediate) {
+            suspendCancellableCoroutine { cont ->
+                val onCopy = { status: Int ->
+                    if (status == PixelCopy.SUCCESS) {
+                        if (cont.isActive) cont.resume(frame) else frame.recycle()
+                    } else {
+                        frame.recycle()
+                        if (cont.isActive) cont.resume(null)
+                    }
+                }
+                try {
+                    PixelCopy.request(
+                        view as SurfaceView,
+                        Rect(0, 0, w, h),
+                        frame,
+                        { result -> onCopy(result) },
+                        handler,
+                    )
+                } catch (e: Exception) {
                     frame.recycle()
                     if (cont.isActive) cont.resume(null)
                 }
-            }
-            try {
-                PixelCopy.request(
-                    view as SurfaceView,
-                    Rect(0, 0, w, h),
-                    frame,
-                    { result -> onCopy(result) },
-                    handler,
-                )
-            } catch (e: Exception) {
-                frame.recycle()
-                if (cont.isActive) cont.resume(null)
             }
         }
     }
@@ -1539,56 +1839,205 @@ class GbaEmulatorActivity : AppCompatActivity() {
 
     // ── Input ───────────────────────────────────────────────────────────
 
+    private fun inputBlocked(): Boolean =
+        ui.panel.visible || ui.logVisible || sheetOpen || !ui.ready || ui.errorMessage != null
+
     private fun onPad(button: GbaPadButton, down: Boolean) {
-        if (ui.panel.visible || ui.logVisible || sheetOpen || !ui.ready || ui.errorMessage != null) return
         val view = retroView ?: return
         val keyCode = keyCodeFor(button) ?: return
-        view.sendKeyEvent(if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, keyCode)
+        if (down) {
+            if (inputBlocked()) return
+            heldPadButtons.add(button)
+            sendKey(view, KeyEvent.ACTION_DOWN, keyCode)
+        } else {
+            // Release only buttons whose press actually reached the core;
+            // a cancel after an overlay opened must not inject a stray UP.
+            if (!heldPadButtons.remove(button)) return
+            sendKey(view, KeyEvent.ACTION_UP, keyCode)
+        }
     }
 
-    private fun keyCodeFor(button: GbaPadButton): Int? = when (button) {
-        GbaPadButton.UP -> KeyEvent.KEYCODE_DPAD_UP
-        GbaPadButton.DOWN -> KeyEvent.KEYCODE_DPAD_DOWN
-        GbaPadButton.LEFT -> KeyEvent.KEYCODE_DPAD_LEFT
-        GbaPadButton.RIGHT -> KeyEvent.KEYCODE_DPAD_RIGHT
-        GbaPadButton.A -> KeyEvent.KEYCODE_BUTTON_A
-        GbaPadButton.B -> KeyEvent.KEYCODE_BUTTON_B
-        GbaPadButton.L -> KeyEvent.KEYCODE_BUTTON_L1
-        GbaPadButton.R -> KeyEvent.KEYCODE_BUTTON_R1
-        GbaPadButton.START -> KeyEvent.KEYCODE_BUTTON_START
-        GbaPadButton.SELECT -> KeyEvent.KEYCODE_BUTTON_SELECT
+    /** Releases on-screen and physical buttons still down before a pause. */
+    private fun releaseHeldButtons() {
+        if (heldPadButtons.isEmpty() && heldGamepadKeys.isEmpty()) return
+        val view = retroView
+        val padKeys = heldPadButtons.mapNotNull { keyCodeFor(it) }
+        heldPadButtons.clear()
+        val gamepadKeys = heldGamepadKeys.toList()
+        heldGamepadKeys.clear()
+        if (view == null) return
+        padKeys.forEach { sendKey(view, KeyEvent.ACTION_UP, it) }
+        gamepadKeys.forEach { sendKey(view, KeyEvent.ACTION_UP, it) }
+    }
+
+    private fun sendKey(view: GLRetroView, action: Int, keyCode: Int) {
+        runCatching { view.sendKeyEvent(action, keyCode) }
+            .onFailure { Log.w(TAG, "Key event failed", it) }
+    }
+
+    private fun keyCodeFor(button: GbaPadButton): Int? = RetroRuntime.keyCodeFor(button)
+
+    /**
+     * Analog stick from the on-screen deck. GLRetroView.sendMotionEvent takes
+     * (source, x, y, port) and forwards to LibretroDroid.onMotionEvent with
+     * x/y in -1..1, the same convention its own onGenericMotionEvent uses for
+     * AXIS_X/AXIS_Y (left stick) and AXIS_Z/AXIS_RZ (right stick).
+     */
+    private fun handleAnalog(stick: GbaAnalogStick, x: Float, y: Float) {
+        if (inputBlocked()) return
+        val view = retroView ?: return
+        val vector = RetroRuntime.analogVector(x, y)
+        val source = when (stick) {
+            GbaAnalogStick.LEFT -> GLRetroView.MOTION_SOURCE_ANALOG_LEFT
+            GbaAnalogStick.RIGHT -> GLRetroView.MOTION_SOURCE_ANALOG_RIGHT
+        }
+        runCatching { view.sendMotionEvent(source, vector.x, vector.y, 0) }
+            .onFailure { Log.w(TAG, "Analog event failed", it) }
+    }
+
+    /**
+     * Touch-screen pointer for NDS/3DS-style cores. Coordinates arrive
+     * normalized over the whole emulated frame; GLRetroView.onTouchEvent
+     * expects view pixels and converts them to libretro's -1..1 touch space
+     * (its ACTION_UP path always sends the library's outside release point).
+     */
+    private fun handlePointer(nx: Float, ny: Float, pressed: Boolean) {
+        val view = retroView ?: return
+        if (!pressed) {
+            releasePointer(view)
+            return
+        }
+        if (inputBlocked()) return
+        val point = RetroRuntime.pointerToView(nx, ny, view.width, view.height) ?: return
+        val action = if (pointerActive) MotionEvent.ACTION_MOVE else MotionEvent.ACTION_DOWN
+        if (!pointerActive) {
+            pointerActive = true
+            pointerDownTime = SystemClock.uptimeMillis()
+        }
+        pointerLastX = point.x
+        pointerLastY = point.y
+        dispatchPointer(view, action, point.x, point.y)
+    }
+
+    private fun releasePointer(view: GLRetroView? = retroView) {
+        if (!pointerActive) return
+        pointerActive = false
+        val target = view ?: return
+        dispatchPointer(target, MotionEvent.ACTION_UP, pointerLastX, pointerLastY)
+    }
+
+    /** Clears held hat/stick axes in the core before emulation pauses. */
+    private fun centerMotionAxes() {
+        if (!surfaceReady || ui.errorMessage != null) return
+        val view = retroView ?: return
+        runCatching {
+            view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, 0f, 0f)
+            view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, 0f, 0f, 0)
+            view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, 0f, 0f, 0)
+        }.onFailure { Log.w(TAG, "Center motion failed", it) }
+    }
+
+    private fun dispatchPointer(view: GLRetroView, action: Int, x: Float, y: Float) {
+        runCatching {
+            val now = SystemClock.uptimeMillis()
+            val event = MotionEvent.obtain(pointerDownTime, now, action, x, y, 0)
+            try {
+                view.onTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }.onFailure { Log.w(TAG, "Pointer event failed", it) }
+    }
+
+    /**
+     * Controller shortcuts for the reading loop, so a gamepad alone can read
+     * the screen and hear the line without leaving the controller:
+     *  - left stick click (L3): read the screen (start or refresh the lookup);
+     *  - right stick click (R3): hear the captured line read aloud; when no
+     *    line is captured yet it reads the screen instead.
+     * Back (system/keyboard) still folds the reader or resumes the game.
+     * These two clicks are not used by any of the emulated systems' libraries
+     * for gameplay, so they are taken before the core sees them and marked
+     * handled on both down and up so nothing stays stuck.
+     */
+    private fun handleControllerShortcut(keyCode: Int) {
+        if (!ui.ready || ui.errorMessage != null || sheetOpen || ui.logVisible) return
+        when (keyCode) {
+            KeyEvent.KEYCODE_BUTTON_THUMBL -> {
+                if (!ui.panel.loading) onGameTapped()
+            }
+            KeyEvent.KEYCODE_BUTTON_THUMBR -> {
+                val panel = ui.panel
+                if (panel.visible && !panel.loading && panel.sourceText.isNotBlank()) {
+                    speakCapturedLine()
+                } else if (!panel.loading) {
+                    onGameTapped()
+                }
+            }
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode in GAMEPAD_KEYS) {
-            if (ui.panel.visible || ui.logVisible || sheetOpen || !ui.ready || ui.errorMessage != null) {
-                // Never let gamepad buttons advance dialogue behind a lookup
-                // or operate hidden Compose controls.
-                return true
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL ||
+            event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                handleControllerShortcut(event.keyCode)
             }
-            retroView?.sendKeyEvent(event.action, event.keyCode)
+            return true
+        }
+        if (event.keyCode in GAMEPAD_KEYS) {
+            // Never let gamepad buttons advance dialogue behind a lookup or
+            // operate hidden Compose controls. A button whose DOWN reached the
+            // core still gets its UP so it can never stay stuck.
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> {
+                    if (!inputBlocked()) {
+                        heldGamepadKeys.add(event.keyCode)
+                        retroView?.let { sendKey(it, event.action, event.keyCode) }
+                    }
+                }
+                KeyEvent.ACTION_UP -> {
+                    if (heldGamepadKeys.remove(event.keyCode)) {
+                        retroView?.let { sendKey(it, KeyEvent.ACTION_UP, event.keyCode) }
+                    }
+                }
+                else -> {
+                    if (!inputBlocked()) retroView?.let { sendKey(it, event.action, event.keyCode) }
+                }
+            }
             return true
         }
         return super.dispatchKeyEvent(event)
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-        if (ui.panel.visible || ui.logVisible || sheetOpen || !ui.ready) return super.onGenericMotionEvent(event)
+        val joystick = event.source and android.view.InputDevice.SOURCE_JOYSTICK ==
+            android.view.InputDevice.SOURCE_JOYSTICK
+        if (!joystick) return super.onGenericMotionEvent(event)
+        // Consume joystick motion while the reading panel, log or a sheet is
+        // up so analog sticks never drive the core behind the overlay.
+        if (inputBlocked()) return true
         val view = retroView ?: return super.onGenericMotionEvent(event)
-        if (event.source and android.view.InputDevice.SOURCE_JOYSTICK == android.view.InputDevice.SOURCE_JOYSTICK) {
-            if (event.action == MotionEvent.ACTION_MOVE) {
-                val hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X)
-                val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
-                if (hatX != 0f || hatY != 0f) {
-                    view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, hatX, hatY)
-                }
-                view.sendMotionEvent(
-                    GLRetroView.MOTION_SOURCE_ANALOG_LEFT,
-                    event.getAxisValue(MotionEvent.AXIS_X),
-                    event.getAxisValue(MotionEvent.AXIS_Y),
-                )
-                return true
-            }
+        if (event.action == MotionEvent.ACTION_MOVE) {
+            val hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X)
+            val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            val left = RetroRuntime.analogVector(
+                event.getAxisValue(MotionEvent.AXIS_X),
+                event.getAxisValue(MotionEvent.AXIS_Y),
+            )
+            val right = RetroRuntime.analogVector(
+                event.getAxisValue(MotionEvent.AXIS_Z),
+                event.getAxisValue(MotionEvent.AXIS_RZ),
+            )
+            runCatching {
+                // Always send all axes, including zeros, so a released hat or
+                // stick clears its previous direction in the core.
+                view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, hatX, hatY)
+                view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, left.x, left.y, 0)
+                view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, right.x, right.y, 0)
+            }.onFailure { Log.w(TAG, "Joystick motion failed", it) }
+            return true
         }
         return super.onGenericMotionEvent(event)
     }
@@ -1632,6 +2081,13 @@ class GbaEmulatorActivity : AppCompatActivity() {
     }
 
     private fun handleBack() {
+        // First-run coach marks: Back skips the tour instead of leaving the
+        // game (and re-showing the tour next launch).
+        if (gbaTourStep >= 0) {
+            prefs.gbaTourDone = true
+            gbaTourStep = -1
+            return
+        }
         // Confirmation dialogs sit above whatever opened them: Back cancels
         // the dialog first instead of closing the sheet beneath it or
         // finishing the game.
@@ -1778,13 +2234,17 @@ class GbaEmulatorActivity : AppCompatActivity() {
 
     private fun applyCheatsToCore() {
         if (!surfaceReady || ui.errorMessage != null) return
+        if (!GbaCheatCodes.supportsCheats(system)) return
         val view = retroView ?: return
-        val list = cheats
+        val entries = cheats.asSequence()
+            .filter { it.enabled }
+            .flatMap { GbaCheatCodes.entriesForCore(it.code, system).asSequence() }
+            .toList()
         view.queueEvent {
             runCatching {
                 LibretroDroid.resetCheat()
-                list.forEachIndexed { index, cheat ->
-                    if (cheat.enabled) LibretroDroid.setCheat(index, true, cheat.code)
+                entries.forEachIndexed { index, code ->
+                    LibretroDroid.setCheat(index, true, code)
                 }
             }
         }
@@ -1806,12 +2266,12 @@ class GbaEmulatorActivity : AppCompatActivity() {
     }
 
     private fun saveCheatEditor(editor: GbaCheatEditorState) {
-        val code = editor.code.trim()
+        val code = editor.code.replace("\r\n", "\n").replace('\r', '\n').trim()
         if (code.isEmpty()) {
             cheatEditor = editor.copy(error = getString(R.string.emulator_cheat_code_required))
             return
         }
-        if (!GbaCheatCodes.isValid(code)) {
+        if (!GbaCheatCodes.isValid(code, system)) {
             cheatEditor = editor.copy(error = getString(R.string.emulator_cheat_code_invalid))
             return
         }
@@ -1829,7 +2289,12 @@ class GbaEmulatorActivity : AppCompatActivity() {
         }
         updateCheats(next)
         cheatEditor = null
-        Toast.makeText(this, R.string.emulator_cheat_saved_toast, Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            this,
+            if (existing == null) R.string.emulator_cheat_saved_off_toast
+            else R.string.emulator_cheat_saved_toast,
+            Toast.LENGTH_SHORT,
+        ).show()
     }
 
     // ── Compose dialogs ─────────────────────────────────────────────────
@@ -1861,16 +2326,20 @@ class GbaEmulatorActivity : AppCompatActivity() {
                         refreshSlots()
                     },
                 )
-                MenuRow(
-                    iconRes = R.drawable.ic_edit,
-                    title = stringResource(R.string.emulator_menu_cheats),
-                    subtitle = cheatSummary(),
-                    onClick = {
-                        menuOpen = false
-                        cheatsOpen = true
-                        cheats = GbaLibraryStore.cheats(this@GbaEmulatorActivity, rom.id)
-                    },
-                )
+                // Cheats are validated and applied for every console whose
+                // bundled core implements retro_cheat_set; 3DS hides the entry.
+                if (GbaCheatCodes.supportsCheats(system)) {
+                    MenuRow(
+                        iconRes = R.drawable.ic_edit,
+                        title = stringResource(R.string.emulator_menu_cheats),
+                        subtitle = cheatSummary(),
+                        onClick = {
+                            menuOpen = false
+                            cheatsOpen = true
+                            cheats = GbaLibraryStore.cheats(this@GbaEmulatorActivity, rom.id)
+                        },
+                    )
+                }
                 val languageName = ui.panel.languageLabel.ifBlank {
                     GbaTextAnalyzer.languageLabel(selectedLanguage)
                 }
@@ -1949,13 +2418,24 @@ class GbaEmulatorActivity : AppCompatActivity() {
         else getString(R.string.emulator_cheat_count, active)
     }
 
+    private fun cheatFormatHintRes(system: ConsoleSystem): Int = when (system) {
+        ConsoleSystem.GBA -> R.string.emulator_cheats_format_gba
+        ConsoleSystem.GB -> R.string.emulator_cheats_format_gb
+        ConsoleSystem.NDS -> R.string.emulator_cheats_format_nds
+        ConsoleSystem.NES -> R.string.emulator_cheats_format_nes
+        ConsoleSystem.SNES -> R.string.emulator_cheats_format_snes
+        ConsoleSystem.PS1 -> R.string.emulator_cheats_format_ps1
+        ConsoleSystem.PSP -> R.string.emulator_cheats_format_psp
+        ConsoleSystem.N3DS -> R.string.emulator_cheats_hint
+    }
+
     @Composable
     private fun SettingsDialog() {
         val retro = LocalRetroStyle.current
         RetroDialogWindow(
             title = stringResource(R.string.emulator_settings_title),
             onDismiss = { closeAllSheets() },
-            titleBarColor = retro.titlePink,
+            titleBarColor = retro.titleTeal,
             iconRes = R.drawable.ic_settings,
             footer = {
                 RetroSupportButton(
@@ -2278,7 +2758,8 @@ class GbaEmulatorActivity : AppCompatActivity() {
         ) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Text(
-                    text = stringResource(R.string.emulator_cheats_hint),
+                    text = stringResource(cheatFormatHintRes(system)) + "\n\n" +
+                        stringResource(R.string.emulator_cheats_hint),
                     color = retro.textMuted,
                     fontSize = 12.5.sp,
                     lineHeight = 18.sp,
@@ -2371,10 +2852,12 @@ class GbaEmulatorActivity : AppCompatActivity() {
                     value = editor.code,
                     onValueChange = { cheatEditor = editor.copy(code = it, error = null) },
                     placeholder = stringResource(R.string.emulator_cheat_code_hint),
+                    singleLine = false,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    stringResource(R.string.emulator_cheats_hint),
+                    stringResource(cheatFormatHintRes(system)) + "\n\n" +
+                        stringResource(R.string.emulator_cheats_hint),
                     color = retro.textMuted,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,

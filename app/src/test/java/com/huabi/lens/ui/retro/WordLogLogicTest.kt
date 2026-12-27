@@ -86,4 +86,18 @@ class WordLogLogicTest {
         assertEquals(emptyList<WordLogRow>(), WordLogLogic.filtered(rows, "learning", "see"))
         assertEquals(listOf(newWord), WordLogLogic.filtered(rows, "new", "  cat  "))
     }
+
+    @Test fun `tsv export has a header one row per word and collapses tabs and breaks`() {
+        val rows = listOf(
+            row("食べる", "たべる", "Learning", "learning", listOf("to eat", "to live on"), "パンを\t食べる\n今"),
+            row("", reading = "x", statusLabel = "Known", filterKey = "known"),
+            row("猫", "ねこ", "Known", "known", listOf("cat"), "猫がいる"),
+        )
+        val lines = WordLogLogic.toTsv(rows).split('\n')
+        assertEquals("Word\tReading\tStatus\tMeaning\tSentence", lines[0])
+        assertEquals(3, lines.size)
+        assertEquals("食べる\tたべる\tLearning\tto eat; to live on\tパンを 食べる 今", lines[1])
+        assertEquals("猫\tねこ\tKnown\tcat\t猫がいる", lines[2])
+        assertEquals("Word\tReading\tStatus\tMeaning\tSentence\n", WordLogLogic.toTsv(emptyList()))
+    }
 }

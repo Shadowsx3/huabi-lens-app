@@ -65,7 +65,7 @@ fun localizeNewsTranslation(
 class OfflineNewsTranslator(
     private val chineseVariant: () -> ChineseScriptVariant = { ChineseScriptVariant.SIMPLIFIED },
     private val backend: suspend (text: String, sourceCode: String, targetCode: String) -> String = { text, sourceCode, targetCode ->
-        val translator = OfflineFallbackTranslators.forPair(sourceCode, targetCode)
+        val translator = OfflineFallbackTranslators.forSentencePair(sourceCode, targetCode)
             ?: throw IllegalStateException("No offline translator for $sourceCode -> $targetCode")
         translator.translate(text)
     },

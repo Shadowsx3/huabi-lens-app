@@ -351,28 +351,61 @@ class DictionaryManager private constructor(private val context: Context) {
      * This is a suspend function; do NOT call on the main thread.
      */
     suspend fun lookup(word: String, reading: String? = null): DictionaryResponse? = withContext(Dispatchers.IO) {
+        val query = Deinflector.normalizeJapaneseQuery(word.trim())
+        if (query.isEmpty()) return@withContext null
         val database = ensureOpen() ?: return@withContext null
         database.withRefcount {
-            // 1. Exact match narrowed by reading (if available)
+            // 1. Exact match narrowed by reading (if available). The same
+            // reading is tried in its hiragana and katakana spellings and its
+            // half-width form widened, since loanword readings are katakana.
             if (reading != null) {
-                val narrowedIds = queryEntryIdsWithReading(database, word, reading)
-                if (narrowedIds.isNotEmpty()) {
-                    Log.d(TAG, "lookup($word, reading=$reading): narrowed ids=$narrowedIds")
-                    return@withRefcount buildResponse(database, narrowedIds)
+                for (readingQuery in readingQueries(reading)) {
+                    val narrowedIds = queryEntryIdsWithReading(database, query, readingQuery)
+                    if (narrowedIds.isNotEmpty()) {
+                        Log.d(TAG, "lookup($query, reading=$readingQuery): narrowed ids=$narrowedIds")
+                        return@withRefcount buildResponse(database, narrowedIds)
+                    }
                 }
             }
 
             // 2. Exact match (headword or reading table, no reading filter)
-            val directIds = queryEntryIds(database, word)
+            val directIds = queryEntryIds(database, query)
             if (directIds.isNotEmpty()) {
-                Log.d(TAG, "lookup($word): exact match ids=$directIds")
+                Log.d(TAG, "lookup($query): exact match ids=$directIds")
                 return@withRefcount buildResponse(database, directIds)
             }
 
-            // 3. Deinflection: the first candidate some entry's senses accept
-            val hit = deinflectedHit(database, word) ?: return@withRefcount null
+            // 3. Deinflection: the first candidate some entry's senses accept.
+            // Rules are written in hiragana, so katakana input is folded once
+            // before the deinflection pass as a fallback.
+            val foldedQuery = Deinflector.katakanaToHiragana(query)
+            val hit = deinflectedHit(database, query)
+                ?: (if (foldedQuery != query) deinflectedHit(database, foldedQuery) else null)
+                ?: return@withRefcount null
             buildResponse(database, hit.entryIds, hit.deinflection)
         }
+    }
+
+    /** Reading hints to probe for one lookup: the NFC/width-normalized
+     *  reading, then its hiragana and katakana renderings, distinct. */
+    private fun readingQueries(reading: String): List<String> {
+        val normalized = Deinflector.normalizeJapaneseQuery(reading.trim())
+        if (normalized.isEmpty()) return emptyList()
+        return listOf(
+            normalized,
+            Deinflector.katakanaToHiragana(normalized),
+            Deinflector.hiraganaToKatakana(normalized),
+        ).distinct()
+    }
+
+    /** Alternate kana spellings of an all-kana query (hiragana <-> katakana),
+     *  excluding the input itself. Empty when no kana fold differs. */
+    private fun kanaQueryFolds(text: String): List<String> {
+        if (text.isEmpty() || !text.all(Deinflector::isKana)) return emptyList()
+        return listOf(
+            Deinflector.katakanaToHiragana(text),
+            Deinflector.hiraganaToKatakana(text),
+        ).distinct().filter { it != text }
     }
 
     /**
@@ -391,22 +424,41 @@ class DictionaryManager private constructor(private val context: Context) {
      * `rank_score` (see [hasRankScore]). Empty when the DB isn't ready.
      */
     suspend fun searchPrefix(query: String, limit: Int = 20): List<TokenWithReading> = withContext(Dispatchers.IO) {
-        val q = query.trim()
+        if (limit <= 0) return@withContext emptyList()
+        val q = Deinflector.normalizeJapaneseQuery(query.trim())
         if (q.isEmpty()) return@withContext emptyList()
         val database = ensureOpen() ?: return@withContext emptyList()
         database.withRefcount {
-            val entryIds = prefixEntryIds(database, q, limit, hasRankScore(database))
+            val ranked = hasRankScore(database)
             val seen = HashSet<String>()
-            entryIds.mapNotNull { id ->
-                val (written, reading) = primaryFormsForEntry(database, id)
-                val display = written ?: reading ?: return@mapNotNull null
-                if (!seen.add(display)) return@mapNotNull null
-                TokenWithReading(
-                    surface = display,
-                    lookupForm = display,
-                    reading = if (written != null) reading else null,
-                )
+            val out = ArrayList<TokenWithReading>(minOf(limit, 64))
+            var fetch = limit
+            while (true) {
+                val entryIds = prefixEntryIds(database, q, fetch, ranked)
+                seen.clear()
+                out.clear()
+                for (id in entryIds) {
+                    val (written, reading) = primaryFormsForEntry(database, id)
+                    val display = written ?: reading ?: continue
+                    if (!seen.add(display)) continue
+                    out.add(
+                        TokenWithReading(
+                            surface = display,
+                            lookupForm = display,
+                            reading = if (written != null) reading else null,
+                        ),
+                    )
+                    if (out.size >= limit) break
+                }
+                // Duplicate display forms can shrink the limited scan below
+                // the requested size; widen the scan until enough distinct
+                // forms are found or the prefix is exhausted.
+                if (out.size >= limit || entryIds.size < fetch) break
+                val next = fetch.toLong() * 2L
+                if (next > Int.MAX_VALUE) break
+                fetch = next.toInt()
             }
+            out
         } ?: emptyList()
     }
 
@@ -748,6 +800,16 @@ class DictionaryManager private constructor(private val context: Context) {
             val kanaSql = if (hasRankScore(db)) RANKED_QUERY_KANA else LEGACY_QUERY_KANA
             db.rawQuery(kanaSql, arrayOf(word))
                 .use { c -> while (c.moveToNext()) ids.add(c.getLong(0)) }
+            // Loanword readings are stored in katakana while users type
+            // hiragana (and vice versa); retry the other kana spelling only
+            // when the exact spelling found nothing.
+            if (ids.isEmpty()) {
+                for (fold in kanaQueryFolds(word)) {
+                    db.rawQuery(kanaSql, arrayOf(fold))
+                        .use { c -> while (c.moveToNext()) ids.add(c.getLong(0)) }
+                    if (ids.isNotEmpty()) break
+                }
+            }
         }
 
         return ids
@@ -895,14 +957,25 @@ class DictionaryManager private constructor(private val context: Context) {
      */
     suspend fun lookupReadingsOnly(word: String, reading: String? = null): DictionaryEntry? =
         withContext(Dispatchers.IO) {
+            val query = Deinflector.normalizeJapaneseQuery(word.trim())
+            if (query.isEmpty()) return@withContext null
             val database = ensureOpen() ?: return@withContext null
             database.withRefcount {
                 var id: Long? = null
                 if (reading != null) {
-                    id = queryEntryIdsWithReading(database, word, reading).firstOrNull()
+                    for (readingQuery in readingQueries(reading)) {
+                        id = queryEntryIdsWithReading(database, query, readingQuery).firstOrNull()
+                        if (id != null) break
+                    }
                 }
-                if (id == null) id = queryEntryIds(database, word).firstOrNull()
-                if (id == null) id = deinflectedHit(database, word)?.entryIds?.first()
+                if (id == null) id = queryEntryIds(database, query).firstOrNull()
+                if (id == null) {
+                    id = deinflectedHit(database, query)?.entryIds?.first()
+                    if (id == null) {
+                        val foldedQuery = Deinflector.katakanaToHiragana(query)
+                        if (foldedQuery != query) id = deinflectedHit(database, foldedQuery)?.entryIds?.first()
+                    }
+                }
                 val entryId = id ?: return@withRefcount null
                 val headwords = loadHeadwords(database, entryId.toString())
                 if (headwords.isEmpty()) return@withRefcount null
@@ -1912,7 +1985,9 @@ class DictionaryManager private constructor(private val context: Context) {
             limit: Int,
             ranked: Boolean,
         ): List<Long> {
-            val headUpper = prefixUpperBound(query) ?: return emptyList()
+            if (limit <= 0) return emptyList()
+            val q = Deinflector.normalizeJapaneseQuery(query)
+            val headUpper = prefixUpperBound(q) ?: return emptyList()
             val sql = StringBuilder()
             val args = mutableListOf<String>()
             if (ranked) {
@@ -1920,8 +1995,8 @@ class DictionaryManager private constructor(private val context: Context) {
                     "SELECT entry_id, rank_score + (CASE WHEN text = ? THEN $PREFIX_EXACT_BONUS ELSE 0 END) AS score " +
                         "FROM headword WHERE text >= ? AND text < ?"
                 )
-                args.add(query); args.add(query); args.add(headUpper)
-                for (variant in readingFolds(query)) {
+                args.add(q); args.add(q); args.add(headUpper)
+                for (variant in readingFolds(q)) {
                     val upper = prefixUpperBound(variant) ?: continue
                     sql.append(
                         " UNION ALL SELECT entry_id, rank_score " +
@@ -1936,8 +2011,8 @@ class DictionaryManager private constructor(private val context: Context) {
                     "SELECT h.entry_id AS entry_id, e.freq_score + (CASE WHEN h.text = ? THEN $PREFIX_EXACT_BONUS ELSE 0 END) AS score " +
                         "FROM headword h JOIN entry e ON e.id = h.entry_id WHERE h.text >= ? AND h.text < ?"
                 )
-                args.add(query); args.add(query); args.add(headUpper)
-                for (variant in readingFolds(query)) {
+                args.add(q); args.add(q); args.add(headUpper)
+                for (variant in readingFolds(q)) {
                     val upper = prefixUpperBound(variant) ?: continue
                     sql.append(
                         " UNION ALL SELECT r.entry_id AS entry_id, e.freq_score + (CASE WHEN r.text = ? THEN $PREFIX_EXACT_BONUS ELSE 0 END) AS score " +

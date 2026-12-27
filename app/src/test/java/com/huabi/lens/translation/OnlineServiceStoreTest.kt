@@ -135,14 +135,16 @@ class OnlineServiceStoreTest {
         assertEquals(OpenAiPreset.OPENAI, OnlineServiceStore.byId("openai")!!.preset)
     }
 
-    @Test fun `nothing configured migrates to enabled lingva only`() {
+    @Test fun `nothing configured migrates to disabled lingva only`() {
         suppressBakedDeeplKey()
 
         initStore()
         val all = OnlineServiceStore.all()
 
         assertEquals(listOf("lingva"), all.map { it.id })
-        assertTrue(all[0].enabled)
+        // Fresh installs are offline by default: Lingva is kept as an
+        // available service but disabled until the user turns it on.
+        assertFalse(all[0].enabled)
     }
 
     /** On-device fork: stored instances and their enabled flags survive
@@ -151,7 +153,10 @@ class OnlineServiceStoreTest {
     @Test fun `without the opt-in stored instances load disabled until the user opts in`() {
         suppressBakedDeeplKey()
         seedPlaintext("gemini_api_key" to "AIzaG")
-        sp().edit().putBoolean("gemini_enabled", true).commit()
+        sp().edit()
+            .putBoolean("gemini_enabled", true)
+            .putBoolean("lingva_enabled", true)
+            .commit()
 
         val prefs = Prefs(ctx, FakeCodec())
         OnlineServiceStore.init(ctx, prefs)
@@ -371,7 +376,8 @@ class OnlineServiceStoreTest {
         OnlineServiceStore.setEnabled("a", false)
 
         assertFalse(OnlineServiceStore.byId("a")!!.enabled)
-        assertTrue(OnlineServiceStore.byId("lingva")!!.enabled)
+        // Lingva starts disabled on a fresh install.
+        assertFalse(OnlineServiceStore.byId("lingva")!!.enabled)
     }
 
     @Test fun `update replaces the instance in place`() {

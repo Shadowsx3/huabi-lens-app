@@ -16,6 +16,7 @@ import com.huabi.lens.language.inflection.InflectionParadigms
 import com.huabi.lens.model.HanziDetail
 import com.huabi.lens.model.KanjiDetail
 import com.huabi.lens.ui.InflectionChain
+import com.github.houbb.opencc4j.util.ZhConverterUtil
 import com.huabi.lens.language.LanguagePackStore
 import com.huabi.lens.language.OfflineFallbackTranslators
 import com.huabi.lens.language.SourceLangId
@@ -30,18 +31,94 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
- * Text-reading helpers for the built-in GBA emulator: on-device OCR of the
- * current game frame, automatic language/script detection, offline sentence
- * translation, tokenization + dictionary lookup for tappable words, and
- * grammar notes. Everything runs on-device; the emulator never needs network
- * or a cloud account.
+ * Text-reading helpers for the built-in emulator player: on-device OCR of the
+ * current game frame (any resolution / aspect, single or dual screen),
+ * automatic language/script detection, offline sentence translation,
+ * tokenization + dictionary lookup for tappable words, and grammar notes.
+ * Everything runs on-device; the emulator never needs network or a cloud
+ * account.
  */
 object GbaTextAnalyzer {
 
     /** Rectangle normalized to 0..1 of the scanned frame (left, top, right, bottom). */
     data class NormBox(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+    /** Axis-aligned rectangle in frame pixels. Pure data (no Android Rect) so
+     *  frame-scaling and dual-screen geometry helpers are JVM-testable. */
+    data class FrameBox(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+        val width: Float get() = right - left
+        val height: Float get() = bottom - top
+
+        fun clampTo(width: Int, height: Int): FrameBox {
+            val w = width.coerceAtLeast(0).toFloat()
+            val h = height.coerceAtLeast(0).toFloat()
+            return FrameBox(
+                left.coerceIn(0f, w),
+                top.coerceIn(0f, h),
+                right.coerceIn(0f, w),
+                bottom.coerceIn(0f, h),
+            )
+        }
+    }
+
+    /**
+     * Geometry linking the captured frame ([sourceWidth] x [sourceHeight]) to
+     * the OCR working bitmap ([ocrWidth] x [ocrHeight]). The Activity passes a
+     * full GLRetroView frame of any size or aspect (single screen, stacked NDS /
+     * 3DS screens, side-by-side screens), so nothing here assumes the GBA
+     * 240x160 frame. Normalized boxes are identical in both spaces because the
+     * frame is scaled uniformly; pixel boxes map back by the per-axis ratios.
+     */
+    data class FrameGeometry(
+        val sourceWidth: Int,
+        val sourceHeight: Int,
+        val ocrWidth: Int,
+        val ocrHeight: Int,
+    ) {
+        val scaleX: Float
+            get() = if (sourceWidth > 0 && ocrWidth > 0) ocrWidth.toFloat() / sourceWidth else 1f
+        val scaleY: Float
+            get() = if (sourceHeight > 0 && ocrHeight > 0) ocrHeight.toFloat() / sourceHeight else 1f
+        val isScaled: Boolean
+            get() = sourceWidth > 0 && sourceHeight > 0 &&
+                (ocrWidth != sourceWidth || ocrHeight != sourceHeight)
+
+        fun sourceToOcr(box: FrameBox): FrameBox = FrameBox(
+            box.left * scaleX,
+            box.top * scaleY,
+            box.right * scaleX,
+            box.bottom * scaleY,
+        )
+
+        fun ocrToSource(box: FrameBox): FrameBox = FrameBox(
+            box.left / scaleX,
+            box.top / scaleY,
+            box.right / scaleX,
+            box.bottom / scaleY,
+        ).clampTo(sourceWidth, sourceHeight)
+
+        /** OCR-space pixel box to a normalized frame box (clamped, ordered). */
+        fun ocrToNorm(box: FrameBox): NormBox {
+            val ow = ocrWidth.coerceAtLeast(1).toFloat()
+            val oh = ocrHeight.coerceAtLeast(1).toFloat()
+            val l = (box.left / ow).coerceIn(0f, 1f)
+            val t = (box.top / oh).coerceIn(0f, 1f)
+            val r = (box.right / ow).coerceIn(0f, 1f)
+            val b = (box.bottom / oh).coerceIn(0f, 1f)
+            return NormBox(minOf(l, r), minOf(t, b), maxOf(l, r), maxOf(t, b))
+        }
+
+        /** Normalized frame box to OCR-space pixel coordinates (inverse of [ocrToNorm]). */
+        fun normToOcr(box: NormBox): FrameBox = FrameBox(
+            box.left.coerceIn(0f, 1f) * ocrWidth.coerceAtLeast(1),
+            box.top.coerceIn(0f, 1f) * ocrHeight.coerceAtLeast(1),
+            box.right.coerceIn(0f, 1f) * ocrWidth.coerceAtLeast(1),
+            box.bottom.coerceIn(0f, 1f) * ocrHeight.coerceAtLeast(1),
+        )
+    }
 
     data class RecognizedScreen(
         val language: SourceLangId,
@@ -51,11 +128,34 @@ object GbaTextAnalyzer {
         val items: List<String> = listOf(text),
         /** Normalized frame box of each item (empty when geometry is unavailable). */
         val itemBoxes: List<NormBox> = emptyList(),
+        /** Per item, the normalized box of each visual line inside it. */
+        val itemLineBoxes: List<List<NormBox>> = emptyList(),
+        /** Per item and visual line, the normalized box of each character
+         *  (null where OCR had no glyph box for that character). */
+        val itemLineCharBoxes: List<List<List<NormBox?>>> = emptyList(),
+    )
+
+    private data class GamePieceLine(
+        val text: String,
+        val bounds: android.graphics.Rect,
+        val charBoxes: List<android.graphics.Rect?> = emptyList(),
+    )
+
+    private data class GamePiece(
+        val text: String,
+        val bounds: android.graphics.Rect,
+        val lines: List<GamePieceLine> = emptyList(),
+        /** Index of the screen panel (dual-screen top/bottom or left/right) this piece belongs to. */
+        val panel: Int = 0,
     )
 
     private data class ItemResult(
         val items: List<String>,
         val boxes: List<android.graphics.Rect>,
+        val lineBoxes: List<List<android.graphics.Rect>> = emptyList(),
+        val lineCharBoxes: List<List<List<android.graphics.Rect?>>> = emptyList(),
+        /** Average OCR confidence 0..1, or -1 when the engine reports none. */
+        val confidence: Float = -1f,
     )
 
     data class Token(
@@ -101,11 +201,13 @@ object GbaTextAnalyzer {
     )
 
     /**
-     * Read [bitmap] with OCR. In auto mode tries likely languages in order
-     * ([headerHint], [cachedDetected], app language, then Japanese, Chinese,
-     * English) and resolves the actual language/script from the recognized
-     * text, so menus and dialogue are detected on first use. A manual override
-     * ([forcedLanguage]) uses that language alone.
+     * Read [bitmap] with OCR. With a trusted hint ([headerHint] or
+     * [cachedDetected]) tries likely languages in order and returns the first
+     * readable result. With no hint at all it tries every supported OCR
+     * language (Japanese, Chinese, Korean, English), stops early on decisive
+     * script evidence, and otherwise compares all passes so the right
+     * reading wins. A manual override ([forcedLanguage]) uses that language
+     * alone, with an English fallback when the screen has no text in it.
      */
     suspend fun recognizeScreen(
         ctx: Context,
@@ -117,12 +219,20 @@ object GbaTextAnalyzer {
     ): RecognizedScreen? {
         // Pixel-art game frames arrive at screen size (often under 1000 px)
         // and may already carry GL scanlines or LCD grid shading. Upscaling the
-        // whole frame once with smooth filtering gives every OCR engine a
-        // 1200-px-minimum working image (and lets the shared recipe skip its
-        // own smaller upscale), so thin kanji strokes and small menu text
-        // survive detection without the multi-second cost of a 2400-px frame.
-        // The frame is reused across language candidates and recycled here.
+        // whole frame once (nearest-neighbour for native low-resolution pixel
+        // frames, smooth filtering for larger phone captures) gives every OCR
+        // engine a 1200-px-minimum working image, so thin kanji strokes and
+        // small menu text survive detection without the multi-second cost of a
+        // 2400-px frame. The frame is reused across language candidates and
+        // recycled here; [geometry] maps every OCR box back to the original
+        // frame (any aspect ratio, single or dual screen).
         val prepared = prepareFrameForOcr(bitmap)
+        val geometry = FrameGeometry(
+            sourceWidth = bitmap.width,
+            sourceHeight = bitmap.height,
+            ocrWidth = prepared.width,
+            ocrHeight = prepared.height,
+        )
         try {
             if (forcedLanguage != null) {
                 var result = recognizeItems(ctx, prepared, forcedLanguage)
@@ -138,78 +248,129 @@ object GbaTextAnalyzer {
                 }
                 val text = result.items.joinToString("\n")
                 return if (text.isEmpty()) null else toRecognizedScreen(
-                    language, text, autoDetected = false, result, prepared,
+                    language, text, autoDetected = false, result, geometry,
                 )
             }
-            val candidates = buildList {
-                headerHint?.let(::add)
-                cachedDetected?.let(::add)
-                appLanguage.let {
-                    if (it == SourceLangId.ZH_HANT) add(SourceLangId.ZH) else add(it)
+            val candidates = buildOcrCandidates(headerHint, cachedDetected, appLanguage)
+            if (headerHint != null || cachedDetected != null) {
+                // Header/cached hint is trusted for the fast path: the first
+                // readable candidate wins, with the resolved script applied.
+                for (candidate in candidates) {
+                    val result = recognizeItems(ctx, prepared, candidate)
+                    val text = result.items.joinToString("\n")
+                    if (!hasReadableText(text)) continue
+                    val resolved = resolveOcrLanguage(text, candidate, headerHint, appLanguage) ?: candidate
+                    return toRecognizedScreen(resolved, text, autoDetected = true, result, geometry)
                 }
-                add(SourceLangId.JA)
-                add(SourceLangId.ZH)
-                add(SourceLangId.KO)
-                add(SourceLangId.EN)
-            }.map { if (it == SourceLangId.ZH_HANT) SourceLangId.ZH else it }
-                .filter { it in OCR_LANGUAGES }
-                .distinct()
-
+                return null
+            }
+            // No hint at all (non-GBA systems without a header language):
+            // try every supported OCR language. A candidate with decisive
+            // script evidence stops the loop immediately; otherwise all
+            // results are compared so a Latin-only misread cannot beat the
+            // right Japanese/Korean/Chinese reading.
+            val results = ArrayList<OcrCandidateResult>()
+            val itemResults = ArrayList<ItemResult>()
             for (candidate in candidates) {
                 val result = recognizeItems(ctx, prepared, candidate)
                 val text = result.items.joinToString("\n")
                 if (!hasReadableText(text)) continue
-                val resolved = resolveOcrLanguage(text, candidate, headerHint, appLanguage) ?: candidate
-                return toRecognizedScreen(resolved, text, autoDetected = true, result, prepared)
+                val cr = OcrCandidateResult(candidate, text, result.confidence)
+                val decisive = decisiveOcrLanguage(cr)
+                if (decisive != null) {
+                    return toRecognizedScreen(decisive, text, autoDetected = true, result, geometry)
+                }
+                results.add(cr)
+                itemResults.add(result)
             }
-            return null
+            val choice = chooseAutoOcrResult(results, appLanguage) ?: return null
+            return toRecognizedScreen(
+                choice.language,
+                results[choice.candidateIndex].text,
+                autoDetected = true,
+                itemResults[choice.candidateIndex],
+                geometry,
+            )
         } finally {
             if (prepared !== bitmap) prepared.recycle()
         }
     }
 
-    /** Convert prepared-frame item boxes to fractions of the frame for LCD highlights. */
+    /** Convert OCR-space item boxes to fractions of the original frame for LCD highlights. */
     private fun toRecognizedScreen(
         language: SourceLangId,
         text: String,
         autoDetected: Boolean,
         result: ItemResult,
-        prepared: Bitmap,
+        geometry: FrameGeometry,
     ): RecognizedScreen {
-        val w = prepared.width.coerceAtLeast(1).toFloat()
-        val h = prepared.height.coerceAtLeast(1).toFloat()
+        val norm: (android.graphics.Rect) -> NormBox = { r ->
+            geometry.ocrToNorm(
+                FrameBox(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat()),
+            )
+        }
         val boxes = if (result.boxes.size == result.items.size) {
-            result.boxes.map {
-                NormBox(
-                    left = (it.left / w).coerceIn(0f, 1f),
-                    top = (it.top / h).coerceIn(0f, 1f),
-                    right = (it.right / w).coerceIn(0f, 1f),
-                    bottom = (it.bottom / h).coerceIn(0f, 1f),
-                )
+            result.boxes.map(norm)
+        } else emptyList()
+        val lineBoxes = if (result.lineBoxes.size == result.items.size) {
+            result.lineBoxes.map { perItem -> perItem.map(norm) }
+        } else emptyList()
+        val lineCharBoxes = if (result.lineCharBoxes.size == result.items.size) {
+            result.lineCharBoxes.map { perItem ->
+                perItem.map { perLine -> perLine.map { r -> r?.let(norm) } }
             }
         } else emptyList()
-        return RecognizedScreen(language, text, autoDetected, result.items, boxes)
+        return RecognizedScreen(
+            language, text, autoDetected, result.items, boxes, lineBoxes, lineCharBoxes,
+        )
     }
 
     /** Minimum short side and maximum long side of the OCR working frame. */
     const val OCR_FRAME_MIN_SHORT_SIDE = 1200
     const val OCR_FRAME_MAX_LONG_SIDE = 2200
 
+    /** Frames at or below this short side are native pixel-art output (GBA
+     *  240x160, NES 256x240, GB 160x144, SNES 256x224, PS1 320x240, NDS
+     *  256x384, 3DS 400x480, PSP 480x272, ...) and are upscaled without
+     *  smoothing so crisp pixel glyph edges stay crisp for OCR. */
+    const val OCR_PIXEL_ART_MAX_SHORT_SIDE = 512
+
+    /** True when a frame should be upscaled nearest-neighbour (low-res pixel
+     *  art) instead of bilinearly (phone-size capture). */
+    fun useNearestNeighborScaling(width: Int, height: Int): Boolean {
+        if (width <= 0 || height <= 0) return false
+        return minOf(width, height) <= OCR_PIXEL_ART_MAX_SHORT_SIDE
+    }
+
+    /**
+     * Resolve the full frame-scaling geometry for a frame of any size/aspect:
+     * OCR working dimensions ([FrameGeometry.ocrWidth]/[ocrHeight]) plus the
+     * exact mapping back to source-frame pixels. When no upscale is needed
+     * the OCR dimensions equal the source dimensions.
+     */
+    fun frameScalePlan(width: Int, height: Int): FrameGeometry {
+        if (width <= 0 || height <= 0) {
+            return FrameGeometry(width, height, width, height)
+        }
+        val scale = ocrFrameScale(width, height)
+        if (scale <= 1f) return FrameGeometry(width, height, width, height)
+        val outW = (width * scale).roundToInt().coerceAtLeast(1)
+        val outH = (height * scale).roundToInt().coerceAtLeast(1)
+        return FrameGeometry(width, height, outW, outH)
+    }
+
     /**
      * Scale a captured game frame up for OCR analysis. Returns [bitmap] itself
-     * when it is already at working resolution; otherwise returns a new
-     * smoothly filtered bitmap owned by the caller.
+     * when it is already at working resolution; otherwise returns a new bitmap
+     * owned by the caller (nearest-neighbour for low-res pixel-art frames,
+     * smooth filtering for larger captures).
      */
     fun prepareFrameForOcr(bitmap: Bitmap): Bitmap {
-        val w = bitmap.width
-        val h = bitmap.height
-        if (w <= 0 || h <= 0) return bitmap
-        val scale = ocrFrameScale(w, h)
-        if (scale <= 1f) return bitmap
-        val outW = (w * scale).toInt().coerceAtLeast(1)
-        val outH = (h * scale).toInt().coerceAtLeast(1)
+        val plan = frameScalePlan(bitmap.width, bitmap.height)
+        if (!plan.isScaled) return bitmap
+        val smooth = !useNearestNeighborScaling(bitmap.width, bitmap.height)
         return try {
-            Bitmap.createScaledBitmap(bitmap, outW, outH, true)
+            Bitmap.createScaledBitmap(bitmap, plan.ocrWidth, plan.ocrHeight, smooth)
         } catch (_: Throwable) {
             bitmap
         }
@@ -233,8 +394,398 @@ object GbaTextAnalyzer {
         return if (scale <= 1.01f) 1f else scale
     }
 
-    /** One positioned text piece from the OCR frame. */
-    private data class GamePiece(val text: String, val bounds: android.graphics.Rect)
+    // ── Dual-screen panel geometry ───────────────────────────────────────
+
+    private const val PANEL_HORIZONTAL_GAP_MIN = 0.045f
+    private const val PANEL_VERTICAL_GAP_MIN = 0.08f
+    private const val PANEL_WIDE_CONTENT_ASPECT = 1.9f
+    private const val PANEL_MIN_SIDE_ASPECT = 1.0f
+    private const val PANEL_CENTER_MIN = 0.28f
+    private const val PANEL_CENTER_MAX = 0.72f
+
+    /**
+     * Group OCR piece boxes (normalized to the frame) into independent screen
+     * panels in reading order. Dual-screen systems (NDS, 3DS) render two
+     * screens in one frame, either stacked (top above bottom) or side by side
+     * (wide frame, usually landscape). A horizontal empty band between screens
+     * always splits top-then-bottom (order preserved, so it is safe even for a
+     * large gap within one screen). A vertical split only happens for wide
+     * content (side-by-side screens) whose two columns are each
+     * screen-shaped, so ordinary two-column stat menus stay one panel.
+     * Returns a list of index groups referencing [boxes]; every index appears
+     * exactly once.
+     */
+    internal fun splitDualScreenPanels(
+        boxes: List<NormBox>,
+        frameWidth: Int,
+        frameHeight: Int,
+    ): List<List<Int>> {
+        if (boxes.isEmpty()) return emptyList()
+        val indices = boxes.indices.toList()
+        if (indices.size <= 1) return listOf(indices)
+
+        // Horizontal gutter: widest empty band in the vertical projection.
+        // Stacked screens (top above bottom) read in the same top-to-bottom
+        // order as ordinary rows, so splitting here never reorders one-screen
+        // content.
+        val yIntervals = indices.map { boxes[it].top to boxes[it].bottom }.sortedBy { it.first }
+        var maxBottom = yIntervals[0].second
+        var hGap = 0f
+        var hStart = 0f
+        var hEnd = 0f
+        for (i in 1 until yIntervals.size) {
+            val (lo, hi) = yIntervals[i]
+            if (lo > maxBottom) {
+                val gap = lo - maxBottom
+                if (gap > hGap) {
+                    hGap = gap
+                    hStart = maxBottom
+                    hEnd = lo
+                }
+            }
+            if (hi > maxBottom) maxBottom = hi
+        }
+        if (hGap >= PANEL_HORIZONTAL_GAP_MIN) {
+            val split = (hStart + hEnd) / 2f
+            val top = indices.filter { (boxes[it].top + boxes[it].bottom) / 2f < split }
+            val bottom = indices.filterNot { (boxes[it].top + boxes[it].bottom) / 2f < split }
+            if (top.isNotEmpty() && bottom.isNotEmpty()) return listOf(top, bottom)
+        }
+
+        // Vertical gutter: side-by-side screens on a wide frame (landscape
+        // NDS/3DS layout). Only split when the content is wide overall and
+        // both halves are each screen-shaped, so a two-column stat menu on a
+        // single 4:3/3:2 screen stays one panel.
+        if (frameWidth > 0 && frameHeight > 0 &&
+            frameWidth.toFloat() / frameHeight >= PANEL_WIDE_CONTENT_ASPECT
+        ) {
+            val minLeft = indices.minOf { boxes[it].left }
+            val maxRight = indices.maxOf { boxes[it].right }
+            val minTop = indices.minOf { boxes[it].top }
+            val maxBottomY = indices.maxOf { boxes[it].bottom }
+            val contentW = (maxRight - minLeft) * frameWidth
+            val contentH = (maxBottomY - minTop) * frameHeight
+            val contentAspect = if (contentH > 0f) contentW / contentH else 0f
+
+            val xIntervals = indices.map { boxes[it].left to boxes[it].right }.sortedBy { it.first }
+            var maxRightSoFar = xIntervals[0].second
+            var vGap = 0f
+            var vStart = 0f
+            var vEnd = 0f
+            for (i in 1 until xIntervals.size) {
+                val (lo, hi) = xIntervals[i]
+                if (lo > maxRightSoFar) {
+                    val gap = lo - maxRightSoFar
+                    if (gap > vGap) {
+                        vGap = gap
+                        vStart = maxRightSoFar
+                        vEnd = lo
+                    }
+                }
+                if (hi > maxRightSoFar) maxRightSoFar = hi
+            }
+            val center = (vStart + vEnd) / 2f
+            if (contentAspect >= PANEL_WIDE_CONTENT_ASPECT &&
+                vGap >= PANEL_VERTICAL_GAP_MIN &&
+                center in PANEL_CENTER_MIN..PANEL_CENTER_MAX
+            ) {
+                val split = center
+                val left = indices.filter { (boxes[it].left + boxes[it].right) / 2f < split }
+                val right = indices.filterNot { (boxes[it].left + boxes[it].right) / 2f < split }
+                fun screenShaped(group: List<Int>): Boolean {
+                    if (group.isEmpty()) return false
+                    val w = (group.maxOf { boxes[it].right } - group.minOf { boxes[it].left }) * frameWidth
+                    val h = (group.maxOf { boxes[it].bottom } - group.minOf { boxes[it].top }) * frameHeight
+                    return h > 0f && w / h >= PANEL_MIN_SIDE_ASPECT
+                }
+                if (screenShaped(left) && screenShaped(right)) return listOf(left, right)
+            }
+        }
+
+        return listOf(indices)
+    }
+
+    // ── Auto language detection for hint-less (non-GBA) frames ───────────
+
+    /** One OCR pass result, used by the pure auto-language picker. */
+    internal data class OcrCandidateResult(
+        val language: SourceLangId,
+        val text: String,
+        val confidence: Float = -1f,
+    )
+
+    /** Chosen language plus the index of the OCR pass that produced its text. */
+    internal data class AutoOcrChoice(
+        val language: SourceLangId,
+        val candidateIndex: Int,
+    )
+
+    /**
+     * OCR languages to try, in order: header hint, cached detection, app
+     * language, then every supported OCR language. Chinese variants share the
+     * same OCR engine (ZH), with Simplified/Traditional resolved from the
+     * recognized glyphs afterwards.
+     */
+    internal fun buildOcrCandidates(
+        headerHint: SourceLangId?,
+        cachedDetected: SourceLangId?,
+        appLanguage: SourceLangId,
+    ): List<SourceLangId> {
+        val out = ArrayList<SourceLangId>(4)
+        fun add(lang: SourceLangId?) {
+            if (lang == null) return
+            val ocr = if (lang == SourceLangId.ZH_HANT) SourceLangId.ZH else lang
+            if (ocr in OCR_LANGUAGES && ocr !in out) out.add(ocr)
+        }
+        add(headerHint)
+        add(cachedDetected)
+        // Latin-script app languages (Spanish, French, ...) favor English first.
+        if (appLanguage in OCR_LANGUAGES) add(appLanguage) else add(SourceLangId.EN)
+        add(SourceLangId.JA)
+        add(SourceLangId.ZH)
+        add(SourceLangId.KO)
+        add(SourceLangId.EN)
+        return out
+    }
+
+    private data class ScriptCounts(
+        val kana: Int,
+        val hangul: Int,
+        val hanzi: Int,
+        val latin: Int,
+        val other: Int,
+    ) {
+        val cjk: Int get() = kana + hangul + hanzi
+    }
+
+    /** Script counts over NFKC-folded text without Latin legal footers, matching
+     *  the rules [resolveOcrLanguage] applies. */
+    private fun scriptCounts(text: String): ScriptCounts {
+        val folded = dropLegalBoilerplate(
+            java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC),
+        )
+        var kana = 0
+        var hangul = 0
+        var hanzi = 0
+        var latin = 0
+        var other = 0
+        var i = 0
+        while (i < folded.length) {
+            val cp = folded.codePointAt(i)
+            i += Character.charCount(cp)
+            when {
+                isKanaCp(cp) -> kana++
+                isHangulCp(cp) -> hangul++
+                isHanziCp(cp) -> hanzi++
+                isLatinCp(cp) -> latin++
+                Character.isLetter(cp) -> other++
+            }
+        }
+        return ScriptCounts(kana, hangul, hanzi, latin, other)
+    }
+
+    /**
+     * Evidence strong enough to accept one OCR pass without running the other
+     * languages: kana from the Japanese engine, Hangul from the Korean engine,
+     * or Simplified-only Hanzi from the Chinese engine (Simplified Chinese
+     * characters are never used in Japanese text).
+     */
+    private fun decisiveOcrLanguage(candidate: OcrCandidateResult): SourceLangId? {
+        if (!hasReadableText(candidate.text)) return null
+        val s = scriptCounts(candidate.text)
+        return when (candidate.language) {
+            SourceLangId.KO ->
+                if (s.hangul > 0 && s.kana == 0 && s.hanzi == 0 && s.hangul * 2 >= s.latin) {
+                    SourceLangId.KO
+                } else null
+            SourceLangId.JA ->
+                if (s.kana > 0 && s.hangul == 0) SourceLangId.JA else null
+            SourceLangId.ZH ->
+                if (s.hanzi > 0 && s.kana == 0 && s.hangul == 0 && looksSimplifiedChinese(candidate.text)) {
+                    SourceLangId.ZH
+                } else null
+            else -> null
+        }
+    }
+
+    /**
+     * Pick the OCR pass and final language from several recognized candidates,
+     * used when no header/cached language hint exists (non-GBA systems).
+     * Pure and JVM-testable. Kana and Hangul are decisive script evidence;
+     * Hanzi-only results choose between the Japanese and Chinese readings of
+     * the same glyphs using Simplified-only characters, Japanese kanji
+     * markers, app language and OCR confidence; Latin-only text is English.
+     */
+    private data class AutoCandidateEntry(
+        val index: Int,
+        val candidate: OcrCandidateResult,
+        val s: ScriptCounts,
+    )
+
+    internal fun chooseAutoOcrResult(
+        candidates: List<OcrCandidateResult>,
+        appLanguage: SourceLangId,
+    ): AutoOcrChoice? {
+        val entries = candidates.mapIndexedNotNull { index, c ->
+            if (!hasReadableText(c.text)) null
+            else AutoCandidateEntry(index, c, scriptCounts(c.text))
+        }
+        if (entries.isEmpty()) return null
+
+        // 1. Kana from the Japanese model / Hangul from the Korean model.
+        val jaKana = entries.filter {
+            it.candidate.language == SourceLangId.JA && it.s.kana > 0 && it.s.hangul == 0
+        }.maxWithOrNull(compareBy<AutoCandidateEntry>({ it.s.kana }, { it.candidate.confidence }))
+        val koHangul = entries.filter {
+            it.candidate.language == SourceLangId.KO && it.s.hangul > 0 && it.s.kana == 0
+        }.maxWithOrNull(compareBy<AutoCandidateEntry>({ it.s.hangul }, { it.candidate.confidence }))
+        if (jaKana != null || koHangul != null) {
+            val preferKo = when {
+                koHangul == null -> false
+                jaKana == null -> true
+                else -> {
+                    val jc = jaKana!!.candidate.confidence
+                    val kc = koHangul!!.candidate.confidence
+                    if (jc >= 0f && kc >= 0f && kotlin.math.abs(kc - jc) >= 0.05f) {
+                        kc > jc
+                    } else {
+                        koHangul.s.hangul >= jaKana.s.kana
+                    }
+                }
+            }
+            return if (preferKo) {
+                AutoOcrChoice(SourceLangId.KO, koHangul!!.index)
+            } else {
+                AutoOcrChoice(SourceLangId.JA, jaKana!!.index)
+            }
+        }
+
+        // 2. Hangul returned by another engine (mixed rows).
+        val hangulEntry = entries.filter { it.s.hangul > 0 && it.s.kana == 0 }
+            .maxByOrNull { it.s.hangul }
+        if (hangulEntry != null) {
+            val resolved = resolveOcrLanguage(
+                hangulEntry.candidate.text, hangulEntry.candidate.language, null, appLanguage,
+            )
+            return AutoOcrChoice(resolved ?: SourceLangId.KO, hangulEntry.index)
+        }
+
+        // 3. Hanzi-only text: Japanese kanji vs Simplified/Traditional Chinese.
+        val hanziEntries = entries.filter { it.s.hanzi > 0 && it.s.kana == 0 && it.s.hangul == 0 }
+        if (hanziEntries.isNotEmpty()) {
+            val zh = hanziEntries.filter { it.candidate.language == SourceLangId.ZH }
+                .maxByOrNull { it.s.hanzi }
+            val ja = hanziEntries.filter { it.candidate.language == SourceLangId.JA }
+                .maxByOrNull { it.s.hanzi }
+            val zhText = zh?.candidate?.text
+            val jaText = ja?.candidate?.text
+            if (zh != null && zhText != null && looksSimplifiedChinese(zhText)) {
+                return AutoOcrChoice(SourceLangId.ZH, zh.index)
+            }
+            if (ja != null && jaText != null && looksJapaneseKanjiOnly(jaText)) {
+                return AutoOcrChoice(SourceLangId.JA, ja.index)
+            }
+            if (zh != null && zhText != null && looksTraditionalChinese(zhText)) {
+                return AutoOcrChoice(SourceLangId.ZH_HANT, zh.index)
+            }
+            if (appLanguage == SourceLangId.JA && ja != null) {
+                return AutoOcrChoice(SourceLangId.JA, ja.index)
+            }
+            if ((appLanguage == SourceLangId.ZH || appLanguage == SourceLangId.ZH_HANT) && zh != null) {
+                return AutoOcrChoice(resolveChineseScript(zh.candidate.text, appLanguage), zh.index)
+            }
+            if (zh != null && ja != null) {
+                val zc = zh.candidate.confidence
+                val jc = ja.candidate.confidence
+                if (zc >= 0f && jc >= 0f) {
+                    if (zc - jc >= 0.05f) {
+                        return AutoOcrChoice(resolveChineseScript(zh.candidate.text, appLanguage), zh.index)
+                    }
+                    if (jc - zc >= 0.05f) return AutoOcrChoice(SourceLangId.JA, ja.index)
+                }
+                // Ambiguous traditional-style kanji: Japanese is the primary
+                // retro-game case for kanji-only menus.
+                return AutoOcrChoice(SourceLangId.JA, ja.index)
+            }
+            if (zh != null) {
+                return AutoOcrChoice(resolveChineseScript(zh.candidate.text, appLanguage), zh.index)
+            }
+            if (ja != null && jaText != null) {
+                if (looksSimplifiedChinese(jaText)) {
+                    return AutoOcrChoice(resolveChineseScript(jaText, appLanguage), ja.index)
+                }
+                if (looksTraditionalChinese(jaText)) {
+                    return AutoOcrChoice(resolveChineseScript(jaText, appLanguage), ja.index)
+                }
+                return AutoOcrChoice(SourceLangId.JA, ja.index)
+            }
+            val other = hanziEntries.maxByOrNull { it.s.hanzi }!!
+            val resolved = resolveOcrLanguage(
+                other.candidate.text, other.candidate.language, null, appLanguage,
+            ) ?: SourceLangId.ZH
+            return AutoOcrChoice(resolved, other.index)
+        }
+
+        // 4. Latin-only text is English, preferring the Latin OCR pass.
+        val latinEntries = entries.filter { it.s.latin > 0 && it.s.cjk == 0 }
+        if (latinEntries.isNotEmpty()) {
+            val chosen = latinEntries.filter { it.candidate.language == SourceLangId.EN }
+                .maxByOrNull { it.s.latin }
+                ?: latinEntries.maxByOrNull { it.s.latin }!!
+            return AutoOcrChoice(SourceLangId.EN, chosen.index)
+        }
+
+        // 5. Residual mixed/symbol-adjacent results: best native script fit.
+        val best = entries.maxByOrNull { entry ->
+            val s = entry.s
+            when (entry.candidate.language) {
+                SourceLangId.KO -> s.hangul * 3f - s.kana * 2f + s.latin * 0.2f
+                SourceLangId.JA -> s.kana * 3f + s.hanzi * 0.5f - s.hangul * 2f + s.latin * 0.2f
+                SourceLangId.ZH -> s.hanzi * 2f - s.kana * 2f - s.hangul * 2f + s.latin * 0.2f
+                else -> s.latin * 1.5f - s.kana - s.hangul - s.hanzi
+            }
+        } ?: return null
+        val resolved = resolveOcrLanguage(
+            best.candidate.text, best.candidate.language, null, appLanguage,
+        ) ?: best.candidate.language
+        return AutoOcrChoice(resolved, best.index)
+    }
+
+    /** True when OpenCC says the text is written in Simplified Chinese: it is
+     *  already Simplified (toSimple is a no-op) and changes when converted to
+     *  Traditional. Japanese shinjitai do not satisfy this. */
+    private fun looksSimplifiedChinese(text: String): Boolean {
+        val hanzi = buildString {
+            var i = 0
+            while (i < text.length) {
+                val cp = text.codePointAt(i)
+                i += Character.charCount(cp)
+                if (isHanziCp(cp)) appendCodePoint(cp)
+            }
+        }
+        if (hanzi.isEmpty()) return false
+        val traditional = runCatching { ZhConverterUtil.toTraditional(hanzi) }.getOrNull() ?: return false
+        val simplified = runCatching { ZhConverterUtil.toSimple(hanzi) }.getOrNull() ?: return false
+        return traditional != hanzi && simplified == hanzi
+    }
+
+    /** Common Traditional-Chinese-only characters absent from Japanese usage
+     *  (遊戲, 存檔, 讀取, 繼續, 選擇, 裝備, 攻擊, 防禦, 說明, 戰鬥 ...). */
+    private const val TRADITIONAL_CHINESE_MARKERS =
+        "戲體點檔續繼擇單們這說為與來學國會關對讀擊禦裝讓變邊還錢鐵髮鬥戰劍藥醫歲歸團圖獸獵錄驗經儲"
+
+    private fun looksTraditionalChinese(text: String): Boolean =
+        text.any { it in TRADITIONAL_CHINESE_MARKERS }
+
+    /** Kanji-only Japanese markers that Chinese does not use (iteration mark,
+     *  katakana-like okurigana markers). */
+    private fun looksJapaneseKanjiOnly(text: String): Boolean =
+        text.any { it in "々〆ヶ" }
+
+    private fun resolveChineseScript(text: String, appLanguage: SourceLangId): SourceLangId {
+        val fallback = if (appLanguage == SourceLangId.ZH_HANT) SourceLangId.ZH_HANT else SourceLangId.ZH
+        return GbaLanguageDetector.detectChineseScript(text, fallback)
+    }
 
     /**
      * Run OCR and return the game's visual rows as cleaned text lines instead
@@ -277,11 +828,16 @@ object GbaTextAnalyzer {
                     result.groups.mapIndexed { i, g -> "[$i:${g.text.take(24)}|${g.bounds.toShortString()}]" }.joinToString(" "),
             )
         }
+        val lineConfidences = result.groups.flatMap { it.lines }.map { it.confidence }.filter { it > 0f }
+        val avgConfidence = if (lineConfidences.isEmpty()) -1f else lineConfidences.average().toFloat()
         val pieces = ArrayList<GamePiece>()
         for (group in result.groups) {
             val linePieces = dedupeGroupLines(group.lines)
             if (linePieces.isEmpty()) {
-                cleanGameItem(group.text).takeIf { it.isNotBlank() }?.let { pieces.add(GamePiece(it, android.graphics.Rect(group.bounds))) }
+                cleanGameItem(group.text).takeIf { it.isNotBlank() }?.let { text ->
+                    val rect = android.graphics.Rect(group.bounds)
+                    pieces.add(GamePiece(text, rect, listOf(GamePieceLine(text, rect))))
+                }
                 continue
             }
             if (linePieces.size == 1) {
@@ -298,7 +854,8 @@ object GbaTextAnalyzer {
                     pendingProse.maxOf { it.bounds.right },
                     pendingProse.maxOf { it.bounds.bottom },
                 )
-                pieces.add(GamePiece(text, bounds))
+                val lines = pendingProse.flatMap { it.lines }
+                pieces.add(GamePiece(text, bounds, lines))
                 pendingProse.clear()
             }
             for (piece in linePieces) {
@@ -307,6 +864,13 @@ object GbaTextAnalyzer {
                     flushProse()
                     pieces.add(piece)
                 } else {
+                    // Wrapped prose lines of one sentence merge, but a line
+                    // that already ends a sentence starts the next sentence
+                    // as its own item instead of dragging it into the
+                    // previous translation, grammar or log entry.
+                    if (pendingProse.isNotEmpty() && endsSentenceLine(pendingProse.last().text)) {
+                        flushProse()
+                    }
                     pendingProse.add(piece)
                 }
             }
@@ -315,32 +879,69 @@ object GbaTextAnalyzer {
         if (pieces.isEmpty()) {
             val fallback = cleanOcrText(result.fullText)
             if (fallback.isBlank()) return ItemResult(emptyList(), emptyList())
-            return ItemResult(fallback.split('\n').map { it.trim() }.filter { it.isNotEmpty() }, emptyList())
+            return ItemResult(
+                fallback.split('\n').map { it.trim() }.filter { it.isNotEmpty() },
+                emptyList(),
+                confidence = avgConfidence,
+            )
+        }
+
+        // Partition pieces into independent screen panels first (dual-screen
+        // NDS/3DS frames: stacked top/bottom or side-by-side left/right), so
+        // two screens never get glued onto one row and each screen is read in
+        // its own top-to-bottom order.
+        val prepW = bitmap.width.coerceAtLeast(1).toFloat()
+        val prepH = bitmap.height.coerceAtLeast(1).toFloat()
+        val pieceBoxes = pieces.map { piece ->
+            NormBox(
+                (piece.bounds.left / prepW).coerceIn(0f, 1f),
+                (piece.bounds.top / prepH).coerceIn(0f, 1f),
+                (piece.bounds.right / prepW).coerceIn(0f, 1f),
+                (piece.bounds.bottom / prepH).coerceIn(0f, 1f),
+            )
+        }
+        val panels = splitDualScreenPanels(pieceBoxes, bitmap.width, bitmap.height)
+        for ((panelIndex, indices) in panels.withIndex()) {
+            for (index in indices) {
+                pieces[index] = pieces[index].copy(panel = panelIndex)
+            }
         }
 
         // Cluster pieces into visual rows by vertical overlap, then read each
         // row left to right. Same-row labels join with one space; rows are
-        // separated by newlines.
+        // separated by newlines. Pieces from different screen panels never
+        // join a row; panels are read in screen order.
         val rows = ArrayList<MutableList<GamePiece>>()
         val rowBounds = ArrayList<android.graphics.Rect>()
+        val rowPanels = ArrayList<Int>()
         for (piece in pieces.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))) {
             var placed = false
-            for (i in rows.indices) {
-                if (sameVisualRow(rowBounds[i], piece.bounds)) {
-                    rows[i].add(piece)
-                    rowBounds[i].union(piece.bounds)
-                    placed = true
-                    break
+            if (piece.lines.size <= 1) {
+                for (i in rows.indices) {
+                    if (rowPanels[i] == piece.panel &&
+                        rows[i].all { it.lines.size <= 1 } &&
+                        sameVisualRow(rowBounds[i], piece.bounds)
+                    ) {
+                        rows[i].add(piece)
+                        rowBounds[i].union(piece.bounds)
+                        placed = true
+                        break
+                    }
                 }
             }
             if (!placed) {
                 rows.add(mutableListOf(piece))
                 rowBounds.add(android.graphics.Rect(piece.bounds))
+                rowPanels.add(piece.panel)
             }
         }
         val items = ArrayList<String>()
         val boxes = ArrayList<android.graphics.Rect>()
-        val rowOrder = rows.indices.sortedWith(compareBy({ rowBounds[it].top }, { rowBounds[it].left }))
+        val lineBoxes = ArrayList<List<android.graphics.Rect>>()
+        val lineCharBoxes = ArrayList<List<List<android.graphics.Rect?>>>()
+        val rowOrder = rows.indices.sortedWith(
+            compareBy({ rowPanels[it] }, { rowBounds[it].top }, { rowBounds[it].left }),
+        )
         for (rowIndex in rowOrder) {
             val ordered = rows[rowIndex].sortedBy { it.bounds.left }
             // Drop fragments fully contained in a fuller piece on the same row.
@@ -349,13 +950,51 @@ object GbaTextAnalyzer {
                     j != i && ordered[j].text.length > piece.text.length && ordered[j].text.contains(piece.text)
                 }
             }
-            val text = kept.joinToString(" ") { it.text }.trim()
+            if (kept.isEmpty()) continue
+            val single = kept.singleOrNull()
+            val text: String
+            val itemLines: List<GamePieceLine>
+            if (single != null) {
+                text = single.text.trim()
+                itemLines = if (single.lines.isNotEmpty() && single.lines.joinToString("\n") { it.text } == text) {
+                    single.lines
+                } else {
+                    listOf(GamePieceLine(text, android.graphics.Rect(rowBounds[rowIndex])))
+                }
+            } else {
+                text = kept.joinToString(" ") { it.text }.trim()
+                if (kept.all { it.lines.size <= 1 }) {
+                    val rowChars = ArrayList<android.graphics.Rect?>()
+                    kept.forEachIndexed { idx, piece ->
+                        if (idx > 0) rowChars.add(null)
+                        val lineChars = piece.lines.firstOrNull()?.charBoxes
+                        if (lineChars != null && lineChars.size == piece.text.length) {
+                            rowChars.addAll(lineChars)
+                        } else {
+                            repeat(piece.text.length) { rowChars.add(null) }
+                        }
+                    }
+                    // map char boxes to the trimmed joined text; kept texts are
+                    // already trimmed, so joined length matches.
+                    itemLines = listOf(
+                        GamePieceLine(
+                            text,
+                            android.graphics.Rect(rowBounds[rowIndex]),
+                            if (rowChars.size == text.length) rowChars else emptyList(),
+                        ),
+                    )
+                } else {
+                    itemLines = listOf(GamePieceLine(text, android.graphics.Rect(rowBounds[rowIndex])))
+                }
+            }
             if (text.isNotEmpty()) {
                 items.add(text)
                 boxes.add(android.graphics.Rect(rowBounds[rowIndex]))
+                lineBoxes.add(itemLines.map { android.graphics.Rect(it.bounds) })
+                lineCharBoxes.add(itemLines.map { it.charBoxes })
             }
         }
-        return ItemResult(items, boxes)
+        return ItemResult(items, boxes, lineBoxes, lineCharBoxes, avgConfidence)
     }
 
     /**
@@ -369,7 +1008,15 @@ object GbaTextAnalyzer {
     private fun dedupeGroupLines(lines: List<com.huabi.lens.OcrManager.LineBox>): List<GamePiece> {
         if (lines.isEmpty()) return emptyList()
         val cleaned = lines.mapNotNull { line ->
-            cleanGameItem(line.text).takeIf { it.isNotBlank() }?.let { GamePiece(it, android.graphics.Rect(line.bounds)) to line.confidence }
+            cleanGameItem(line.text).takeIf { it.isNotBlank() }?.let { text ->
+                val rect = android.graphics.Rect(line.bounds)
+                val chars = charBoxesForLine(line, text)
+                GamePiece(
+                    text,
+                    rect,
+                    listOf(GamePieceLine(text, rect, chars)),
+                ) to line.confidence
+            }
         }
         if (cleaned.size <= 1) return cleaned.map { it.first }
         val kept = ArrayList<GamePiece>()
@@ -405,6 +1052,45 @@ object GbaTextAnalyzer {
         return overlap >= h * 0.4f
     }
 
+    /**
+     * True when [text] closes a sentence (terminal punctuation, allowing a
+     * closing quote/bracket after it). Ellipses are not a close: dialogue
+     * trailing off usually continues on the next wrapped line.
+     */
+    internal fun endsSentenceLine(text: String): Boolean {
+        val t = text.trimEnd()
+        if (t.isEmpty()) return false
+        if (t.endsWith("…") || t.endsWith("...") || t.endsWith("‥")) return false
+        fun terminal(c: Char) = c in "。．！？!?."
+        val last = t.last()
+        if (terminal(last)) return true
+        if (last in "」』）)\"”’'") {
+            val before = t.dropLast(1).trimEnd()
+            return before.isNotEmpty() && terminal(before.last())
+        }
+        return false
+    }
+
+    /** Map OCR per-character boxes to [cleaned] text, null where unmatched. */
+    private fun charBoxesForLine(
+        line: com.huabi.lens.OcrManager.LineBox,
+        cleaned: String,
+    ): List<android.graphics.Rect?> {
+        if (cleaned.isEmpty() || line.symbols.isEmpty()) return emptyList()
+        val start = line.text.indexOf(cleaned)
+        if (start < 0) return emptyList()
+        val out = arrayOfNulls<android.graphics.Rect>(cleaned.length)
+        for (sym in line.symbols) {
+            val rel = sym.charOffset - start
+            val count = sym.text.length.coerceAtLeast(1)
+            for (k in 0 until count) {
+                val idx = rel + k
+                if (idx in out.indices) out[idx] = android.graphics.Rect(sym.bounds)
+            }
+        }
+        return if (out.any { it != null }) out.toList() else emptyList()
+    }
+
     /** Strip OCR misreads of small menu bullets/checkboxes at the edges. */
     private fun cleanGameItem(raw: String): String {
         val cleaned = cleanOcrText(raw)
@@ -432,33 +1118,22 @@ object GbaTextAnalyzer {
         // ligatures count as Latin. Latin wins on a tie or majority, which keeps
         // a single stray kana/hanzi from turning an English menu into Japanese
         // or Chinese; CJK still wins when it dominates the line.
-        val folded = dropLegalBoilerplate(
-            java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC),
-        )
-        var kana = 0
-        var hangul = 0
-        var hanzi = 0
-        var latin = 0
-        var otherLetters = 0
-        var i = 0
-        while (i < folded.length) {
-            val cp = folded.codePointAt(i)
-            i += Character.charCount(cp)
-            when {
-                isKanaCp(cp) -> kana++
-                isHangulCp(cp) -> hangul++
-                isHanziCp(cp) -> hanzi++
-                isLatinCp(cp) -> latin++
-                Character.isLetter(cp) -> otherLetters++
-            }
-        }
-        val cjk = kana + hangul + hanzi
-        if (cjk == 0 && latin == 0 && otherLetters == 0) return null
+        val s = scriptCounts(text)
+        val kana = s.kana
+        val hangul = s.hangul
+        val hanzi = s.hanzi
+        val latin = s.latin
+        val cjk = s.cjk
+        if (cjk == 0 && latin == 0 && s.other == 0) return null
         // Hangul is a strong Korean signal even in mixed UI rows such as
-        // "HP 회복" or "Exp 50 획득": a short Latin stat label must not flip
-        // the line to English while Korean syllables are present alongside it.
+        // "HP 회복", "ATK 50 힘" or "Exp 50 획득": a Latin stat label must not
+        // flip the line to English while Korean syllables are present.
+        if (hangul > 0 && kana == 0 && hanzi == 0) return SourceLangId.KO
         if (hangul > 0 && hangul * 2 >= latin) return SourceLangId.KO
-        if (latin > 0 && latin >= cjk) return SourceLangId.EN
+        // Kana beats a Latin tie (HP 回復); a strict Latin majority still wins
+        // for English labels with a stray CJK glyph (Save セーブ).
+        if (kana > 0 && latin <= cjk) return SourceLangId.JA
+        if (latin > 0 && latin > cjk) return SourceLangId.EN
         if (kana > 0) return SourceLangId.JA
         if (hangul > 0) return SourceLangId.KO
         if (hanzi > 0) {
@@ -469,11 +1144,16 @@ object GbaTextAnalyzer {
             if (ocrLanguage == SourceLangId.JA && headerHint == SourceLangId.JA) {
                 return SourceLangId.JA
             }
-            GbaLanguageDetector.detectFromText(text, fallbackLanguage(appLanguage))?.let { detected ->
-                if (detected == SourceLangId.JA || detected == SourceLangId.EN) return detected
-                return detected
+            // Hanzi-only text picks Simplified vs Traditional from the glyphs
+            // themselves. A non-CJK app language must not turn an OpenCC tie
+            // ("中文") into English; fall back to Japanese only when the app
+            // language itself is Japanese (existing behavior).
+            val fallback = when (appLanguage) {
+                SourceLangId.JA, SourceLangId.ZH, SourceLangId.ZH_HANT -> appLanguage
+                SourceLangId.EN -> if (headerHint == SourceLangId.ZH_HANT) SourceLangId.ZH_HANT else SourceLangId.ZH
+                else -> if (headerHint == SourceLangId.ZH_HANT) SourceLangId.ZH_HANT else SourceLangId.ZH
             }
-            return if (headerHint == SourceLangId.JA) SourceLangId.JA else SourceLangId.ZH
+            return GbaLanguageDetector.detectChineseScript(text, fallback)
         }
         return if (latin > 0) SourceLangId.EN else null
     }
@@ -517,7 +1197,7 @@ object GbaTextAnalyzer {
     }
 
     private fun isKanaCp(cp: Int): Boolean =
-        cp in 0x3040..0x30FF || cp in 0x31F0..0x31FF || cp in 0xFF66..0xFF9F
+        cp in 0x3041..0x3096 || cp in 0x30A1..0x30FA || cp in 0x31F0..0x31FF || cp in 0xFF66..0xFF9F
 
     private fun isHangulCp(cp: Int): Boolean =
         cp in 0xAC00..0xD7A3 || cp in 0x1100..0x11FF || cp in 0x3130..0x318F ||
@@ -534,11 +1214,6 @@ object GbaTextAnalyzer {
                 Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN ||
                     cp in 0x1E00..0x1EFF
                 )
-
-    private fun fallbackLanguage(appLanguage: SourceLangId): SourceLangId = when (appLanguage) {
-        SourceLangId.JA, SourceLangId.ZH, SourceLangId.ZH_HANT, SourceLangId.KO, SourceLangId.EN -> appLanguage
-        else -> SourceLangId.EN
-    }
 
     /** Trim OCR noise, collapse runaway blank lines, and join runs of single
      *  CJK characters that the recognizer separated with spaces on one line.
@@ -567,7 +1242,7 @@ object GbaTextAnalyzer {
         'S' to '5', 's' to '5',
         'g' to '9', 'q' to '9',
     )
-    private val JP_MONTH_DAY = Regex("([^\\d\\s]{1,2})\\s*月\\s*(\\d{1,2})\\s*日")
+    private val JP_MONTH_DAY = Regex("([^\\s月]{1,2})\\s*月\\s*([^\\s日]{1,2})\\s*日")
     private val JP_HOUR_MINUTE = Regex("(午前|午後)?\\s*([^\\s時]{1,2})\\s*時\\s*([^\\s分]{1,2})\\s*分")
     private val JP_KANJI_NUMERALS = "〇一二三四五六七八九十"
 
@@ -590,7 +1265,7 @@ object GbaTextAnalyzer {
     internal fun repairOcrNumericContext(line: String): String {
         var out = line
         out = JP_MONTH_DAY.replace(out) { m ->
-            "${repairDigitSlot(m.groupValues[1])}月${m.groupValues[2]}日"
+            "${repairDigitSlot(m.groupValues[1])}月${repairDigitSlot(m.groupValues[2])}日"
         }
         out = JP_HOUR_MINUTE.replace(out) { m ->
             val prefix = m.groupValues[1]
@@ -621,7 +1296,7 @@ object GbaTextAnalyzer {
     }
 
     private fun isSingleCjk(part: String): Boolean =
-        part.length == 1 && (isKana(part[0]) || isHanzi(part[0]))
+        part.length == 1 && (isKana(part[0]) || isHanzi(part[0]) || isHangul(part[0]))
 
     private fun hasReadableText(text: String): Boolean =
         text.any { it.isLetterOrDigit() }
@@ -666,7 +1341,7 @@ object GbaTextAnalyzer {
         }
         return try {
             val translated = withContext(Dispatchers.IO) {
-                val engine = OfflineFallbackTranslators.forPair(sourceCode, target)
+                val engine = OfflineFallbackTranslators.forSentencePair(sourceCode, target)
                     ?: return@withContext null
                 engine.translate(clean)
             }?.trim()
@@ -748,7 +1423,7 @@ object GbaTextAnalyzer {
                     val engineTokens = annotated ?: run {
                         if (!chinesePackReady) return@run emptyList()
                         val spans: List<TokenSpan> = try {
-                            engine?.tokenize(line).orEmpty()
+                            engine?.tokenizeForBoxes(line).orEmpty()
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Throwable) {
@@ -781,7 +1456,7 @@ object GbaTextAnalyzer {
                     }
                 } else {
                     val spans: List<TokenSpan> = try {
-                        engine?.tokenize(line).orEmpty()
+                        engine?.tokenizeForBoxes(line).orEmpty()
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Throwable) {
@@ -815,11 +1490,13 @@ object GbaTextAnalyzer {
             }
             collected
         }
-        val seen = HashSet<String>()
-        val out = ArrayList<Token>()
+        // Every occurrence keeps its own token id and position so repeated
+        // particles or names each get an on-screen box, tap target and linked
+        // source span. Lookup results are cached by word key upstream, so
+        // repeated words still resolve once.
+        val out = ArrayList<Token>(chosen.size)
         for (token in chosen) {
-            val key = token.lookupForm + "\u001F" + token.surface
-            if (!seen.add(key)) continue
+            if (token.surface.isBlank()) continue
             out.add(token.copy(id = out.size))
             if (out.size >= MAX_WORDS) break
         }

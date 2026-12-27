@@ -14,6 +14,19 @@ object ReaderSentence {
     fun sentenceAt(text: String, offset: Int): String {
         if (text.isBlank()) return ""
         val clamped = offset.coerceIn(0, text.length - 1)
+        // Quote/bracket-aware Japanese sentences come from the shared splitter
+        // so dialogue 「…」 stays intact for translation, TTS and grammar.
+        if (text.any { it in "。．！？!?｡「」『』（）()【】" }) {
+            val slices = com.huabi.lens.language.JapaneseSentenceSplitter.split(text)
+            val hit = slices.firstOrNull { clamped in it.start until it.end }
+                ?: slices.minByOrNull { slice ->
+                    when {
+                        clamped < slice.start -> slice.start - clamped
+                        else -> clamped - (slice.end - 1).coerceAtLeast(slice.start)
+                    }
+                }
+            if (hit != null) return hit.text
+        }
         var start = clamped
         while (start > 0) {
             val prev = text[start - 1]

@@ -1,0 +1,14 @@
+Korean dictionary supplement (ko_supplement.sqlite)
+
+Derived from Kengdic, a Korean/English dictionary database originally created
+by Joe Speigle (ezcorean.com) and maintained by Nathan Glenn and contributors.
+Source: https://github.com/garfieldnate/kengdic
+
+License: dual-licensed under the Mozilla Public License 2.0 (MPL-2.0) or the
+GNU Lesser General Public License 2.0 or later (LGPL-2.0-or-later). This
+project uses the data under MPL-2.0, which is compatible with the GNU General
+Public License v3.0.
+
+Modifications: entries were filtered to single Hangul words, glosses were
+deduplicated and capped at three per headword, obvious editorial artifacts
+were removed, and the result was packed into a small read-only SQLite table.

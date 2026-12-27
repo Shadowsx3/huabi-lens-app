@@ -54,6 +54,7 @@
     <string name="news_stat_saved">Saved %1$d</string>
     <string name="news_stat_words">Words %1$d</string>
     <string name="news_legend_estimate">Level labels are estimates, not official JLPT ratings.</string>
+    <string name="news_legend_estimate_plain">Level labels are estimates.</string>
     <string name="news_loading_cache">Restoring offline feed</string>
     <string name="news_continue_title">Continue reading</string>
     <string name="news_continue_progress">%1$d%% complete</string>

@@ -113,6 +113,7 @@ internal object EpubHtml {
         private var skipTag: String? = null
         private var pendingBreaks = 0
         private var pendingSpace = false
+        private var pendingLiteralSpace = false
 
         /** Last code point appended to the plain text, or -1 at start/newline. */
         private var lastPlainCodePoint = -1
@@ -238,6 +239,7 @@ internal object EpubHtml {
             }
             pendingBreaks = 0
             pendingSpace = false
+            pendingLiteralSpace = false
             lastPlainCodePoint = -1
         }
 
@@ -252,6 +254,9 @@ internal object EpubHtml {
                 i += Character.charCount(cp)
                 if (Character.isWhitespace(cp) || cp == 0xA0 || cp == 0x3000) {
                     pendingSpace = true
+                    // A real space/U+3000 in the source is content, not
+                    // pretty-print markup; keep it even between CJK chars.
+                    if (cp == ' '.code || cp == 0xA0 || cp == 0x3000) pendingLiteralSpace = true
                     continue
                 }
                 flushBreaks()
@@ -260,11 +265,13 @@ internal object EpubHtml {
                     // Pretty-printed CJK XHTML puts newlines between inline
                     // elements; turning those into ASCII spaces would inject
                     // word breaks inside Chinese/Japanese sentences.
-                    val cjkJoin = ReaderFormats.isCjkLikeCodePoint(lastPlainCodePoint) &&
-                        ReaderFormats.isCjkLikeCodePoint(cp)
-                    if (last != '\n' && last != ' ' && !cjkJoin) text.append(' ')
+                    fun noSpaceScript(c: Int): Boolean =
+                        ReaderFormats.isCjkLikeCodePoint(c) && c !in 0xAC00..0xD7AF && c !in 0x3130..0x318F
+                    val cjkJoin = noSpaceScript(lastPlainCodePoint) && noSpaceScript(cp)
+                    if (last != '\n' && last != ' ' && (!cjkJoin || pendingLiteralSpace)) text.append(' ')
                 }
                 pendingSpace = false
+                pendingLiteralSpace = false
                 text.appendCodePoint(cp)
                 lastPlainCodePoint = cp
             }

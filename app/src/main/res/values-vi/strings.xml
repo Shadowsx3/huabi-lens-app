@@ -31,7 +31,7 @@
 
     <string name="accessibility_dialog_title">Cần quyền Hỗ trợ tiếp cận</string>
 
-    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> cần quyền Hỗ trợ tiếp cận để chụp ảnh màn hình trò chơi trên màn hình phía trên trong khi vẫn mở trên màn hình phía dưới.\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> không đọc bất kỳ nội dung giao diện nào, không theo dõi thao tác nhập liệu hay truy cập bất kỳ dữ liệu cá nhân nào — ứng dụng chỉ chụp ảnh màn hình khi bạn nhấn Dịch hoặc bắt đầu chế độ trực tiếp.\n\nVào Cài đặt → Hỗ trợ tiếp cận → Ứng dụng đã tải xuống → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → Bật.</string>
+    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> cần quyền Hỗ trợ tiếp cận để chụp ảnh màn hình trò chơi trên màn hình phía trên trong khi vẫn mở trên màn hình phía dưới.\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> không đọc bất kỳ nội dung giao diện nào, không theo dõi thao tác nhập liệu hay truy cập bất kỳ dữ liệu cá nhân nào · ứng dụng chỉ chụp ảnh màn hình khi bạn nhấn Dịch hoặc bắt đầu chế độ trực tiếp.\n\nVào Cài đặt → Hỗ trợ tiếp cận → Ứng dụng đã tải xuống → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → Bật.</string>
 
     <string name="accessibility_dialog_open">Mở Cài đặt Hỗ trợ tiếp cận</string>
 
@@ -246,7 +246,7 @@
 
     <string name="pack_upgrade_mandatory_title">Cần cập nhật</string>
 
-    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nBản cập nhật này là bắt buộc — phiên bản đã cài không còn được hỗ trợ. Hãy cập nhật ngay, hoặc xóa nó để chọn ngôn ngữ khác.</string>
+    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nBản cập nhật này là bắt buộc · phiên bản đã cài không còn được hỗ trợ. Hãy cập nhật ngay, hoặc xóa nó để chọn ngôn ngữ khác.</string>
 
     <string name="pack_upgrade_button_delete">Xóa</string>
 
@@ -264,7 +264,7 @@
 
     <string name="lang_section_update_packs_title">Cập nhật gói ngôn ngữ</string>
     <string name="lang_section_offline_models_title">Tải mô hình ngoại tuyến</string>
-    <string name="lang_section_offline_models_subtitle">Chưa tải bản dịch ngoại tuyến cho <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g>. Ứng dụng vẫn hoạt động trực tuyến.</string>
+    <string name="lang_section_offline_models_subtitle">Bản dịch ngoại tuyến cho <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> chưa được tải xuống. Hãy tải mô hình ngoại tuyến để dịch mà không cần kết nối. Dịch trực tuyến luôn tắt cho đến khi bạn thêm dịch vụ.</string>
 
     <string name="settings_no_displays_found">Không tìm thấy màn hình nào</string>
 
@@ -280,14 +280,14 @@
          TRANSLATION FALLBACK NOTES
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="note_mlkit_no_internet">⚠ Không có kết nối internet — đang hiển thị bản dịch ngoại tuyến (chất lượng thấp hơn).</string>
+    <string name="note_mlkit_no_internet">⚠ Không có kết nối internet · đang hiển thị bản dịch ngoại tuyến (chất lượng thấp hơn).</string>
 
-    <string name="note_mlkit_service_unavailable">⚠ Dịch vụ dịch thuật không khả dụng — đang hiển thị bản dịch ngoại tuyến (chất lượng thấp hơn).</string>
+    <string name="note_mlkit_service_unavailable">⚠ Dịch vụ dịch thuật không khả dụng · đang hiển thị bản dịch ngoại tuyến (chất lượng thấp hơn).</string>
     <string name="note_mlkit_service_cooldown">⚠ Dịch vụ dịch thuật tạm thời không khả dụng. Đang hiển thị bản dịch ngoại tuyến (chất lượng thấp hơn) cho đến <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_quota_exhausted">⚠ Đã dùng hết hạn mức dịch. Đang hiển thị bản dịch ngoại tuyến (chất lượng thấp hơn) cho đến <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_account_issue">⚠ Tài khoản dịch vụ dịch thuật gặp sự cố (thanh toán hoặc tín dụng). Đang hiển thị bản dịch ngoại tuyến (chất lượng thấp hơn). Hãy kiểm tra dịch vụ trong phần Cài đặt.</string>
 
-    <string name="note_low_memory_fallback">⚠ Bộ nhớ thấp — đang hiển thị bản dịch ngoại tuyến (chất lượng thấp hơn).</string>
+    <string name="note_low_memory_fallback">⚠ Bộ nhớ thấp · đang hiển thị bản dịch ngoại tuyến (chất lượng thấp hơn).</string>
 
     <string name="translation_source_label">Dịch bởi <xliff:g id="backend_name" example="DeepL">%1$s</xliff:g></string>
 
@@ -305,10 +305,10 @@
 
     <string name="error_live_mode_unsupported_backend">Chế độ trực tiếp không khả dụng với phương thức chụp màn hình hiện tại.</string>
 
-    <string name="error_screen_capture_denied">Đã dừng chế độ trực tiếp — quyền chụp màn hình đã bị từ chối.</string>
+    <string name="error_screen_capture_denied">Đã dừng chế độ trực tiếp · quyền chụp màn hình đã bị từ chối.</string>
 
-    <string name="error_single_app_not_fullscreen">Đã tạm dừng dịch — ứng dụng đang được chụp không hiển thị toàn màn hình. Việc dịch sẽ tiếp tục khi ứng dụng trở lại toàn màn hình.</string>
-    <string name="error_capture_blocked_secure">Không đọc được gì — nội dung được bảo vệ chặn việc chụp màn hình.</string>
+    <string name="error_single_app_not_fullscreen">Đã tạm dừng dịch · ứng dụng đang được chụp không hiển thị toàn màn hình. Việc dịch sẽ tiếp tục khi ứng dụng trở lại toàn màn hình.</string>
+    <string name="error_capture_blocked_secure">Không đọc được gì · nội dung được bảo vệ chặn việc chụp màn hình.</string>
     <string name="probe_initializing">Đang khởi tạo…</string>
 
     <string name="startup_initializing_auto_mode">Đang khởi tạo chế độ tự động…</string>
@@ -640,7 +640,7 @@
 
     <string name="anki_game_audio_row_subtitle">Giữ lại vài phút âm thanh trò chơi gần nhất để các thẻ câu mới có thể dùng chính lời thoại thật</string>
 
-    <string name="anki_game_audio_permission_denied">Quyền bị từ chối — tính năng ghi lại âm thanh trò chơi vẫn tắt</string>
+    <string name="anki_game_audio_permission_denied">Quyền bị từ chối · tính năng ghi lại âm thanh trò chơi vẫn tắt</string>
 
     <string name="anki_audio_offer_title">Ghi lại âm thanh trò chơi?</string>
 
@@ -650,7 +650,7 @@
 
     <string name="audio_source_game_ready">Từ phiên chơi gần đây của bạn</string>
 
-    <string name="audio_source_game_enable_hint">Chưa ghi âm — hãy bật để ghi lại âm thanh trò chơi cho các thẻ sau này</string>
+    <string name="audio_source_game_enable_hint">Chưa ghi âm · hãy bật để ghi lại âm thanh trò chơi cho các thẻ sau này</string>
 
     <string name="game_audio_zoom_hint">Chụm hai ngón để xem nhiều hoặc ít âm thanh hơn</string>
 
@@ -678,7 +678,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">Chỉnh sửa ánh xạ trường</string>
 
-    <string name="anki_field_mapping_title">Cấu hình <xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g></string>
+    <string name="anki_field_mapping_title">Cấu hình <xliff:g id="card_type_name" example="mẫu câu sentence">%1$s</xliff:g></string>
 
     <string name="anki_field_mapping_save">Lưu</string>
 
@@ -690,7 +690,7 @@
 
     <string name="anki_models_unavailable">Không thể kết nối ứng dụng <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> của bạn để tra loại thẻ. Hãy thử lại sau giây lát.</string>
 
-    <string name="anki_card_type_basic_no_mapping">Loại thẻ cơ bản không cần ánh xạ trường — Mặt trước và Mặt sau được điền tự động tùy theo việc bạn đang lưu một từ hay một câu.</string>
+    <string name="anki_card_type_basic_no_mapping">Loại thẻ cơ bản không cần ánh xạ trường · Mặt trước và Mặt sau được điền tự động tùy theo việc bạn đang lưu một từ hay một câu.</string>
 
     <string name="anki_content_source_pick_title">Ánh xạ \"<xliff:g id="field_name" example="Expression">%1$s</xliff:g>\"</string>
 
@@ -701,7 +701,7 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_none">Trống</string>
-    <string name="anki_content_none_desc">Không gửi gì — trường <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> sẽ để trống.</string>
+    <string name="anki_content_none_desc">Không gửi gì · trường <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> sẽ để trống.</string>
 
     <string name="anki_content_expression">Từ / từ gốc</string>
     <string name="anki_content_expression_desc">Dạng từ điển của từ được làm nổi bật, không có dấu ngoặc. Ví dụ: 聞く</string>
@@ -746,20 +746,20 @@
     <string name="anki_content_words_table_desc">Danh sách được định dạng gồm mọi từ mà <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> phát hiện trong câu, kèm cách đọc và định nghĩa.</string>
 
     <string name="anki_content_pitch_position">Vị trí trọng âm cao độ</string>
-    <string name="anki_content_pitch_position_desc">Vị trí giáng trọng âm cao độ của từ được làm nổi bật, phân tách bằng dấu phẩy. Dùng cho “PitchPosition” của <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> hoặc “PAOverride” của <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>. Ví dụ: 0,2</string>
+    <string name="anki_content_pitch_position_desc">Vị trí giáng trọng âm cao độ của từ được làm nổi bật, phân tách bằng dấu phẩy. Dùng cho “PitchPosition” của <xliff:g id="brand_lapis" example="mẫu câu">mẫu câu</xliff:g> hoặc “PAOverride” của <xliff:g id="brand_jpmn" example="mẫu khai thác">mẫu khai thác</xliff:g>. Ví dụ: 0,2</string>
 
     <string name="anki_content_frequency_values">Danh sách tần suất</string>
-    <string name="anki_content_frequency_values_desc">Xếp hạng ★ cùng mọi giá trị từ điển tần suất của từ được làm nổi bật, dưới dạng danh sách. Dùng cho “Frequency” của <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_frequency_values_desc">Xếp hạng ★ cùng mọi giá trị từ điển tần suất của từ được làm nổi bật, dưới dạng danh sách. Dùng cho “Frequency” của <xliff:g id="brand_lapis" example="mẫu câu">mẫu câu</xliff:g>.</string>
 
-    <string name="anki_content_frequency_stylized">Danh sách tần suất (kiểu JPMN)</string>
-    <string name="anki_content_frequency_stylized_desc">Cùng danh sách tần suất đó, xuất ra theo định dạng tạo kiểu riêng của <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> cho trường “FrequenciesStylized”. Chỉ dùng trên các thẻ <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_stylized">Danh sách tần suất (kiểu mẫu khai thác)</string>
+    <string name="anki_content_frequency_stylized_desc">Cùng danh sách tần suất đó, xuất ra theo định dạng tạo kiểu riêng của <xliff:g id="brand_jpmn" example="mẫu khai thác">mẫu khai thác</xliff:g> cho trường “FrequenciesStylized”. Chỉ dùng trên các thẻ <xliff:g id="brand_jpmn" example="mẫu khai thác">mẫu khai thác</xliff:g>.</string>
 
     <string name="anki_content_frequency_harmonic">Số sắp xếp theo tần suất</string>
-    <string name="anki_content_frequency_harmonic_desc">Một con số duy nhất để sắp xếp thẻ theo tần suất, là trung bình điều hòa của các tần suất từ điển của từ (càng thấp = càng thường gặp). Dùng cho “FreqSort” của <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> hoặc “FrequencySort” của <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_harmonic_desc">Một con số duy nhất để sắp xếp thẻ theo tần suất, là trung bình điều hòa của các tần suất từ điển của từ (càng thấp = càng thường gặp). Dùng cho “FreqSort” của <xliff:g id="brand_lapis" example="mẫu câu">mẫu câu</xliff:g> hoặc “FrequencySort” của <xliff:g id="brand_jpmn" example="mẫu khai thác">mẫu khai thác</xliff:g>.</string>
     <string name="anki_content_glossary">Định nghĩa (định dạng <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_desc">Định nghĩa của từ được làm nổi bật trong mọi từ điển, được viết đúng theo cách <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> viết. Dùng cho các loại thẻ được tạo cho <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, chẳng hạn như “Glossary” của <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_desc">Định nghĩa của từ được làm nổi bật trong mọi từ điển, được viết đúng theo cách <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> viết. Dùng cho các loại thẻ được tạo cho <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, chẳng hạn như “Glossary” của <xliff:g id="brand_lapis" example="mẫu câu">mẫu câu</xliff:g>.</string>
     <string name="anki_content_glossary_primary">Từ điển chính (định dạng <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_primary_desc">Chỉ từ điển đầu tiên theo thứ tự của bạn mà có từ được làm nổi bật, được viết đúng theo cách <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> viết. Dùng cho “MainDefinition” của <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_primary_desc">Chỉ từ điển đầu tiên theo thứ tự của bạn mà có từ được làm nổi bật, được viết đúng theo cách <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> viết. Dùng cho “MainDefinition” của <xliff:g id="brand_lapis" example="mẫu câu">mẫu câu</xliff:g>.</string>
     <string name="anki_content_notes">Chú thích</string>
     <string name="anki_content_notes_desc">Chú thích bạn nhập trên thẻ trước khi lưu. Trường sẽ để trống nếu bạn không nhập gì.</string>
 
@@ -768,13 +768,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">Dấu thẻ từ vựng (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">Chỉ phát ra \"x\" khi gửi ở chế độ từ — dùng cho các trường mẫu như “Is Vocabulary Card” của <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g>.</string>
+    <string name="anki_content_flag_vocabulary_desc">Chỉ phát ra \"x\" khi gửi ở chế độ từ · dùng cho các trường mẫu như “Is Vocabulary Card” của <xliff:g id="brand_migaku" example="mẫu từ vựng">mẫu từ vựng</xliff:g>.</string>
 
     <string name="anki_content_flag_sentence">Dấu thẻ câu (x)</string>
-    <string name="anki_content_flag_sentence_desc">Chỉ phát ra \"x\" khi gửi ở chế độ câu — dùng cho các trường mẫu như “IsSentenceCard” của <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> hoặc <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_sentence_desc">Chỉ phát ra \"x\" khi gửi ở chế độ câu · dùng cho các trường mẫu như “IsSentenceCard” của <xliff:g id="brand_lapis" example="mẫu câu">mẫu câu</xliff:g> hoặc <xliff:g id="brand_jpmn" example="mẫu khai thác">mẫu khai thác</xliff:g>.</string>
 
     <string name="anki_content_flag_targeted_sentence">Dấu thẻ câu có từ mục tiêu (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">Phát ra \"x\" khi gửi câu có một từ mục tiêu được làm nổi bật — dùng cho “IsTargetedSentenceCard” của <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_targeted_sentence_desc">Phát ra \"x\" khi gửi câu có một từ mục tiêu được làm nổi bật · dùng cho “IsTargetedSentenceCard” của <xliff:g id="brand_jpmn" example="mẫu khai thác">mẫu khai thác</xliff:g>.</string>
 
     <string name="anki_content_flag_always_on">Dấu luôn bật (x)</string>
     <string name="anki_content_flag_always_on_desc">Luôn phát ra \"x\". Dùng cho các trường mẫu mà bạn muốn bật vô điều kiện.</string>
@@ -838,7 +838,7 @@
 
     <string name="llm_backend_base_url_label">URL tùy chỉnh</string>
     <string name="llm_backend_base_url_custom_hint">Nhập URL máy chủ của bạn</string>
-    <string name="llm_backend_base_url_invalid">Hãy dùng https:// — http:// chỉ được phép cho địa chỉ cục bộ hoặc trong mạng LAN</string>
+    <string name="llm_backend_base_url_invalid">Hãy dùng https:// · http:// chỉ được phép cho địa chỉ cục bộ hoặc trong mạng LAN</string>
 
     <string name="llm_backend_get_key_title_fmt">Lấy khóa API <xliff:g id="backend_name" example="OpenAI">%1$s</xliff:g></string>
     <string name="llm_backend_thinking_title">Chế độ suy luận</string>
@@ -903,9 +903,9 @@
 
     <string name="llm_prompt_invalid_title">Không thể lưu câu lệnh này</string>
     <string name="llm_prompt_fatal_blank">Câu lệnh không được để trống.</string>
-    <string name="llm_prompt_fatal_missing_text">Câu lệnh phải có {text} — nếu thiếu, cụm từ cần dịch sẽ không bao giờ được gửi tới mô hình.</string>
-    <string name="llm_prompt_fatal_missing_strings">Câu lệnh phải có {strings} — nếu thiếu, các cụm từ cần dịch sẽ không bao giờ được gửi tới mô hình.</string>
-    <string name="llm_prompt_fatal_missing_word">Câu lệnh phải có {word} — nếu thiếu, mô hình sẽ không bao giờ biết bạn hỏi về từ nào.</string>
+    <string name="llm_prompt_fatal_missing_text">Câu lệnh phải có {text} · nếu thiếu, cụm từ cần dịch sẽ không bao giờ được gửi tới mô hình.</string>
+    <string name="llm_prompt_fatal_missing_strings">Câu lệnh phải có {strings} · nếu thiếu, các cụm từ cần dịch sẽ không bao giờ được gửi tới mô hình.</string>
+    <string name="llm_prompt_fatal_missing_word">Câu lệnh phải có {word} · nếu thiếu, mô hình sẽ không bao giờ biết bạn hỏi về từ nào.</string>
 
     <string name="llm_prompt_warning_title">Kiểm tra lại câu lệnh này</string>
     <string name="llm_prompt_advisory_missing_source">Thiếu {source} hoặc {source_code}: mô hình sẽ không biết đang dịch từ ngôn ngữ nào.</string>
@@ -1149,7 +1149,7 @@
 
     <string name="hymt_legal_message">Mô hình <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> của <xliff:g id="brand_tencent" example="Tencent">Tencent</xliff:g> được cấp phép theo <xliff:g id="license_name" example="Tencent HY Community License Agreement">Tencent HY Community License Agreement</xliff:g>. Giấy phép này loại trừ việc sử dụng trong Liên minh châu Âu, Vương quốc Anh và Hàn Quốc.\n\nBằng việc nhấn “Đồng ý”, bạn xác nhận và cam đoan rằng:\n\n(1) Bạn hiện không cư trú hay đang ở trong EU, Vương quốc Anh hoặc Hàn Quốc.\n\n(2) Bạn sẽ không sử dụng kết quả đầu ra của mô hình này để cải thiện bất kỳ mô hình AI nào khác (theo <xliff:g id="license_section" example="§5(b)">§5(b)</xliff:g> của giấy phép).</string>
 
-    <string name="hymt_legal_agree">Tôi đồng ý — Bật <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
+    <string name="hymt_legal_agree">Tôi đồng ý · Bật <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
 
     <string name="hymt_legal_cancel">Hủy</string>
 
@@ -1188,17 +1188,17 @@
          WARNING-TONE LLM STATUS LINE
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="llm_status_low_memory_badge">Bộ nhớ thấp — đang dịch bằng phương án dự phòng</string>
+    <string name="llm_status_low_memory_badge">Bộ nhớ thấp · đang dịch bằng phương án dự phòng</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          FLOATING-ICON MENU WARNING PILL
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="degraded_warning_offline">Ngoại tuyến — chất lượng bản dịch bị giảm</string>
+    <string name="degraded_warning_offline">Ngoại tuyến · chất lượng bản dịch bị giảm</string>
     <string name="degraded_warning_cooldown">Dịch vụ không khả dụng đến <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>. Chất lượng giảm</string>
     <string name="degraded_warning_quota">Hết hạn mức đến <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>. Chất lượng giảm</string>
     <string name="degraded_warning_account">Tài khoản dịch vụ gặp sự cố. Chất lượng giảm</string>
-    <string name="degraded_warning_low_memory">Bộ nhớ thấp — chất lượng bản dịch bị giảm</string>
+    <string name="degraded_warning_low_memory">Bộ nhớ thấp · chất lượng bản dịch bị giảm</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          TRANSLATION ERROR PILL
@@ -1392,7 +1392,7 @@
 
     <string name="settings_hide_overlays_during_auto_mode">Ẩn lớp phủ trong chế độ tự động</string>
 
-    <string name="settings_hide_overlays_ignored_multi_display">Bị bỏ qua khi chọn nhiều màn hình — lớp phủ sẽ hiển thị trên mỗi màn hình.</string>
+    <string name="settings_hide_overlays_ignored_multi_display">Bị bỏ qua khi chọn nhiều màn hình · lớp phủ sẽ hiển thị trên mỗi màn hình.</string>
 
     <string name="settings_touches_refresh_title">Chạm màn hình để làm mới bản dịch</string>
 
@@ -1502,7 +1502,7 @@
 
     <string name="crash_email_subject">Sự cố <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> – v<xliff:g id="version" example="2.2.0">%1$s</xliff:g></string>
 
-    <string name="crash_email_body">Các bước tái hiện:\n\n(Không bắt buộc — mô tả những gì bạn đang làm khi sự cố xảy ra.)\n\nThông tin thiết bị được đính kèm trong tệp.</string>
+    <string name="crash_email_body">Các bước tái hiện:\n\n(Không bắt buộc · mô tả những gì bạn đang làm khi sự cố xảy ra.)\n\nThông tin thiết bị được đính kèm trong tệp.</string>
 
     <string name="crash_email_chooser_title">Gửi báo cáo sự cố</string>
 
@@ -1772,7 +1772,7 @@
 
     <string name="yomitan_delete_message">Việc này sẽ gỡ từ điển đã nhập khỏi ứng dụng.</string>
 
-    <string name="yomitan_delete_message_multi">Từ điển này xuất hiện trong nhiều mục — nó sẽ bị gỡ khỏi tất cả các mục đó.</string>
+    <string name="yomitan_delete_message_multi">Từ điển này xuất hiện trong nhiều mục · nó sẽ bị gỡ khỏi tất cả các mục đó.</string>
 
     <string name="yomitan_delete_confirm">Xóa</string>
 
@@ -1956,7 +1956,7 @@
 
     <string name="camera_back_cd">Quay lại</string>
 
-    <string name="camera_no_text_hint">Không có văn bản đọc được — hãy lại gần hơn hoặc nhấn để lấy nét</string>
+    <string name="camera_no_text_hint">Không có văn bản đọc được · hãy lại gần hơn hoặc nhấn để lấy nét</string>
 
     <string name="camera_pause_cd">Tạm dừng tự động dịch</string>
 
@@ -1985,7 +1985,7 @@
     <string name="settings_hotkeys_furigana">Furigana</string>
     <string name="settings_hotkeys_pinyin">Pinyin</string>
 
-    <string name="settings_anki_digest">Bộ thẻ <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Loại thẻ <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">Bộ thẻ <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Loại thẻ <xliff:g id="card_type_name" example="mẫu câu sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">Mặc định</string>
     <string name="settings_anki_setup_summary">Lưu từ và câu thành thẻ ghi nhớ</string>
 
@@ -2028,7 +2028,7 @@
 
     <string name="tts_no_engine_dialog_title">Không có công cụ đọc văn bản</string>
 
-    <string name="tts_no_engine_dialog_message">Không có công cụ chuyển văn bản thành giọng nói nào để đọc to các từ. Hãy cài đặt một công cụ — hoặc nếu thiết bị của bạn đã có sẵn, hãy bật nó trong cài đặt của Android.</string>
+    <string name="tts_no_engine_dialog_message">Không có công cụ chuyển văn bản thành giọng nói nào để đọc to các từ. Hãy cài đặt một công cụ · hoặc nếu thiết bị của bạn đã có sẵn, hãy bật nó trong cài đặt của Android.</string>
 
     <string name="tts_no_engine_get_google">Tải Google TTS</string>
 
@@ -2082,7 +2082,7 @@
          SETTINGS — Capture Display section
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="capture_display_row_label">Màn hình <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">Màn hình <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states)

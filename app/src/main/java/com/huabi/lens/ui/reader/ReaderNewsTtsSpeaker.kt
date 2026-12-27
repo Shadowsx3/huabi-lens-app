@@ -62,8 +62,10 @@ class ReaderNewsTtsSpeaker(context: Context) : ReaderTtsSpeaker {
                 val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                     .setAudioAttributes(attrs)
                     .setOnAudioFocusChangeListener { change ->
-                        if (change <= AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                            postMain { stopInternal() }
+                        if (change == AudioManager.AUDIOFOCUS_LOSS ||
+                            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                        ) {
+                            postMain { stopInternal(ReaderTtsOutcome.FocusLost) }
                         }
                     }
                     .build()
@@ -160,13 +162,13 @@ class ReaderNewsTtsSpeaker(context: Context) : ReaderTtsSpeaker {
         deferred?.complete(outcome)
     }
 
-    private fun stopInternal() {
+    private fun stopInternal(outcome: ReaderTtsOutcome = ReaderTtsOutcome.Error) {
         runCatching { tts?.stop() }
         val deferred = active
         active = null
         activeId = null
         activeRange = null
-        deferred?.complete(ReaderTtsOutcome.Error)
+        deferred?.complete(outcome)
         abandonFocus()
     }
 
@@ -193,7 +195,7 @@ class ReaderNewsTtsSpeaker(context: Context) : ReaderTtsSpeaker {
             }
             languageTag = tag
         }
-        if (!requestFocus()) return@withContext ReaderTtsOutcome.Unavailable
+        if (!requestFocus()) return@withContext ReaderTtsOutcome.FocusDenied
         val id = "reader-tts-${++sequence}"
         val deferred = CompletableDeferred<ReaderTtsOutcome>()
         active = deferred

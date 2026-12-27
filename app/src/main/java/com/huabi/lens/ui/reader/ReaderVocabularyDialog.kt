@@ -87,7 +87,7 @@ fun ReaderVocabularyDialog(
                     text = stringResource(R.string.reader_lookup_close),
                     onClick = onDismiss,
                     fill = retro.panel,
-                    textColor = retro.titleInk,
+                    textColor = retro.text,
                 )
             },
         ) {

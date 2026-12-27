@@ -351,9 +351,10 @@ fun RetroSupportButton(
 ) {
     val retro = LocalRetroStyle.current
     val bg = fill ?: if (primary) retro.accent else retro.panelSoft
-    val fg = textColor ?: if (primary) retro.titleInk else retro.text
+    val fg = textColor ?: onFillInk(bg)
     RetroButton(
-        onClick = { if (enabled) onClick() },
+        onClick = onClick,
+        enabled = enabled,
         fill = bg,
         modifier = modifier
             .alpha(if (enabled) 1f else 0.5f)
@@ -421,10 +422,15 @@ fun RetroSupportRow(
     Row(
         modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .background(
+                if (selected) retro.soft(retro.accent, light = 0.24f, dark = 0.18f)
+                else Color.Transparent,
+            )
             .then(gesture)
             .semantics {
                 if (checkedState != null) toggleableState = ToggleableState(checkedState)
-                if (selected) this.selected = true
+                if (selected || role == Role.RadioButton) this.selected = selected
             }
             .alpha(if (enabled) 1f else 0.55f)
             .padding(horizontal = 13.dp, vertical = 11.dp),
@@ -442,7 +448,7 @@ fun RetroSupportRow(
                 Icon(
                     painterResource(if (selected) R.drawable.ic_check else iconRes!!),
                     contentDescription = null,
-                    tint = if (selected) retro.titleInk else tint,
+                    tint = if (selected) onFillInk(retro.accent) else tint,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -451,7 +457,7 @@ fun RetroSupportRow(
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                color = if (selected) retro.accentInk else retro.text,
+                color = retro.text,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 19.sp,

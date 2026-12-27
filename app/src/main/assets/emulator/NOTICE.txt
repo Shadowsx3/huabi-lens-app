@@ -1,18 +1,81 @@
-Built-in GBA emulator third-party notices
+Built-in retro emulator third-party notices
 
-The GBA emulator screen uses the following open-source components. No game ROMs
-or BIOS files are included; users add their own .gba files.
+Huabi Lens includes libretro emulator cores for several classic consoles. No
+game ROMs, BIOS files, firmware, encryption keys or system files are included;
+players supply their own legally obtained games and any optional system files.
+The cores are downloaded unmodified from the libretro nightly buildbot for
+Android and packaged per ABI under jniLibs/<abi>/.
 
 LibretroDroid 0.14.0
 Copyright (C) 2019-2024 Filippo Scognamiglio and contributors
 License: GNU General Public License v3.0
 Source: https://github.com/Swordfish90/LibretroDroid
 
-mGBA libretro core (built from mGBA)
-Copyright (C) 2013-2026 Vicki Pfau and contributors
-License: Mozilla Public License 2.0 (with inih under BSD-3-Clause and blip_buf
-under LGPL-2.1 inside the core)
-Source: https://github.com/mgba-emu/mgba
+Bundled libretro cores
+======================
+
+mGBA (Game Boy Advance, Game Boy, Game Boy Color)
+  Core id: mgba
+  Libraries: libmgba_libretro_android.so (arm64-v8a, armeabi-v7a)
+  License: Mozilla Public License 2.0 (MPL-2.0)
+  Source: https://github.com/mgba-emu/mgba
+  Notes: the core bundle includes inih (BSD-3-Clause) and blip_buf (LGPL-2.1).
+
+melonDS DS (Nintendo DS)
+  Core id: melondsds
+  Libraries: libmelondsds_libretro_android.so (arm64-v8a, armeabi-v7a)
+  License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+  Source: https://github.com/JesseTG/melonds-ds
+
+Nestopia (Nintendo Entertainment System)
+  Core id: nestopia
+  Libraries: libnestopia_libretro_android.so (arm64-v8a, armeabi-v7a)
+  License: GNU General Public License v2.0 or later (GPL-2.0-or-later)
+  Source: https://github.com/libretro/nestopia
+  Notes: nes_ntsc is LGPL-2.1-or-later.
+
+bsnes (Super Nintendo Entertainment System)
+  Core id: bsnes
+  Libraries: libbsnes_libretro_android.so (arm64-v8a, armeabi-v7a)
+  License: GNU General Public License v3.0 only (GPL-3.0-only)
+  Source: https://github.com/libretro/bsnes
+  Notes: bundled libco, nall, ruby and hiro are under a permissive ISC-style license.
+
+PCSX-ReARMed (PlayStation)
+  Core id: pcsx_rearmed
+  Libraries: libpcsx_rearmed_libretro_android.so (arm64-v8a, armeabi-v7a)
+  License: GNU General Public License v2.0 or later (GPL-2.0-or-later)
+  Source: https://github.com/libretro/pcsx_rearmed
+
+PPSSPP (PlayStation Portable)
+  Core id: ppsspp
+  Libraries: libppsspp_libretro_android.so (arm64-v8a, armeabi-v7a)
+  License: GNU General Public License v2.0 or later (GPL-2.0-or-later)
+  Source: https://github.com/hrydgard/ppsspp
+  Notes: bundles third-party components such as zlib, Lua 5.4, libdeflate and
+  snappy under compatible permissive licenses.
+
+Azahar (Nintendo 3DS, arm64-v8a only)
+  Core id: azahar
+  Libraries: libazahar_libretro_android.so (arm64-v8a only)
+  License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+  Source: https://github.com/azahar-emu/azahar (master, commit 303e667)
+  Modified build: Azahar's built-in CPU software renderer is enabled for
+  Android (one CMakeLists.txt option change, see
+  tools/patches/azahar-software-renderer.patch in the source repository),
+  so the core renders without OpenGL ES 3.2 shaders. The corresponding
+  source is the upstream commit above plus that patch, which is included
+  with the app's source distribution at
+  https://github.com/Shadowsx3/huabi-lens-app.
+  Notes: based on Citra; embeds third-party components under compatible licenses.
+
+License texts
+=============
+LICENSE-MPL-2.0.txt       Mozilla Public License 2.0 (mGBA)
+LICENSE-GPL-2.0.txt       GNU General Public License v2.0 (Nestopia, PCSX-ReARMed, PPSSPP)
+LICENSE-GPL-3.0.txt       GNU General Public License v3.0 (bsnes, melonDS, Azahar, LibretroDroid)
+LICENSE-LGPL-2.1.txt      GNU Lesser General Public License v2.1 (blip_buf in mGBA, nes_ntsc in Nestopia)
+LICENSE-BSD-3-Clause.txt  BSD 3-Clause License (inih in mGBA)
 
 The full license texts are available from the projects above. Huabi Lens itself
 is distributed under the GNU General Public License v3.0.

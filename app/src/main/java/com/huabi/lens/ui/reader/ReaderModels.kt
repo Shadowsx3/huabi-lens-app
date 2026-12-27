@@ -363,4 +363,48 @@ object ReaderBookLanguage {
 
     fun usesPinyin(code: String?): Boolean =
         SourceLangId.fromCode(code)?.let(::usesPinyin) == true
+
+    private enum class ScriptKind { HANGUL, KANA, HAN }
+
+    private fun scriptKind(text: String): ScriptKind? {
+        var hasHan = false
+        for (ch in text) {
+            val code = ch.code
+            when {
+                code in 0xAC00..0xD7A3 || code in 0x1100..0x11FF || code in 0x3130..0x318F ->
+                    return ScriptKind.HANGUL
+                code in 0x3040..0x30FF -> return ScriptKind.KANA
+                code in 0x4E00..0x9FFF || code in 0x3400..0x4DBF || code == 0x3005 -> hasHan = true
+            }
+        }
+        return if (hasHan) ScriptKind.HAN else null
+    }
+
+    /**
+     * Language to use for a word/sentence lookup inside a book. Language
+     * textbooks often carry English metadata while their examples are
+     * Japanese, Korean or Chinese; trusting the metadata alone would send a
+     * tapped Hangul word to the English dictionary. When the text's script is
+     * unambiguous (Hangul, kana) or matches a CJK book language, route the
+     * lookup there. Han-only text keeps the book language when it is CJK and
+     * otherwise follows the learner's app language, falling back to Japanese.
+     */
+    fun lookupLanguageFor(
+        text: String,
+        bookLanguage: SourceLangId?,
+        appFallback: SourceLangId,
+    ): SourceLangId {
+        val script = scriptKind(text) ?: return bookLanguage ?: appFallback
+        return when (script) {
+            ScriptKind.HANGUL -> SourceLangId.KO
+            ScriptKind.KANA -> SourceLangId.JA
+            ScriptKind.HAN -> when {
+                bookLanguage == SourceLangId.JA ||
+                    bookLanguage == SourceLangId.ZH ||
+                    bookLanguage == SourceLangId.ZH_HANT -> bookLanguage
+                appFallback == SourceLangId.ZH || appFallback == SourceLangId.ZH_HANT -> appFallback
+                else -> SourceLangId.JA
+            }
+        }
+    }
 }

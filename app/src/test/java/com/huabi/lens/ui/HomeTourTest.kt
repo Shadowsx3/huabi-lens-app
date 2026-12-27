@@ -21,7 +21,8 @@ class HomeTourTest {
         assertEquals("only the word-card explainer is anchorless", 1, nullCount)
         val expected = setOf(
             "home.capture", "home.power", "home.gestures", "home.language",
-            "home.reading", "home.configure", "home.learning", "home.tools", "home.support",
+            "home.reading", "home.play", "home.configure", "home.learning", "home.tools",
+            "home.support",
         )
         assertEquals(expected, anchors.toSet())
     }

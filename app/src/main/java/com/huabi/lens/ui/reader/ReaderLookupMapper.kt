@@ -1,6 +1,7 @@
 package com.huabi.lens.ui.reader
 
 import android.content.Context
+import com.huabi.lens.Prefs
 import com.huabi.lens.R
 import com.huabi.lens.language.InflectionTag
 import com.huabi.lens.language.SourceLangId
@@ -45,8 +46,14 @@ object ReaderLookupMapper {
         span: ReaderWordSpan,
         sentence: String? = null,
         sourceLangId: SourceLangId? = null,
-    ): ReaderLookupCardModel =
-        resolveWithLookup(appCtx, span, sentence, sourceLangId) { request ->
+    ): ReaderLookupCardModel {
+        val appLanguage = runCatching { Prefs(appCtx).sourceLangId }.getOrDefault(SourceLangId.JA)
+        val effectiveLang = ReaderBookLanguage.lookupLanguageFor(
+            text = span.surface,
+            bookLanguage = sourceLangId,
+            appFallback = appLanguage,
+        )
+        return resolveWithLookup(appCtx, span, sentence, effectiveLang) { request ->
             SourceWordLookup.resolve(
                 appCtx = appCtx,
                 lookupForm = request.lookupForm,
@@ -58,6 +65,7 @@ object ReaderLookupMapper {
                 sourceLangId = request.sourceLangId,
             )
         }
+    }
 
     /** Seam for tests: builds the same request but lets the caller capture or
      *  stub the shared word lookup. */
@@ -99,7 +107,7 @@ object ReaderLookupMapper {
     ): ReaderLookupCardModel {
         val data = resolved.data
         val word = resolved.word.ifBlank { data.word }.ifBlank { resolved.lookupForm }
-        val reading = data.reading ?: resolved.reading
+        val reading = data.reading ?: resolved.lookupReading ?: resolved.reading
         val senses = data.senses.map { sense ->
             ReaderSenseLine(
                 pos = sense.pos.joinToString(", "),
@@ -161,10 +169,11 @@ object ReaderLookupMapper {
         val sentenceGrammar = grammarPoints.map { point ->
             "${point.pattern} (${point.level}) · ${point.meaning}"
         }
-        val progression = if (inflected && plausible && base.isNotEmpty() && surface.isNotEmpty()) {
-            "$base → $surface"
-        } else {
-            null
+        val progression = when {
+            inflected && plausible && base.isNotEmpty() && surface.isNotEmpty() -> "$base → $surface"
+            sourceLangId == SourceLangId.KO && base.isNotEmpty() && surface.isNotEmpty() && base != surface ->
+                "$base → $surface"
+            else -> null
         }
         val derivations = if (inflected && plausible) derivationChain(appCtx, data.inflectedForms, base, surface) else null
         return ReaderLookupModels.buildModel(
@@ -188,32 +197,16 @@ object ReaderLookupMapper {
         base: String,
         surface: String,
     ): String? {
+        val dictionary = appCtx.getString(R.string.word_popup_dictionary_form)
         val tags = forms.firstOrNull()?.tags.orEmpty()
         if (tags.isNotEmpty()) {
-            val labels = tags.map { tag ->
-                when (tag) {
-                    InflectionTag.TE -> "て Form"
-                    InflectionTag.TA -> "た Form"
-                    InflectionTag.MASU -> "ます Form"
-                    InflectionTag.NEGATIVE -> "Negative"
-                    InflectionTag.CAUSATIVE, InflectionTag.SHORT_CAUSATIVE -> "Causative"
-                    InflectionTag.PASSIVE -> "Passive"
-                    InflectionTag.POTENTIAL -> "Potential"
-                    InflectionTag.VOLITIONAL -> "Volitional"
-                    InflectionTag.IMPERATIVE -> "Imperative"
-                    InflectionTag.BA -> "ば Form"
-                    InflectionTag.TARA -> "たら Form"
-                    InflectionTag.TARI -> "たり Form"
-                    InflectionTag.TAI -> "たい Form"
-                    InflectionTag.SUGIRU, InflectionTag.SUGIRU_KANJI -> "すぎる Form"
-                    InflectionTag.SOU -> "そう Form"
-                    else -> tag.label(appCtx)
-                }
-            }.filter { it.isNotBlank() }
-            if (labels.isNotEmpty()) return "Dictionary Form → " + labels.joinToString(" → ")
+            // Every tag carries its own localized form label or language-
+            // neutral suffix (-て, -ます, -ば...); never hardcode English.
+            val labels = tags.map { it.label(appCtx) }.filter { it.isNotBlank() }.distinct()
+            if (labels.isNotEmpty()) return "$dictionary → " + labels.joinToString(" → ")
         }
         if (base.isNotEmpty() && surface.isNotEmpty() && base != surface) {
-            return "Dictionary Form → $surface"
+            return "$dictionary → $surface"
         }
         return null
     }
@@ -232,13 +225,15 @@ object ReaderLookupMapper {
                     !p.contains("形状詞") && !p.contains("形-な")) -> WordKind.I_ADJECTIVE
             p == "adj-na" || p.contains("na-adjective") || p.contains("adjectival noun") || p.contains("形状詞") ||
                 p.contains("形-な") || p.contains("形.na") -> WordKind.NA_ADJECTIVE
+            // Suru-nouns ("noun or participle which takes the aux. verb suru")
+            // are nouns first; checking verb before noun misclassified them.
+            p == "n" || p.startsWith("n-") || p == "pn" || p == "ctr" ||
+                p.contains("noun") || p.contains("名詞") || p.contains("pronoun") || p.contains("代名詞") ||
+                p.contains("counter") || p.contains("助数詞") -> WordKind.NOUN
             p.contains("verb") || p.contains("動詞") || p.contains("godan") || p.contains("ichidan") ||
                 p.contains("v5") || p.contains("v1") || p.contains("vs-") || p.contains("vk") ||
                 p == "vs" || p == "vk" || p == "vz" || p == "vi" || p == "vt" ||
                 p.startsWith("v-") || p == "aux-v" || p.contains("する") || p.contains("来る") -> WordKind.VERB
-            p == "n" || p.startsWith("n-") || p == "pn" || p == "ctr" ||
-                p.contains("noun") || p.contains("名詞") || p.contains("pronoun") || p.contains("代名詞") ||
-                p.contains("counter") || p.contains("助数詞") -> WordKind.NOUN
             p == "adv" || p == "prt" || p == "exp" || p == "conj" || p == "int" || p == "pref" ||
                 p == "suf" || p == "cop" || p == "aux" ||
                 p.contains("adverb") || p.contains("副詞") || p.contains("particle") || p.contains("助詞") ||
@@ -260,6 +255,16 @@ object ReaderLookupMapper {
         if (base == "いい" || base == "よい") {
             val forms = listOf("いい", "よい", "よく", "よかっ", "よけれ", "よさ", "よそう", "い")
             return forms.any { surface.startsWith(it) } || surface.startsWith("よ")
+        }
+        // Compound いい-adjectives (かっこいい, 気持ちいい) inflect like よい:
+        // stem かっこよ + かった / く / くて / ければ.
+        if (base.endsWith("いい")) {
+            val stem = base.dropLast(2) + "よ"
+            if (surface.startsWith(stem)) {
+                val suffix = surface.removePrefix(stem)
+                return suffix in setOf("い", "く", "くて", "かった", "ければ", "さ", "そう") ||
+                    suffix.startsWith("く") || suffix.startsWith("かっ") || suffix.startsWith("けれ")
+            }
         }
         if (base.length < 2 || !base.endsWith("い")) return false
         val stem = base.dropLast(1)

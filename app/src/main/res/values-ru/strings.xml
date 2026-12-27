@@ -31,7 +31,7 @@
 
     <string name="accessibility_dialog_title">Требуется разрешение на специальные возможности</string>
 
-    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> требуется разрешение на специальные возможности, чтобы делать снимки экрана игры на верхнем экране, оставаясь открытым на нижнем.\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> не считывает содержимое интерфейса, не отслеживает ввод и не получает доступ к личным данным — снимки экрана делаются только когда вы нажимаете «Перевести» или запускаете режим реального времени.\n\nПерейдите в Настройки → Специальные возможности → Скачанные приложения → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → Включить.</string>
+    <string name="accessibility_dialog_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> требуется разрешение на специальные возможности, чтобы делать снимки экрана игры на верхнем экране, оставаясь открытым на нижнем.\n\n<xliff:g id="app_name2" example="Huabi Lens">Huabi Lens</xliff:g> не считывает содержимое интерфейса, не отслеживает ввод и не получает доступ к личным данным · снимки экрана делаются только когда вы нажимаете «Перевести» или запускаете режим реального времени.\n\nПерейдите в Настройки → Специальные возможности → Скачанные приложения → <xliff:g id="app_name3" example="Huabi Lens">Huabi Lens</xliff:g> → Включить.</string>
 
     <string name="accessibility_dialog_open">Открыть настройки специальных возможностей</string>
 
@@ -255,7 +255,7 @@
 
     <string name="pack_upgrade_mandatory_title">Требуется обновление</string>
 
-    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nЭто обновление обязательно — установленная версия больше не поддерживается. Обновите сейчас или удалите пакет, чтобы выбрать другой язык.</string>
+    <string name="pack_upgrade_mandatory_message"><xliff:g id="pack_list" example="Game Language (Japanese)">%1$s</xliff:g>\n\nЭто обновление обязательно · установленная версия больше не поддерживается. Обновите сейчас или удалите пакет, чтобы выбрать другой язык.</string>
 
     <string name="pack_upgrade_button_delete">Удалить</string>
 
@@ -273,7 +273,7 @@
 
     <string name="lang_section_update_packs_title">Обновить языковые пакеты</string>
     <string name="lang_section_offline_models_title">Скачать офлайн-модели</string>
-    <string name="lang_section_offline_models_subtitle">Офлайн-перевод (<xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g>) не скачан. Приложение по-прежнему работает онлайн.</string>
+    <string name="lang_section_offline_models_subtitle">Офлайн-перевод <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> ещё не скачан. Скачайте офлайн-модель, чтобы переводить без подключения. Онлайн-перевод отключён, пока вы не добавите сервис.</string>
 
     <string name="settings_no_displays_found">Экраны не найдены</string>
 
@@ -289,14 +289,14 @@
          TRANSLATION FALLBACK NOTES
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="note_mlkit_no_internet">⚠ Нет подключения к интернету — показан офлайн-перевод (более низкое качество).</string>
+    <string name="note_mlkit_no_internet">⚠ Нет подключения к интернету · показан офлайн-перевод (более низкое качество).</string>
 
-    <string name="note_mlkit_service_unavailable">⚠ Сервис перевода недоступен — показан офлайн-перевод (более низкое качество).</string>
+    <string name="note_mlkit_service_unavailable">⚠ Сервис перевода недоступен · показан офлайн-перевод (более низкое качество).</string>
     <string name="note_mlkit_service_cooldown">⚠ Сервис перевода временно недоступен. Показан офлайн-перевод (более низкое качество) до <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_quota_exhausted">⚠ Квота перевода исчерпана. Показан офлайн-перевод (более низкое качество) до <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>.</string>
     <string name="note_mlkit_account_issue">⚠ Проблема с аккаунтом сервиса перевода (оплата или баланс). Показан офлайн-перевод (более низкое качество). Проверьте сервис в настройках.</string>
 
-    <string name="note_low_memory_fallback">⚠ Недостаточно памяти — показан офлайн-перевод (более низкое качество).</string>
+    <string name="note_low_memory_fallback">⚠ Недостаточно памяти · показан офлайн-перевод (более низкое качество).</string>
 
     <string name="translation_source_label">Перевод: <xliff:g id="backend_name" example="DeepL">%1$s</xliff:g></string>
 
@@ -324,11 +324,11 @@
 
     <string name="error_live_mode_unsupported_backend">Режим реального времени недоступен при текущем способе захвата экрана.</string>
 
-    <string name="error_screen_capture_denied">Режим реального времени остановлен — в разрешении на захват экрана отказано.</string>
+    <string name="error_screen_capture_denied">Режим реального времени остановлен · в разрешении на захват экрана отказано.</string>
 
-    <string name="error_single_app_not_fullscreen">Перевод приостановлен — захватываемое приложение не занимает весь экран. Перевод возобновится, когда приложение снова развернётся на весь экран.</string>
+    <string name="error_single_app_not_fullscreen">Перевод приостановлен · захватываемое приложение не занимает весь экран. Перевод возобновится, когда приложение снова развернётся на весь экран.</string>
 
-    <string name="error_capture_blocked_secure">Ничего не удаётся прочитать — защищённое содержимое блокирует захват экрана.</string>
+    <string name="error_capture_blocked_secure">Ничего не удаётся прочитать · защищённое содержимое блокирует захват экрана.</string>
 
     <string name="probe_initializing">Инициализация…</string>
 
@@ -336,9 +336,9 @@
 
     <string name="slow_ocr_prompt_title">Распознавание текста идёт медленно</string>
 
-    <string name="slow_ocr_prompt_message">На этом устройстве чтение экрана занимает много времени. Переключитесь на быстрый модуль, чтобы ускорить обработку, — качество распознавания при этом может немного снизиться. Сменить выбор можно в любой момент в настройках:\n\n<xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="section" example="Capture &amp; overlay">%2$s</xliff:g> → <xliff:g id="ocr_header" example="Text recognition (OCR)">%3$s</xliff:g></string>
+    <string name="slow_ocr_prompt_message">На этом устройстве чтение экрана занимает много времени. Переключитесь на быстрый модуль, чтобы ускорить обработку, · качество распознавания при этом может немного снизиться. Сменить выбор можно в любой момент в настройках:\n\n<xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="section" example="Capture &amp; overlay">%2$s</xliff:g> → <xliff:g id="ocr_header" example="Text recognition (OCR)">%3$s</xliff:g></string>
 
-    <string name="slow_ocr_prompt_message_camera">На этом устройстве чтение текста с камеры занимает много времени. Переключитесь на быстрый модуль, чтобы ускорить обработку, — качество распознавания при этом может немного снизиться. Модуль для камеры можно сменить в любой момент значком настроек на этом экране.</string>
+    <string name="slow_ocr_prompt_message_camera">На этом устройстве чтение текста с камеры занимает много времени. Переключитесь на быстрый модуль, чтобы ускорить обработку, · качество распознавания при этом может немного снизиться. Модуль для камеры можно сменить в любой момент значком настроек на этом экране.</string>
 
     <string name="slow_ocr_prompt_switch">Использовать быстрый модуль</string>
 
@@ -428,7 +428,7 @@
 
     <string name="label_add_custom_region_title">Добавить свою область</string>
 
-    <string name="label_region_drag_hint">Перетащите рамку области на экране игры, чтобы выбрать нужный участок. Перетаскивайте верхний или нижний край, а чтобы переместить всю рамку — тяните за середину.</string>
+    <string name="label_region_drag_hint">Перетащите рамку области на экране игры, чтобы выбрать нужный участок. Перетаскивайте верхний или нижний край, а чтобы переместить всю рамку · тяните за середину.</string>
 
     <string name="label_region_name">Название области</string>
 
@@ -562,7 +562,7 @@
 
     <string name="anki_card_type_picker_loading">Загрузка типов карточек…</string>
 
-    <string name="anki_page_description"><xliff:g id="brand_anki" example="Anki">Anki</xliff:g> — популярное бесплатное приложение для карточек, которое помогает запоминать слова и многое другое. В нём используется интервальное повторение: каждая карточка появляется как раз тогда, когда вы вот-вот её забудете, поэтому трудный материал вы повторяете часто, а лёгкий — редко.</string>
+    <string name="anki_page_description"><xliff:g id="brand_anki" example="Anki">Anki</xliff:g> · популярное бесплатное приложение для карточек, которое помогает запоминать слова и многое другое. В нём используется интервальное повторение: каждая карточка появляется как раз тогда, когда вы вот-вот её забудете, поэтому трудный материал вы повторяете часто, а лёгкий · редко.</string>
 
     <string name="anki_app_row_label">Приложение <xliff:g id="brand_anki" example="Anki">Anki</xliff:g></string>
 
@@ -665,7 +665,7 @@
 
     <string name="anki_game_audio_row_subtitle">Сохранять последние несколько минут звука игры, чтобы новые карточки предложений могли использовать настоящую озвучку</string>
 
-    <string name="anki_game_audio_permission_denied">В разрешении отказано — запись звука игры остаётся выключенной</string>
+    <string name="anki_game_audio_permission_denied">В разрешении отказано · запись звука игры остаётся выключенной</string>
 
     <string name="anki_audio_offer_title">Записывать звук игры?</string>
 
@@ -675,7 +675,7 @@
 
     <string name="audio_source_game_ready">Из недавней игры</string>
 
-    <string name="audio_source_game_enable_hint">Запись не ведётся — включите, чтобы записывать звук игры для будущих карточек</string>
+    <string name="audio_source_game_enable_hint">Запись не ведётся · включите, чтобы записывать звук игры для будущих карточек</string>
 
     <string name="game_audio_zoom_hint">Сведите или разведите пальцы, чтобы показать больше или меньше аудио</string>
 
@@ -703,19 +703,19 @@
 
     <string name="anki_card_type_edit_mapping_row_label">Изменить сопоставление полей</string>
 
-    <string name="anki_field_mapping_title">Настроить <xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g></string>
+    <string name="anki_field_mapping_title">Настроить <xliff:g id="card_type_name" example="шаблон предложений sentence">%1$s</xliff:g></string>
 
     <string name="anki_field_mapping_save">Сохранить</string>
 
     <string name="anki_field_mapping_unconfigured">Настройте поля для этого типа карточки перед отправкой</string>
 
-    <string name="anki_first_field_unmapped">Сопоставьте поле «<xliff:g id="field_name" example="Key">%1$s</xliff:g>» — по нему <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> определяет заметку.</string>
+    <string name="anki_first_field_unmapped">Сопоставьте поле «<xliff:g id="field_name" example="Key">%1$s</xliff:g>» · по нему <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> определяет заметку.</string>
 
     <string name="anki_first_field_empty">Поле «<xliff:g id="field_name" example="Key">%1$s</xliff:g>» пусто на этой карточке. <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> определяет заметку по первому полю, поэтому оно должно быть заполнено на каждой карточке.</string>
 
     <string name="anki_models_unavailable">Не удалось загрузить типы карточек из приложения <xliff:g id="brand_anki" example="Anki">Anki</xliff:g>. Повторите чуть позже.</string>
 
-    <string name="anki_card_type_basic_no_mapping">Базовым типам карточек не нужно сопоставление полей — «Лицевая» и «Оборотная» заполняются автоматически в зависимости от того, сохраняете вы слово или предложение.</string>
+    <string name="anki_card_type_basic_no_mapping">Базовым типам карточек не нужно сопоставление полей · «Лицевая» и «Оборотная» заполняются автоматически в зависимости от того, сохраняете вы слово или предложение.</string>
 
     <string name="anki_content_source_pick_title">Сопоставить «<xliff:g id="field_name" example="Expression">%1$s</xliff:g>»</string>
 
@@ -726,7 +726,7 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_none">Пусто</string>
-    <string name="anki_content_none_desc">Ничего не отправляет — поле <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> остаётся пустым.</string>
+    <string name="anki_content_none_desc">Ничего не отправляет · поле <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> остаётся пустым.</string>
 
     <string name="anki_content_expression">Слово / лемма</string>
     <string name="anki_content_expression_desc">Словарная форма выделенного слова, без скобок. Пример: 聞く</string>
@@ -771,20 +771,20 @@
     <string name="anki_content_words_table_desc">Отформатированный список всех слов, которые <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> обнаружил в предложении, с чтениями и определениями.</string>
 
     <string name="anki_content_pitch_position">Позиция тонального ударения</string>
-    <string name="anki_content_pitch_position_desc">Позиции понижения тона для выделенного слова, через запятую. Для поля «PitchPosition» в <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> или «PAOverride» в <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>. Пример: 0,2</string>
+    <string name="anki_content_pitch_position_desc">Позиции понижения тона для выделенного слова, через запятую. Для поля «PitchPosition» в <xliff:g id="brand_lapis" example="шаблон предложений">шаблон предложений</xliff:g> или «PAOverride» в <xliff:g id="brand_jpmn" example="шаблон майнинга">шаблон майнинга</xliff:g>. Пример: 0,2</string>
 
     <string name="anki_content_frequency_values">Список частотности</string>
-    <string name="anki_content_frequency_values_desc">Оценка ★ и все значения частотных словарей для выделенного слова в виде списка. Для поля «Frequency» в <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_frequency_values_desc">Оценка ★ и все значения частотных словарей для выделенного слова в виде списка. Для поля «Frequency» в <xliff:g id="brand_lapis" example="шаблон предложений">шаблон предложений</xliff:g>.</string>
 
-    <string name="anki_content_frequency_stylized">Список частотности (стиль JPMN)</string>
-    <string name="anki_content_frequency_stylized_desc">Тот же список частотности в фирменном оформлении <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> для его поля «FrequenciesStylized». Используйте только на карточках <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_stylized">Список частотности (стиль шаблон майнинга)</string>
+    <string name="anki_content_frequency_stylized_desc">Тот же список частотности в фирменном оформлении <xliff:g id="brand_jpmn" example="шаблон майнинга">шаблон майнинга</xliff:g> для его поля «FrequenciesStylized». Используйте только на карточках <xliff:g id="brand_jpmn" example="шаблон майнинга">шаблон майнинга</xliff:g>.</string>
 
     <string name="anki_content_frequency_harmonic">Число для сортировки по частотности</string>
-    <string name="anki_content_frequency_harmonic_desc">Одно число для упорядочивания карточек по частотности — среднее гармоническое частотностей слова по словарям (меньше = чаще). Для поля «FreqSort» в <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> или «FrequencySort» в <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_harmonic_desc">Одно число для упорядочивания карточек по частотности · среднее гармоническое частотностей слова по словарям (меньше = чаще). Для поля «FreqSort» в <xliff:g id="brand_lapis" example="шаблон предложений">шаблон предложений</xliff:g> или «FrequencySort» в <xliff:g id="brand_jpmn" example="шаблон майнинга">шаблон майнинга</xliff:g>.</string>
     <string name="anki_content_glossary">Определения (формат <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_desc">Определения выделенного слова из всех словарей в том виде, в каком их записывает <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. Для типов карточек, рассчитанных на <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, например для поля «Glossary» в <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_desc">Определения выделенного слова из всех словарей в том виде, в каком их записывает <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. Для типов карточек, рассчитанных на <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, например для поля «Glossary» в <xliff:g id="brand_lapis" example="шаблон предложений">шаблон предложений</xliff:g>.</string>
     <string name="anki_content_glossary_primary">Основной словарь (формат <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_primary_desc">Только первый в заданном вами порядке словарь, где есть выделенное слово, в том виде, в каком его записывает <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. Для поля «MainDefinition» в <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_primary_desc">Только первый в заданном вами порядке словарь, где есть выделенное слово, в том виде, в каком его записывает <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. Для поля «MainDefinition» в <xliff:g id="brand_lapis" example="шаблон предложений">шаблон предложений</xliff:g>.</string>
     <string name="anki_content_notes">Примечания</string>
     <string name="anki_content_notes_desc">Примечание, которое вы пишете на карточке перед сохранением. Пусто, если вы ничего не написали.</string>
 
@@ -793,13 +793,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">Маркер карточки лексики (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">Выдаёт «x» только при отправке в режиме слова — используйте для полей шаблона, например «Is Vocabulary Card» в <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g>.</string>
+    <string name="anki_content_flag_vocabulary_desc">Выдаёт «x» только при отправке в режиме слова · используйте для полей шаблона, например «Is Vocabulary Card» в <xliff:g id="brand_migaku" example="шаблон лексики">шаблон лексики</xliff:g>.</string>
 
     <string name="anki_content_flag_sentence">Маркер карточки предложения (x)</string>
-    <string name="anki_content_flag_sentence_desc">Выдаёт «x» только при отправке в режиме предложения — используйте для полей шаблона, например «IsSentenceCard» в <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> или <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_sentence_desc">Выдаёт «x» только при отправке в режиме предложения · используйте для полей шаблона, например «IsSentenceCard» в <xliff:g id="brand_lapis" example="шаблон предложений">шаблон предложений</xliff:g> или <xliff:g id="brand_jpmn" example="шаблон майнинга">шаблон майнинга</xliff:g>.</string>
 
     <string name="anki_content_flag_targeted_sentence">Маркер карточки целевого предложения (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">Выдаёт «x» при отправке предложений с выделенным целевым словом — используйте для «IsTargetedSentenceCard» в <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_targeted_sentence_desc">Выдаёт «x» при отправке предложений с выделенным целевым словом · используйте для «IsTargetedSentenceCard» в <xliff:g id="brand_jpmn" example="шаблон майнинга">шаблон майнинга</xliff:g>.</string>
 
     <string name="anki_content_flag_always_on">Постоянный маркер (x)</string>
     <string name="anki_content_flag_always_on_desc">Всегда выдаёт «x». Используйте для полей шаблона, которые нужно включить безусловно.</string>
@@ -847,7 +847,7 @@
 
     <string name="deepl_settings_get_key_subtitle">Бесплатный тариф включает 500 000 символов в месяц, но для регистрации нужна банковская карта</string>
 
-    <string name="deepl_settings_about"><xliff:g id="brand_deepl" example="DeepL">DeepL</xliff:g> — сервис перевода, известный высоким качеством, особенно для европейских языков.</string>
+    <string name="deepl_settings_about"><xliff:g id="brand_deepl" example="DeepL">DeepL</xliff:g> · сервис перевода, известный высоким качеством, особенно для европейских языков.</string>
     <string name="llm_backend_preset_custom">Свой</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
@@ -865,7 +865,7 @@
 
     <string name="llm_backend_base_url_custom_hint">Введите URL вашего сервера</string>
 
-    <string name="llm_backend_base_url_invalid">Используйте https:// — http:// допустим только для локального адреса или адреса в сети LAN</string>
+    <string name="llm_backend_base_url_invalid">Используйте https:// · http:// допустим только для локального адреса или адреса в сети LAN</string>
 
     <string name="llm_backend_get_key_title_fmt">Получить API-ключ <xliff:g id="backend_name" example="OpenAI">%1$s</xliff:g></string>
     <string name="llm_backend_thinking_title">Режим рассуждений</string>
@@ -906,7 +906,7 @@
 
     <string name="llm_prompt_row_system_title">Системный промпт</string>
 
-    <string name="llm_prompt_row_system_subtitle">Роль и инструкции, отправляемые ИИ-переводчикам — облачным и локальным.</string>
+    <string name="llm_prompt_row_system_subtitle">Роль и инструкции, отправляемые ИИ-переводчикам · облачным и локальным.</string>
 
     <string name="llm_prompt_row_translation_title">Промпт перевода</string>
 
@@ -952,11 +952,11 @@
 
     <string name="llm_prompt_fatal_blank">Промпт не может быть пустым.</string>
 
-    <string name="llm_prompt_fatal_missing_text">Промпт должен содержать {text} — без него фраза для перевода не будет отправлена модели.</string>
+    <string name="llm_prompt_fatal_missing_text">Промпт должен содержать {text} · без него фраза для перевода не будет отправлена модели.</string>
 
-    <string name="llm_prompt_fatal_missing_strings">Промпт должен содержать {strings} — без него фразы для перевода не будут отправлены модели.</string>
+    <string name="llm_prompt_fatal_missing_strings">Промпт должен содержать {strings} · без него фразы для перевода не будут отправлены модели.</string>
 
-    <string name="llm_prompt_fatal_missing_word">Промпт должен содержать {word} — без него модель не узнает, о каком слове вы спросили.</string>
+    <string name="llm_prompt_fatal_missing_word">Промпт должен содержать {word} · без него модель не узнает, о каком слове вы спросили.</string>
 
     <string name="llm_prompt_warning_title">Проверьте этот промпт</string>
 
@@ -966,7 +966,7 @@
 
     <string name="llm_prompt_advisory_missing_count">Отсутствует {N}: модель не узнает, сколько фраз ожидать.</string>
 
-    <string name="llm_prompt_advisory_foreign_token">Этот промпт не заполняет <xliff:g id="keyword" example="{text}">%1$s</xliff:g> — ключевое слово будет отправлено как обычный текст.</string>
+    <string name="llm_prompt_advisory_foreign_token">Этот промпт не заполняет <xliff:g id="keyword" example="{text}">%1$s</xliff:g> · ключевое слово будет отправлено как обычный текст.</string>
 
     <string name="llm_prompt_advisory_too_long">Этот промпт очень длинный. Локальные модели могут замедлиться или исчерпать контекст.</string>
 
@@ -1115,7 +1115,7 @@
 
     <string name="qwen_mnn_metered_warning_title">Скачать по лимитному подключению?</string>
 
-    <string name="qwen_mnn_metered_warning_message">Размер <xliff:g id="brand_qwen" example="Qwen 2.5 1.5B (MNN)">Qwen 2.5 1.5B (MNN)</xliff:g> — <xliff:g id="download_size" example="1.2 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
+    <string name="qwen_mnn_metered_warning_message">Размер <xliff:g id="brand_qwen" example="Qwen 2.5 1.5B (MNN)">Qwen 2.5 1.5B (MNN)</xliff:g> · <xliff:g id="download_size" example="1.2 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
 
     <string name="qwen_mnn_disable_keep">Только отключить</string>
     <string name="qwen_mnn_disable_delete">Удалить модель</string>
@@ -1140,7 +1140,7 @@
 
     <string name="qwen35_2b_mnn_metered_warning_title">Скачать по лимитному подключению?</string>
 
-    <string name="qwen35_2b_mnn_metered_warning_message">Размер <xliff:g id="brand_qwen" example="Qwen 3.5 2B">Qwen 3.5 2B</xliff:g> — <xliff:g id="download_size" example="1.3 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
+    <string name="qwen35_2b_mnn_metered_warning_message">Размер <xliff:g id="brand_qwen" example="Qwen 3.5 2B">Qwen 3.5 2B</xliff:g> · <xliff:g id="download_size" example="1.3 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
 
     <string name="qwen35_2b_mnn_disable_keep">Только отключить</string>
     <string name="qwen35_2b_mnn_disable_delete">Удалить модель</string>
@@ -1167,7 +1167,7 @@
 
     <string name="gemma_e2b_mnn_metered_warning_title">Скачать по лимитному подключению?</string>
 
-    <string name="gemma_e2b_mnn_metered_warning_message">Размер <xliff:g id="brand_gemma" example="Gemma 4 E2B">Gemma 4 E2B</xliff:g> — <xliff:g id="download_size" example="2.1 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
+    <string name="gemma_e2b_mnn_metered_warning_message">Размер <xliff:g id="brand_gemma" example="Gemma 4 E2B">Gemma 4 E2B</xliff:g> · <xliff:g id="download_size" example="2.1 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
 
     <string name="gemma_e2b_mnn_disable_keep">Только отключить</string>
     <string name="gemma_e2b_mnn_disable_delete">Удалить модель</string>
@@ -1183,7 +1183,7 @@
     <string name="hymt2_disable_message">Модель размером <xliff:g id="disk_size" example="1.5 GB">%1$s</xliff:g> установлена. Вы можете оставить её на потом или удалить, чтобы освободить место.</string>
     <string name="hymt2_download_failed">Ошибка скачивания: <xliff:g id="error_message" example="Network unreachable">%1$s</xliff:g></string>
     <string name="hymt2_metered_warning_title">Скачать по лимитному подключению?</string>
-    <string name="hymt2_metered_warning_message">Размер <xliff:g id="brand_hymt2" example="Hy-MT2">Hy-MT2</xliff:g> — <xliff:g id="download_size" example="1.5 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
+    <string name="hymt2_metered_warning_message">Размер <xliff:g id="brand_hymt2" example="Hy-MT2">Hy-MT2</xliff:g> · <xliff:g id="download_size" example="1.5 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
     <string name="hymt2_disable_keep">Только отключить</string>
     <string name="hymt2_disable_delete">Удалить модель</string>
     <string name="hymt_status_not_downloaded">Требуется <xliff:g id="ram" example="4 GB">%1$s</xliff:g> памяти, <xliff:g id="disk_size" example="1.5 GB">%2$s</xliff:g> в хранилище</string>
@@ -1204,7 +1204,7 @@
 
     <string name="hymt_metered_warning_title">Скачать по лимитному подключению?</string>
 
-    <string name="hymt_metered_warning_message">Размер <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> — <xliff:g id="download_size" example="1.5 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
+    <string name="hymt_metered_warning_message">Размер <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> · <xliff:g id="download_size" example="1.5 GB">%1$s</xliff:g>. Это подключение отмечено как лимитное. Продолжить?</string>
 
     <string name="hymt_disable_keep">Только отключить</string>
     <string name="hymt_disable_delete">Удалить модель</string>
@@ -1217,7 +1217,7 @@
 
     <string name="hymt_legal_message">Модель <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> от <xliff:g id="brand_tencent" example="Tencent">Tencent</xliff:g> лицензирована в соответствии с <xliff:g id="license_name" example="Tencent HY Community License Agreement">Tencent HY Community License Agreement</xliff:g>. Эта лицензия исключает использование в Европейском союзе, Великобритании и Южной Корее.\n\nНажимая «Согласен», вы подтверждаете и гарантируете, что:\n\n(1) вы в настоящее время не проживаете и не находитесь в ЕС, Великобритании или Южной Корее.\n\n(2) вы не будете использовать результаты работы этой модели для улучшения какой-либо другой модели ИИ (согласно <xliff:g id="license_section" example="§5(b)">§5(b)</xliff:g> лицензии).</string>
 
-    <string name="hymt_legal_agree">Согласен — включить <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
+    <string name="hymt_legal_agree">Согласен · включить <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
 
     <string name="hymt_legal_cancel">Отмена</string>
 
@@ -1256,17 +1256,17 @@
          WARNING-TONE LLM STATUS LINE
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="llm_status_low_memory_badge">Недостаточно памяти — перевод через запасной вариант</string>
+    <string name="llm_status_low_memory_badge">Недостаточно памяти · перевод через запасной вариант</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          FLOATING-ICON MENU WARNING PILL
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="degraded_warning_offline">Офлайн — качество перевода снижено</string>
+    <string name="degraded_warning_offline">Офлайн · качество перевода снижено</string>
     <string name="degraded_warning_cooldown">Сервис недоступен до <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>. Качество снижено</string>
     <string name="degraded_warning_quota">Квота исчерпана до <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>. Качество снижено</string>
     <string name="degraded_warning_account">Проблема с аккаунтом сервиса. Качество снижено</string>
-    <string name="degraded_warning_low_memory">Недостаточно памяти — качество перевода снижено</string>
+    <string name="degraded_warning_low_memory">Недостаточно памяти · качество перевода снижено</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          TRANSLATION ERROR PILL
@@ -1460,7 +1460,7 @@
 
     <string name="settings_hide_overlays_during_auto_mode">Скрывать наложения в авторежиме</string>
 
-    <string name="settings_hide_overlays_ignored_multi_display">Игнорируется, когда выбрано более одного экрана — наложения отображаются на каждом.</string>
+    <string name="settings_hide_overlays_ignored_multi_display">Игнорируется, когда выбрано более одного экрана · наложения отображаются на каждом.</string>
 
     <string name="settings_touches_refresh_title">Касание экрана обновляет перевод</string>
 
@@ -1570,7 +1570,7 @@
 
     <string name="crash_email_subject">Сбой <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> – v<xliff:g id="version" example="2.2.0">%1$s</xliff:g></string>
 
-    <string name="crash_email_body">Шаги для воспроизведения:\n\n(Необязательно — опишите, что вы делали, когда это произошло.)\n\nИнформация об устройстве включена в прикреплённый файл.</string>
+    <string name="crash_email_body">Шаги для воспроизведения:\n\n(Необязательно · опишите, что вы делали, когда это произошло.)\n\nИнформация об устройстве включена в прикреплённый файл.</string>
 
     <string name="crash_email_chooser_title">Отправить отчёт о сбое</string>
 
@@ -1622,7 +1622,7 @@
 
     <string name="update_none_title">Обновлений нет</string>
 
-    <string name="update_none_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> <xliff:g id="version" example="2.4.1">%1$s</xliff:g> — последняя версия.</string>
+    <string name="update_none_message"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> <xliff:g id="version" example="2.4.1">%1$s</xliff:g> · последняя версия.</string>
 
     <string name="update_check_failed_title">Не удалось проверить обновления</string>
 
@@ -1760,7 +1760,7 @@
         <item quantity="many"><xliff:g id="count" example="5">%d</xliff:g> словарей нужно импортировать заново</item>
         <item quantity="other"><xliff:g id="count" example="1.5">%d</xliff:g> словаря нужно импортировать заново</item>
     </plurals>
-    <string name="yomitan_page_description">Словари Yomitan — это созданные сообществом файлы словарей, которые использует расширение Yomitan для браузера. Среди возможностей — дополнительные словари, данные о частотности и тональное ударение. Импортируйте словарь (.zip) или экспорт коллекции словарей Yomitan (.json) кнопкой «+», и Huabi Lens органично встроит его по всему приложению.</string>
+    <string name="yomitan_page_description">Словари Yomitan · это созданные сообществом файлы словарей, которые использует расширение Yomitan для браузера. Среди возможностей · дополнительные словари, данные о частотности и тональное ударение. Импортируйте словарь (.zip) или экспорт коллекции словарей Yomitan (.json) кнопкой «+», и Huabi Lens органично встроит его по всему приложению.</string>
 
     <string name="yomitan_outdated_label">После обновления приложения нужен повторный импорт. Нажмите, чтобы импортировать файл снова.</string>
 
@@ -1868,7 +1868,7 @@
 
     <string name="yomitan_delete_message">Это удалит импортированный словарь из приложения.</string>
 
-    <string name="yomitan_delete_message_multi">Этот словарь находится в нескольких разделах — он будет удалён из всех.</string>
+    <string name="yomitan_delete_message_multi">Этот словарь находится в нескольких разделах · он будет удалён из всех.</string>
 
     <string name="yomitan_delete_confirm">Удалить</string>
 
@@ -2035,7 +2035,7 @@
 
     <string name="image_import_page_grid_cd">Показать все страницы</string>
 
-    <string name="slow_ocr_prompt_message_import">На этом устройстве чтение текста из этого файла занимает много времени. Переключитесь на быстрый модуль, чтобы ускорить обработку, — качество распознавания при этом может немного снизиться. Модуль этого инструмента можно сменить в любой момент значком настроек на этом экране.</string>
+    <string name="slow_ocr_prompt_message_import">На этом устройстве чтение текста из этого файла занимает много времени. Переключитесь на быстрый модуль, чтобы ускорить обработку, · качество распознавания при этом может немного снизиться. Модуль этого инструмента можно сменить в любой момент значком настроек на этом экране.</string>
 
     <string name="settings_cell_camera">Камера</string>
 
@@ -2055,7 +2055,7 @@
 
     <string name="camera_back_cd">Назад</string>
 
-    <string name="camera_no_text_hint">Читаемый текст не найден — подойдите ближе или коснитесь для фокусировки</string>
+    <string name="camera_no_text_hint">Читаемый текст не найден · подойдите ближе или коснитесь для фокусировки</string>
 
     <string name="camera_pause_cd">Приостановить автоперевод</string>
 
@@ -2084,7 +2084,7 @@
     <string name="settings_hotkeys_furigana">Фуригана</string>
     <string name="settings_hotkeys_pinyin">Пиньинь</string>
 
-    <string name="settings_anki_digest">Колода <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Тип карточки <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">Колода <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Тип карточки <xliff:g id="card_type_name" example="шаблон предложений sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">По умолчанию</string>
     <string name="settings_anki_setup_summary">Карточки из слов и предложений</string>
 
@@ -2135,7 +2135,7 @@
 
     <string name="tts_language_unsupported_dialog_title">Язык не поддерживается</string>
 
-    <string name="tts_language_unsupported_with_engine_message">Активный движок — <xliff:g id="engine_name" example="Google TTS">%1$s</xliff:g>, но он не поддерживает <xliff:g id="source_language" example="Japanese">%2$s</xliff:g>.</string>
+    <string name="tts_language_unsupported_with_engine_message">Активный движок · <xliff:g id="engine_name" example="Google TTS">%1$s</xliff:g>, но он не поддерживает <xliff:g id="source_language" example="Japanese">%2$s</xliff:g>.</string>
 
     <string name="tts_language_unsupported_unknown_engine_message">Активный движок синтеза речи не поддерживает <xliff:g id="source_language" example="Japanese">%1$s</xliff:g>.</string>
 
@@ -2181,7 +2181,7 @@
          SETTINGS — Capture Display section
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="capture_display_row_label">Экран <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">Экран <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states)
@@ -2400,7 +2400,7 @@
     <string name="voice_service_remove_confirm_message">Его API-ключ будет удалён, а все языки, использующие один из его голосов, вернутся к голосу устройства.</string>
     <string name="voice_service_cannot_save_title">Пока нельзя сохранить</string>
     <string name="voice_service_issue_bad_url">URL запроса должен быть адресом https или адресом http в вашей локальной сети.</string>
-    <string name="voice_service_issue_no_text">Запрос должен содержать {text} — в URL или в теле.</string>
+    <string name="voice_service_issue_no_text">Запрос должен содержать {text} · в URL или в теле.</string>
     <string name="voice_service_issue_text_in_header">{text} и {instructions} нельзя указывать в строке заголовка.</string>
     <string name="voice_service_issue_header_not_ascii">API-ключ содержит символ, который нельзя отправить. Вставьте ключ снова без пробелов и переносов строк.</string>
     <string name="voice_service_issue_no_model">Выберите модель.</string>

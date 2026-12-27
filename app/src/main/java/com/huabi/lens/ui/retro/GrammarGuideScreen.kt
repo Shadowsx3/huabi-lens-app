@@ -408,6 +408,14 @@ private fun GrammarPointCard(
                         fontSize = 13.sp,
                         lineHeight = 19.sp,
                     )
+                    if (example.pinyin.isNotBlank()) {
+                        Text(
+                            "   ${example.pinyin}",
+                            color = retro.textHint,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                        )
+                    }
                     if (example.en.isNotBlank()) {
                         Text(
                             "   ${example.en}",

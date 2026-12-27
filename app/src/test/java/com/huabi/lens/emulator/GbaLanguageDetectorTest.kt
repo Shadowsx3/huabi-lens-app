@@ -41,6 +41,14 @@ class GbaLanguageDetectorTest {
     }
 
     @Test
+    fun hangulIsKoreanRegardlessOfFallback() {
+        assertEquals(SourceLangId.KO, GbaLanguageDetector.detectFromText("한국어"))
+        assertEquals(SourceLangId.KO, GbaLanguageDetector.detectFromText("게임 시작", SourceLangId.JA))
+        assertEquals(SourceLangId.KO, GbaLanguageDetector.detectFromText("한국어 게임", SourceLangId.EN))
+        assertEquals("ko", SourceLangId.KO.code)
+    }
+
+    @Test
     fun latinTextUsesEnglishOnlyWithEnoughLetters() {
         assertEquals(SourceLangId.EN, GbaLanguageDetector.detectFromText("Press Start"))
         assertEquals(SourceLangId.EN, GbaLanguageDetector.detectFromText("HELLO"))

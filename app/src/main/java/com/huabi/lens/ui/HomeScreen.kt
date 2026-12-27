@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huabi.lens.BuildConfig
 import com.huabi.lens.Prefs
+import com.huabi.lens.language.SourceLangId
 import com.huabi.lens.R
 import com.huabi.lens.isEffectivelyDark
 import com.huabi.lens.themeColor
@@ -79,6 +80,7 @@ import com.huabi.lens.ui.retro.RetroToggle
 import com.huabi.lens.ui.retro.RetroWallpaper
 import com.huabi.lens.ui.retro.RetroWindow
 import com.huabi.lens.ui.retro.WindowControls
+import com.huabi.lens.ui.retro.onFillInk
 import com.huabi.lens.ui.retro.retroHardCase
 import com.huabi.lens.ui.retro.retroScanlines
 import com.huabi.lens.ui.retro.retroStyleFor
@@ -266,6 +268,14 @@ fun HuabiHomeScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                 }
+                if (home.language.dictionaryNeeded) {
+                    WarningCard(
+                        title = ctx.getString(R.string.lang_section_dictionary_missing_title),
+                        subtitle = home.language.dictionarySubtitle,
+                        onClick = controller::openLanguageSource,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
                 if (home.language.offlineNeeded) {
                     WarningCard(
                         title = ctx.getString(R.string.lang_section_offline_models_title),
@@ -274,11 +284,9 @@ fun HuabiHomeScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                 }
-                Box(Modifier.homeTourAnchor("home.capture")) {
-                    CaptureHeroCard(home.capture, controller)
-                }
-                Spacer(Modifier.height(24.dp))
-
+                // Books and the GBA/OCR desk are the two things people reach
+                // for first, so they sit at the top of the scroll; the capture
+                // hero follows instead of pushing them under the fold.
                 Box(Modifier.homeTourAnchor("home.reading")) {
                     SectionWindow(
                         title = ctx.getString(R.string.home_reading_section),
@@ -289,8 +297,21 @@ fun HuabiHomeScreen(
                 }
                 Spacer(Modifier.height(18.dp))
 
-                // Tour invite sits below the two primary actions so Capture and
-                // Read & Immerse stay first on the first screen.
+                Box(Modifier.homeTourAnchor("home.play")) {
+                    SectionWindow(
+                        title = ctx.getString(R.string.home_play_section),
+                        titleBarColor = retro.titleTeal,
+                        iconRes = R.drawable.ic_game_controller,
+                        cells = buildPlayCells(ctx, home, controller),
+                    )
+                }
+                Spacer(Modifier.height(24.dp))
+
+                Box(Modifier.homeTourAnchor("home.capture")) {
+                    CaptureHeroCard(home.capture, controller)
+                }
+                Spacer(Modifier.height(18.dp))
+
                 if (inviteVisible) {
                     HomeTourInviteCard(
                         onStart = startTour,
@@ -418,7 +439,7 @@ private fun HomeTopBar(capture: HomeController.CaptureUi, controller: HomeContro
                     Icon(
                         painterResource(R.drawable.ic_translate),
                         contentDescription = null,
-                        tint = retro.titleInk,
+                        tint = retro.text,
                         modifier = Modifier.size(14.dp),
                     )
                 }
@@ -459,7 +480,7 @@ private fun HomeTopBar(capture: HomeController.CaptureUi, controller: HomeContro
                 Spacer(Modifier.width(8.dp))
                 Row(
                     Modifier
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(if (on) retro.panelSoft else retro.panelInset)
                         .border(2.dp, retro.ink, RoundedCornerShape(999.dp))
@@ -512,7 +533,7 @@ private fun LanguagePair(uiState: RootSettingsViewModel.UiState, controller: Hom
             Icon(
                 painterResource(R.drawable.ic_arrow_forward),
                 contentDescription = null,
-                tint = retro.titleInk,
+                tint = onFillInk(retro.accent),
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -648,7 +669,7 @@ private fun TitleBadge(@DrawableRes iconRes: Int, tint: Color) {
         Icon(
             painterResource(iconRes),
             contentDescription = null,
-            tint = retro.titleInk,
+            tint = onFillInk(tint),
             modifier = Modifier.size(15.dp),
         )
     }
@@ -685,6 +706,7 @@ private fun ChevronBadge(
 private fun CaptureHeroCard(capture: HomeController.CaptureUi, controller: HomeController) {
     val retro = LocalRetroStyle.current
     val ctx = LocalContext.current
+    val heroTitleInk = onFillInk(retro.accent)
     RetroWindow(
         titleBarColor = retro.accent,
         modifier = Modifier.fillMaxWidth(),
@@ -695,7 +717,7 @@ private fun CaptureHeroCard(capture: HomeController.CaptureUi, controller: HomeC
             Spacer(Modifier.width(9.dp))
             Text(
                 stringResource(R.string.home_capture_title),
-                color = retro.titleInk,
+                color = heroTitleInk,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.2.sp,
@@ -704,7 +726,7 @@ private fun CaptureHeroCard(capture: HomeController.CaptureUi, controller: HomeC
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
-            WindowControls(color = retro.titleInk.copy(alpha = 0.85f))
+            WindowControls(color = heroTitleInk.copy(alpha = 0.85f))
         },
         content = {
             Column(
@@ -731,6 +753,7 @@ private fun CaptureHeroCard(capture: HomeController.CaptureUi, controller: HomeC
                             )
                         }
                     } else {
+                        val onAccent = onFillInk(retro.accent)
                         RetroButton(
                             onClick = controller::onCaptureToggle,
                             fill = retro.accent,
@@ -741,13 +764,13 @@ private fun CaptureHeroCard(capture: HomeController.CaptureUi, controller: HomeC
                             Icon(
                                 painterResource(R.drawable.ic_mode_off_on),
                                 contentDescription = null,
-                                tint = retro.titleInk,
+                                tint = onAccent,
                                 modifier = Modifier.size(20.dp),
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 stringResource(R.string.capture_lifecycle_start),
-                                color = retro.titleInk,
+                                color = onAccent,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.ExtraBold,
                             )
@@ -1009,7 +1032,7 @@ private fun FloatingIconFooter(
                     Icon(
                         painterResource(R.drawable.ic_translate),
                         contentDescription = null,
-                        tint = retro.titleInk,
+                        tint = onFillInk(retro.accent),
                         modifier = Modifier.size(15.dp),
                     )
                 }
@@ -1222,10 +1245,50 @@ private fun SummaryText(pieces: List<SummaryPiece>, color: Color) {
     )
 }
 
+private data class HomeHelpCopy(
+    val heading: Int,
+    val summary: Int,
+    val step1Title: Int,
+    val step1Body: Int,
+    val step2Title: Int,
+    val step2Body: Int,
+)
+
+/** Start-here copy follows the language the learner is studying: kana for
+ *  Japanese, Hangul for Korean, pinyin/characters for Chinese. */
+private fun homeHelpCopy(lang: SourceLangId): HomeHelpCopy = when (lang) {
+    SourceLangId.KO -> HomeHelpCopy(
+        heading = R.string.home_help_heading_ko,
+        summary = R.string.home_help_summary_ko,
+        step1Title = R.string.home_help_step_1_title_ko,
+        step1Body = R.string.home_help_step_1_body_ko,
+        step2Title = R.string.home_help_step_2_title_ko,
+        step2Body = R.string.home_help_step_2_body_ko,
+    )
+    SourceLangId.ZH, SourceLangId.ZH_HANT -> HomeHelpCopy(
+        heading = R.string.home_help_heading_zh,
+        summary = R.string.home_help_summary_zh,
+        step1Title = R.string.home_help_step_1_title_zh,
+        step1Body = R.string.home_help_step_1_body_zh,
+        step2Title = R.string.home_help_step_2_title_zh,
+        step2Body = R.string.home_help_step_2_body_zh,
+    )
+    else -> HomeHelpCopy(
+        heading = R.string.home_help_heading,
+        summary = R.string.home_help_summary,
+        step1Title = R.string.home_help_step_1_title,
+        step1Body = R.string.home_help_step_1_body,
+        step2Title = R.string.home_help_step_2_title,
+        step2Body = R.string.home_help_step_2_body,
+    )
+}
+
 private fun buildReadingCells(
     ctx: android.content.Context,
     onHelp: () -> Unit,
-): List<HubModel> = listOf(
+): List<HubModel> {
+    val helpCopy = homeHelpCopy(Prefs(ctx).sourceLangId)
+    return listOf(
     HubModel(
         key = "reader",
         iconRes = R.drawable.ic_description,
@@ -1251,12 +1314,13 @@ private fun buildReadingCells(
     HubModel(
         key = "kanaHelp",
         iconRes = R.drawable.ic_dictionary,
-        title = ctx.getString(R.string.home_help_heading),
-        summary = listOf(SummaryPiece(text = ctx.getString(R.string.home_help_summary))),
+        title = ctx.getString(helpCopy.heading),
+        summary = listOf(SummaryPiece(text = ctx.getString(helpCopy.summary))),
         isLast = true,
         onClick = onHelp,
     ),
-)
+    )
+}
 
 @Composable
 private fun HomeHelpOverlay(
@@ -1265,6 +1329,8 @@ private fun HomeHelpOverlay(
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
+    val helpLang = Prefs(LocalContext.current).sourceLangId
+    val helpCopy = remember(helpLang) { homeHelpCopy(helpLang) }
     BoxWithConstraints(
         modifier
             .background(Color.Black.copy(alpha = 0.58f))
@@ -1317,7 +1383,7 @@ private fun HomeHelpOverlay(
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
                         Text(
-                            stringResource(R.string.home_help_heading),
+                            stringResource(helpCopy.heading),
                             color = retro.text,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Black,
@@ -1326,15 +1392,15 @@ private fun HomeHelpOverlay(
                         Spacer(Modifier.height(10.dp))
                         HelpStep(
                             number = "1",
-                            title = stringResource(R.string.home_help_step_1_title),
-                            body = stringResource(R.string.home_help_step_1_body),
+                            title = stringResource(helpCopy.step1Title),
+                            body = stringResource(helpCopy.step1Body),
                             tint = retro.titleTeal,
                         )
                         Spacer(Modifier.height(8.dp))
                         HelpStep(
                             number = "2",
-                            title = stringResource(R.string.home_help_step_2_title),
-                            body = stringResource(R.string.home_help_step_2_body),
+                            title = stringResource(helpCopy.step2Title),
+                            body = stringResource(helpCopy.step2Body),
                             tint = retro.titleOrange,
                         )
                         Spacer(Modifier.height(8.dp))
@@ -1356,7 +1422,7 @@ private fun HomeHelpOverlay(
                         ) {
                             Text(
                                 stringResource(R.string.home_help_open_reader),
-                                color = retro.titleInk,
+                                color = onFillInk(retro.accent),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 modifier = Modifier.padding(vertical = 12.dp),
@@ -1414,7 +1480,7 @@ private fun HelpStep(
         ) {
             Text(
                 number,
-                color = retro.titleInk,
+                color = onFillInk(tint),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Black,
             )
@@ -1513,6 +1579,13 @@ private fun buildLearningCells(
     val chineseGrammar = grammarSource == com.huabi.lens.language.SourceLangId.ZH ||
         grammarSource == com.huabi.lens.language.SourceLangId.ZH_HANT
     val koreanGrammar = grammarSource == com.huabi.lens.language.SourceLangId.KO
+    val reviewSummary = when {
+        home.review.total > 0 && home.review.due > 0 ->
+            ctx.getString(R.string.review_home_summary_due, home.review.due, home.review.total)
+        home.review.total > 0 ->
+            ctx.getString(R.string.review_home_summary_total, home.review.total)
+        else -> ctx.getString(R.string.settings_cell_review_summary)
+    }
     return listOf(
         HubModel(
             key = "ask",
@@ -1522,8 +1595,19 @@ private fun buildLearningCells(
             onClick = controller::openAsk,
         ),
         HubModel(
-            key = "anki",
+            key = "review",
             iconRes = R.drawable.ic_card_stack,
+            title = ctx.getString(R.string.settings_cell_review),
+            summary = listOf(SummaryPiece(text = reviewSummary)),
+            onClick = {
+                ctx.startActivity(
+                    android.content.Intent(ctx, com.huabi.lens.ui.review.ReviewActivity::class.java),
+                )
+            },
+        ),
+        HubModel(
+            key = "anki",
+            iconRes = R.drawable.ic_card_stack_add,
             title = ctx.getString(R.string.settings_cell_anki),
             summary = listOf(SummaryPiece(text = ankiSummary)),
             onClick = controller::openAnki,
@@ -1577,13 +1661,15 @@ private fun buildLearningCells(
     )
 }
 
-private fun buildToolsCells(
+/**
+ * The GBA handheld and OCR reader desk, paired together at the top of Home
+ * beside the reading library instead of being buried in Tools.
+ */
+private fun buildPlayCells(
     ctx: android.content.Context,
     home: HomeController.HomeUi,
     controller: HomeController,
-): List<HubModel> {
-    val tools = home.tools
-    return listOf(
+): List<HubModel> = listOf(
         HubModel(
             key = "emulator",
             iconRes = R.drawable.ic_game_controller,
@@ -1596,8 +1682,18 @@ private fun buildToolsCells(
             iconRes = R.drawable.ic_lens_search,
             title = ctx.getString(R.string.ocr_catalog_title),
             summary = listOf(SummaryPiece(text = ctx.getString(R.string.ocr_catalog_summary))),
+            isLast = true,
             onClick = controller::openOcrModels,
         ),
+)
+
+private fun buildToolsCells(
+    ctx: android.content.Context,
+    home: HomeController.HomeUi,
+    controller: HomeController,
+): List<HubModel> {
+    val tools = home.tools
+    return listOf(
         HubModel(
             key = "camera",
             iconRes = R.drawable.ic_camera,
@@ -1651,8 +1747,19 @@ private fun buildToolsCells(
             iconRes = R.drawable.ic_cloud,
             title = ctx.getString(R.string.settings_cell_companion),
             summary = listOf(SummaryPiece(text = tools.companionSummary)),
-            isLast = true,
             onClick = controller::openCompanionWeb,
+        ),
+        HubModel(
+            key = "backup",
+            iconRes = R.drawable.ic_save,
+            title = ctx.getString(R.string.settings_cell_backup),
+            summary = listOf(SummaryPiece(text = ctx.getString(R.string.settings_cell_backup_summary))),
+            isLast = true,
+            onClick = {
+                ctx.startActivity(
+                    android.content.Intent(ctx, com.huabi.lens.ui.backup.BackupActivity::class.java),
+                )
+            },
         ),
     )
 }
@@ -1732,6 +1839,7 @@ private fun DebugCard(debug: HomeController.DebugUi, controller: HomeController)
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .toggleable(
                                 value = checked,
                                 role = Role.Switch,

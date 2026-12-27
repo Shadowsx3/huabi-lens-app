@@ -327,4 +327,16 @@ object HiddenWordsStore {
         cache = emptyMap()
         synchronized(lock) { loadsRequested.clear() }
     }
+
+    /**
+     * Forgets loaded per-language sets after the local backup centre replaced
+     * the database file, so the next read reopens the restored store. Bumps
+     * [revision] so observers redraw. Ordered on the store dispatcher behind
+     * any in-flight operation, like every other disk access.
+     */
+    suspend fun invalidateCacheForRestore(): Unit = withContext(dispatcher) {
+        cache = emptyMap()
+        synchronized(lock) { loadsRequested.clear() }
+        _revision.value++
+    }
 }

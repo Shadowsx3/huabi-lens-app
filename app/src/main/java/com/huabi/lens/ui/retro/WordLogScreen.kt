@@ -118,6 +118,32 @@ object WordLogLogic {
             if (row.word.isBlank()) return@filter false
             matchesFilter(row, filter) && matchesQuery(row, query)
         }
+
+    /** Tab-separated export of [rows] for spreadsheets and Anki import tools.
+     *  Headers are plain English column names (the usual interchange format);
+     *  tabs and line breaks inside cells collapse to single spaces so every
+     *  record stays on one row. */
+    fun toTsv(rows: List<WordLogRow>): String {
+        fun cell(value: String): String =
+            value.replace("\t", " ")
+                .replace("\r\n", " ")
+                .replace('\n', ' ')
+                .replace('\r', ' ')
+                .trim()
+        val header = listOf("Word", "Reading", "Status", "Meaning", "Sentence").joinToString("\t")
+        val body = rows
+            .filter { it.word.isNotBlank() }
+            .joinToString("\n") { row ->
+                listOf(
+                    cell(row.word),
+                    cell(row.reading),
+                    cell(row.statusLabel),
+                    cell(row.meanings.joinToString("; ")),
+                    cell(row.sentence),
+                ).joinToString("\t")
+            }
+        return if (body.isEmpty()) "$header\n" else "$header\n$body"
+    }
 }
 
 /**
@@ -186,6 +212,7 @@ fun WordLogScreen(
     onFilterChange: (String) -> Unit,
     onShowMore: () -> Unit,
     onOpenWord: (String) -> Unit,
+    onShare: () -> Unit,
     onBack: () -> Unit,
     scrollState: ScrollState = rememberScrollState(),
 ) {
@@ -249,6 +276,14 @@ fun WordLogScreen(
                     )
                 }
             }
+        }
+
+        if (state.loaded && state.rows.isNotEmpty()) {
+            RetroSupportButton(
+                text = stringResource(R.string.word_log_share),
+                onClick = onShare,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         RetroInputField(

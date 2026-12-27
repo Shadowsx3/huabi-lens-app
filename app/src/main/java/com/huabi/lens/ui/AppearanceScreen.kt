@@ -144,7 +144,7 @@ private fun ThemeModePicker(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     label,
-                    color = if (selected) retro.titleInk else retro.text,
+                    color = if (selected) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
                     textAlign = TextAlign.Center,

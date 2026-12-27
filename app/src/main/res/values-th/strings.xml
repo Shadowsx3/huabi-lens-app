@@ -249,7 +249,7 @@
 
     <string name="lang_section_update_packs_title">อัปเดตแพ็กภาษา</string>
     <string name="lang_section_offline_models_title">ดาวน์โหลดโมเดลออฟไลน์</string>
-    <string name="lang_section_offline_models_subtitle">ยังไม่ได้ดาวน์โหลดการแปลออฟไลน์สำหรับภาษา<xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → ภาษา <xliff:g id="target_language" example="English">%2$s</xliff:g> แอปยังคงทำงานแบบออนไลน์ได้</string>
+    <string name="lang_section_offline_models_subtitle">ยังไม่ได้ดาวน์โหลดการแปลออฟไลน์สำหรับ <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> ดาวน์โหลดโมเดลออฟไลน์เพื่อแปลโดยไม่ต้องเชื่อมต่อ การแปลออนไลน์จะปิดอยู่จนกว่าคุณจะเพิ่มบริการ</string>
 
     <string name="settings_no_displays_found">ไม่พบจอแสดงผล</string>
 
@@ -261,14 +261,14 @@
 
     <!-- ═══ TRANSLATION FALLBACK NOTES ═══ -->
 
-    <string name="note_mlkit_no_internet">⚠ ไม่มีการเชื่อมต่ออินเทอร์เน็ต — กำลังแสดงการแปลออฟไลน์ (คุณภาพต่ำกว่า)</string>
+    <string name="note_mlkit_no_internet">⚠ ไม่มีการเชื่อมต่ออินเทอร์เน็ต · กำลังแสดงการแปลออฟไลน์ (คุณภาพต่ำกว่า)</string>
 
-    <string name="note_mlkit_service_unavailable">⚠ บริการแปลไม่พร้อมใช้งาน — กำลังแสดงการแปลออฟไลน์ (คุณภาพต่ำกว่า)</string>
+    <string name="note_mlkit_service_unavailable">⚠ บริการแปลไม่พร้อมใช้งาน · กำลังแสดงการแปลออฟไลน์ (คุณภาพต่ำกว่า)</string>
     <string name="note_mlkit_service_cooldown">⚠ บริการแปลไม่พร้อมใช้งานชั่วคราว กำลังแสดงการแปลออฟไลน์ (คุณภาพต่ำกว่า) จนถึง <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g></string>
     <string name="note_mlkit_quota_exhausted">⚠ ใช้โควตาการแปลหมดแล้ว กำลังแสดงการแปลออฟไลน์ (คุณภาพต่ำกว่า) จนถึง <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g></string>
     <string name="note_mlkit_account_issue">⚠ บัญชีบริการแปลมีปัญหา (การเรียกเก็บเงินหรือเครดิต) กำลังแสดงการแปลออฟไลน์ (คุณภาพต่ำกว่า) โปรดตรวจสอบบริการในการตั้งค่า</string>
 
-    <string name="note_low_memory_fallback">⚠ หน่วยความจำต่ำ — กำลังแสดงการแปลออฟไลน์ (คุณภาพต่ำกว่า)</string>
+    <string name="note_low_memory_fallback">⚠ หน่วยความจำต่ำ · กำลังแสดงการแปลออฟไลน์ (คุณภาพต่ำกว่า)</string>
 
     <string name="translation_source_label">แปลโดย <xliff:g id="backend_name" example="DeepL">%1$s</xliff:g></string>
 
@@ -286,9 +286,9 @@
 
     <string name="error_live_mode_unsupported_backend">โหมดสดไม่พร้อมใช้งานกับวิธีการจับภาพหน้าจอปัจจุบัน</string>
 
-    <string name="error_screen_capture_denied">หยุดโหมดสดแล้ว — สิทธิ์การจับภาพหน้าจอถูกปฏิเสธ</string>
-    <string name="error_single_app_not_fullscreen">การแปลหยุดชั่วคราว — แอปที่ถูกจับภาพไม่ได้แสดงเต็มหน้าจอ ระบบจะกลับมาแปลเมื่อแอปแสดงเต็มหน้าจออีกครั้ง</string>
-    <string name="error_capture_blocked_secure">อ่านข้อความไม่ได้ — เนื้อหาที่ได้รับการป้องกันบล็อกการจับภาพหน้าจอ</string>
+    <string name="error_screen_capture_denied">หยุดโหมดสดแล้ว · สิทธิ์การจับภาพหน้าจอถูกปฏิเสธ</string>
+    <string name="error_single_app_not_fullscreen">การแปลหยุดชั่วคราว · แอปที่ถูกจับภาพไม่ได้แสดงเต็มหน้าจอ ระบบจะกลับมาแปลเมื่อแอปแสดงเต็มหน้าจออีกครั้ง</string>
+    <string name="error_capture_blocked_secure">อ่านข้อความไม่ได้ · เนื้อหาที่ได้รับการป้องกันบล็อกการจับภาพหน้าจอ</string>
     <string name="probe_initializing">กำลังเริ่มต้น…</string>
 
     <string name="startup_initializing_auto_mode">กำลังเริ่มต้นโหมดอัตโนมัติ…</string>
@@ -598,7 +598,7 @@
 
     <string name="anki_game_audio_row_subtitle">เก็บเสียงเกมช่วงไม่กี่นาทีล่าสุดไว้ เพื่อให้การ์ดประโยคใหม่ใช้เสียงพากย์จริงได้</string>
 
-    <string name="anki_game_audio_permission_denied">สิทธิ์ถูกปฏิเสธ — การบันทึกเสียงเกมจะยังคงปิดอยู่</string>
+    <string name="anki_game_audio_permission_denied">สิทธิ์ถูกปฏิเสธ · การบันทึกเสียงเกมจะยังคงปิดอยู่</string>
 
     <string name="anki_audio_offer_title">บันทึกเสียงเกมหรือไม่</string>
 
@@ -608,7 +608,7 @@
 
     <string name="audio_source_game_ready">จากการเล่นเกมล่าสุดของคุณ</string>
 
-    <string name="audio_source_game_enable_hint">ยังไม่ได้บันทึก — เปิดเพื่อเก็บเสียงเกมไว้ใช้กับการ์ดในอนาคต</string>
+    <string name="audio_source_game_enable_hint">ยังไม่ได้บันทึก · เปิดเพื่อเก็บเสียงเกมไว้ใช้กับการ์ดในอนาคต</string>
 
     <string name="game_audio_zoom_hint">บีบนิ้วเพื่อแสดงเสียงช่วงยาวขึ้นหรือสั้นลง</string>
 
@@ -634,7 +634,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">แก้ไขการแมปฟิลด์</string>
 
-    <string name="anki_field_mapping_title">กำหนดค่า <xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g></string>
+    <string name="anki_field_mapping_title">กำหนดค่า <xliff:g id="card_type_name" example="เทมเพลตประโยค sentence">%1$s</xliff:g></string>
 
     <string name="anki_field_mapping_save">บันทึก</string>
 
@@ -646,7 +646,7 @@
 
     <string name="anki_models_unavailable">ไม่สามารถเชื่อมต่อกับแอป <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> ของคุณเพื่อดึงประเภทการ์ดได้ ลองอีกครั้งในอีกสักครู่</string>
 
-    <string name="anki_card_type_basic_no_mapping">ประเภทการ์ดพื้นฐานไม่จำเป็นต้องแมปฟิลด์ — ด้านหน้าและด้านหลังจะถูกเติมโดยอัตโนมัติขึ้นอยู่กับว่าคุณกำลังบันทึกคำหรือประโยค</string>
+    <string name="anki_card_type_basic_no_mapping">ประเภทการ์ดพื้นฐานไม่จำเป็นต้องแมปฟิลด์ · ด้านหน้าและด้านหลังจะถูกเติมโดยอัตโนมัติขึ้นอยู่กับว่าคุณกำลังบันทึกคำหรือประโยค</string>
 
     <string name="anki_content_source_pick_title">แมป “<xliff:g id="field_name" example="Expression">%1$s</xliff:g>”</string>
 
@@ -655,7 +655,7 @@
     <!-- ═══ CONTENT SOURCE LABELS ═══ -->
 
     <string name="anki_content_none">ว่าง</string>
-    <string name="anki_content_none_desc">ไม่ส่งอะไรเลย — ฟิลด์ <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> จะยังคงว่างอยู่</string>
+    <string name="anki_content_none_desc">ไม่ส่งอะไรเลย · ฟิลด์ <xliff:g id="brand_anki" example="Anki">Anki</xliff:g> จะยังคงว่างอยู่</string>
 
     <string name="anki_content_expression">คำ / คำตั้ง</string>
     <string name="anki_content_expression_desc">รูปพจนานุกรมของคำที่ไฮไลต์ ไม่มีวงเล็บ ตัวอย่าง: 聞く</string>
@@ -700,33 +700,33 @@
     <string name="anki_content_words_table_desc">รายการที่จัดรูปแบบของทุกคำที่ <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> ตรวจพบในประโยค พร้อมคำอ่านและคำจำกัดความ</string>
 
     <string name="anki_content_pitch_position">ตำแหน่งการเน้นระดับเสียง</string>
-    <string name="anki_content_pitch_position_desc">ตำแหน่งที่เสียงตกของคำที่ไฮไลต์ คั่นด้วยจุลภาค สำหรับ “PitchPosition” ของ <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> หรือ “PAOverride” ของ <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> ตัวอย่าง: 0,2</string>
+    <string name="anki_content_pitch_position_desc">ตำแหน่งที่เสียงตกของคำที่ไฮไลต์ คั่นด้วยจุลภาค สำหรับ “PitchPosition” ของ <xliff:g id="brand_lapis" example="เทมเพลตประโยค">เทมเพลตประโยค</xliff:g> หรือ “PAOverride” ของ <xliff:g id="brand_jpmn" example="เทมเพลตการขุด">เทมเพลตการขุด</xliff:g> ตัวอย่าง: 0,2</string>
 
     <string name="anki_content_frequency_values">รายการความถี่</string>
-    <string name="anki_content_frequency_values_desc">คะแนนดาวพร้อมทุกค่าจากพจนานุกรมความถี่ของคำที่ไฮไลต์ แสดงเป็นรายการ สำหรับ “Frequency” ของ <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g></string>
+    <string name="anki_content_frequency_values_desc">คะแนนดาวพร้อมทุกค่าจากพจนานุกรมความถี่ของคำที่ไฮไลต์ แสดงเป็นรายการ สำหรับ “Frequency” ของ <xliff:g id="brand_lapis" example="เทมเพลตประโยค">เทมเพลตประโยค</xliff:g></string>
 
-    <string name="anki_content_frequency_stylized">รายการความถี่ (สไตล์ JPMN)</string>
-    <string name="anki_content_frequency_stylized_desc">รายการความถี่เดียวกัน แต่แสดงในรูปแบบที่จัดสไตล์เองของ <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> สำหรับฟิลด์ “FrequenciesStylized” ใช้กับการ์ด <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> เท่านั้น</string>
+    <string name="anki_content_frequency_stylized">รายการความถี่ (สไตล์ เทมเพลตการขุด)</string>
+    <string name="anki_content_frequency_stylized_desc">รายการความถี่เดียวกัน แต่แสดงในรูปแบบที่จัดสไตล์เองของ <xliff:g id="brand_jpmn" example="เทมเพลตการขุด">เทมเพลตการขุด</xliff:g> สำหรับฟิลด์ “FrequenciesStylized” ใช้กับการ์ด <xliff:g id="brand_jpmn" example="เทมเพลตการขุด">เทมเพลตการขุด</xliff:g> เท่านั้น</string>
 
     <string name="anki_content_frequency_harmonic">ตัวเลขจัดเรียงตามความถี่</string>
-    <string name="anki_content_frequency_harmonic_desc">ตัวเลขหนึ่งค่าสำหรับจัดเรียงการ์ดตามความถี่ เป็นค่าเฉลี่ยฮาร์มอนิกของความถี่จากพจนานุกรมของคำ (ยิ่งต่ำยิ่งพบบ่อย) สำหรับ “FreqSort” ของ <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> หรือ “FrequencySort” ของ <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g></string>
+    <string name="anki_content_frequency_harmonic_desc">ตัวเลขหนึ่งค่าสำหรับจัดเรียงการ์ดตามความถี่ เป็นค่าเฉลี่ยฮาร์มอนิกของความถี่จากพจนานุกรมของคำ (ยิ่งต่ำยิ่งพบบ่อย) สำหรับ “FreqSort” ของ <xliff:g id="brand_lapis" example="เทมเพลตประโยค">เทมเพลตประโยค</xliff:g> หรือ “FrequencySort” ของ <xliff:g id="brand_jpmn" example="เทมเพลตการขุด">เทมเพลตการขุด</xliff:g></string>
     <string name="anki_content_glossary">คำจำกัดความ (รูปแบบ <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_desc">คำจำกัดความของคำที่ไฮไลต์จากทุกพจนานุกรม เขียนแบบเดียวกับที่ <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> เขียน สำหรับประเภทการ์ดที่ทำมาเพื่อ <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g> เช่น “Glossary” ของ <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g></string>
+    <string name="anki_content_glossary_desc">คำจำกัดความของคำที่ไฮไลต์จากทุกพจนานุกรม เขียนแบบเดียวกับที่ <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> เขียน สำหรับประเภทการ์ดที่ทำมาเพื่อ <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g> เช่น “Glossary” ของ <xliff:g id="brand_lapis" example="เทมเพลตประโยค">เทมเพลตประโยค</xliff:g></string>
     <string name="anki_content_glossary_primary">พจนานุกรมหลัก (รูปแบบ <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_primary_desc">เฉพาะพจนานุกรมแรกตามลำดับของคุณที่มีคำที่ไฮไลต์ เขียนแบบเดียวกับที่ <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> เขียน สำหรับ “MainDefinition” ของ <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g></string>
+    <string name="anki_content_glossary_primary_desc">เฉพาะพจนานุกรมแรกตามลำดับของคุณที่มีคำที่ไฮไลต์ เขียนแบบเดียวกับที่ <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> เขียน สำหรับ “MainDefinition” ของ <xliff:g id="brand_lapis" example="เทมเพลตประโยค">เทมเพลตประโยค</xliff:g></string>
     <string name="anki_content_notes">หมายเหตุ</string>
     <string name="anki_content_notes_desc">หมายเหตุที่คุณพิมพ์ไว้บนการ์ดก่อนบันทึก จะว่างเปล่าหากคุณไม่ได้พิมพ์</string>
 
     <!-- ═══ CARD-TYPE STATE FLAGS ═══ -->
 
     <string name="anki_content_flag_vocabulary">เครื่องหมายการ์ดคำศัพท์ (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">แสดง “x” เฉพาะตอนส่งในโหมดคำเท่านั้น — ใช้สำหรับฟิลด์เทมเพลตเช่น “Is Vocabulary Card” ของ <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g></string>
+    <string name="anki_content_flag_vocabulary_desc">แสดง “x” เฉพาะตอนส่งในโหมดคำเท่านั้น · ใช้สำหรับฟิลด์เทมเพลตเช่น “Is Vocabulary Card” ของ <xliff:g id="brand_migaku" example="เทมเพลตคำศัพท์">เทมเพลตคำศัพท์</xliff:g></string>
 
     <string name="anki_content_flag_sentence">เครื่องหมายการ์ดประโยค (x)</string>
-    <string name="anki_content_flag_sentence_desc">แสดง “x” เฉพาะตอนส่งในโหมดประโยคเท่านั้น — ใช้สำหรับฟิลด์เทมเพลตเช่น “IsSentenceCard” ของ <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> หรือ <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g></string>
+    <string name="anki_content_flag_sentence_desc">แสดง “x” เฉพาะตอนส่งในโหมดประโยคเท่านั้น · ใช้สำหรับฟิลด์เทมเพลตเช่น “IsSentenceCard” ของ <xliff:g id="brand_lapis" example="เทมเพลตประโยค">เทมเพลตประโยค</xliff:g> หรือ <xliff:g id="brand_jpmn" example="เทมเพลตการขุด">เทมเพลตการขุด</xliff:g></string>
 
     <string name="anki_content_flag_targeted_sentence">เครื่องหมายการ์ดประโยคเป้าหมาย (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">แสดง “x” ตอนส่งประโยคที่มีคำเป้าหมายไฮไลต์ — ใช้สำหรับ “IsTargetedSentenceCard” ของ <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g></string>
+    <string name="anki_content_flag_targeted_sentence_desc">แสดง “x” ตอนส่งประโยคที่มีคำเป้าหมายไฮไลต์ · ใช้สำหรับ “IsTargetedSentenceCard” ของ <xliff:g id="brand_jpmn" example="เทมเพลตการขุด">เทมเพลตการขุด</xliff:g></string>
 
     <string name="anki_content_flag_always_on">เครื่องหมายเปิดตลอด (x)</string>
     <string name="anki_content_flag_always_on_desc">แสดง “x” เสมอ ใช้สำหรับฟิลด์เทมเพลตที่คุณต้องการเปิดใช้งานโดยไม่มีเงื่อนไข</string>
@@ -784,7 +784,7 @@
 
     <string name="llm_backend_base_url_custom_hint">ป้อน URL เซิร์ฟเวอร์ของคุณ</string>
 
-    <string name="llm_backend_base_url_invalid">ใช้ https:// — http:// อนุญาตเฉพาะที่อยู่ในเครื่องหรือเครือข่าย LAN เท่านั้น</string>
+    <string name="llm_backend_base_url_invalid">ใช้ https:// · http:// อนุญาตเฉพาะที่อยู่ในเครื่องหรือเครือข่าย LAN เท่านั้น</string>
 
     <string name="llm_backend_get_key_title_fmt">รับคีย์ API ของ <xliff:g id="backend_name" example="OpenAI">%1$s</xliff:g></string>
     <string name="llm_backend_thinking_title">โหมดการคิด</string>
@@ -868,11 +868,11 @@
 
     <string name="llm_prompt_fatal_blank">พรอมต์ต้องไม่ว่างเปล่า</string>
 
-    <string name="llm_prompt_fatal_missing_text">พรอมต์ต้องมี {text} — หากขาดคีย์เวิร์ดนี้ วลีที่จะแปลจะไม่ถูกส่งไปยังโมเดลเลย</string>
+    <string name="llm_prompt_fatal_missing_text">พรอมต์ต้องมี {text} · หากขาดคีย์เวิร์ดนี้ วลีที่จะแปลจะไม่ถูกส่งไปยังโมเดลเลย</string>
 
-    <string name="llm_prompt_fatal_missing_strings">พรอมต์ต้องมี {strings} — หากขาดคีย์เวิร์ดนี้ วลีที่จะแปลจะไม่ถูกส่งไปยังโมเดลเลย</string>
+    <string name="llm_prompt_fatal_missing_strings">พรอมต์ต้องมี {strings} · หากขาดคีย์เวิร์ดนี้ วลีที่จะแปลจะไม่ถูกส่งไปยังโมเดลเลย</string>
 
-    <string name="llm_prompt_fatal_missing_word">พรอมต์ต้องมี {word} — หากขาดคีย์เวิร์ดนี้ โมเดลจะไม่ทราบเลยว่าคุณถามถึงคำใด</string>
+    <string name="llm_prompt_fatal_missing_word">พรอมต์ต้องมี {word} · หากขาดคีย์เวิร์ดนี้ โมเดลจะไม่ทราบเลยว่าคุณถามถึงคำใด</string>
 
     <string name="llm_prompt_warning_title">ตรวจสอบพรอมต์นี้</string>
 
@@ -1119,7 +1119,7 @@
 
     <string name="hymt_legal_message">โมเดล <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> ของ <xliff:g id="brand_tencent" example="Tencent">Tencent</xliff:g> ได้รับอนุญาตภายใต้ <xliff:g id="license_name" example="Tencent HY Community License Agreement">Tencent HY Community License Agreement</xliff:g> ใบอนุญาตนี้ไม่อนุญาตให้ใช้งานภายในสหภาพยุโรป สหราชอาณาจักร และเกาหลีใต้\n\nเมื่อแตะ “ยอมรับ” ถือว่าคุณยืนยันและรับรองว่า:\n\n(1) ปัจจุบันคุณไม่ได้พำนักหรืออยู่ในสหภาพยุโรป สหราชอาณาจักร หรือเกาหลีใต้\n\n(2) คุณจะไม่ใช้ผลลัพธ์ของโมเดลนี้เพื่อปรับปรุงโมเดล AI อื่นใด (ตาม <xliff:g id="license_section" example="§5(b)">§5(b)</xliff:g> ของใบอนุญาต)</string>
 
-    <string name="hymt_legal_agree">ยอมรับ — เปิดใช้งาน <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
+    <string name="hymt_legal_agree">ยอมรับ · เปิดใช้งาน <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g></string>
 
     <string name="hymt_legal_cancel">ยกเลิก</string>
 
@@ -1150,15 +1150,15 @@
 
     <!-- ═══ WARNING-TONE LLM STATUS LINE ═══ -->
 
-    <string name="llm_status_low_memory_badge">หน่วยความจำต่ำ — กำลังแปลโดยใช้ตัวสำรอง</string>
+    <string name="llm_status_low_memory_badge">หน่วยความจำต่ำ · กำลังแปลโดยใช้ตัวสำรอง</string>
 
     <!-- ═══ FLOATING-ICON MENU WARNING PILL ═══ -->
 
-    <string name="degraded_warning_offline">ออฟไลน์ — คุณภาพการแปลลดลง</string>
+    <string name="degraded_warning_offline">ออฟไลน์ · คุณภาพการแปลลดลง</string>
     <string name="degraded_warning_cooldown">บริการไม่พร้อมใช้งานจนถึง <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g> คุณภาพลดลง</string>
     <string name="degraded_warning_quota">โควตาหมดจนถึง <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g> คุณภาพลดลง</string>
     <string name="degraded_warning_account">บัญชีบริการมีปัญหา คุณภาพลดลง</string>
-    <string name="degraded_warning_low_memory">หน่วยความจำต่ำ — คุณภาพการแปลลดลง</string>
+    <string name="degraded_warning_low_memory">หน่วยความจำต่ำ · คุณภาพการแปลลดลง</string>
 
     <!-- ═══ TRANSLATION ERROR PILL ═══ -->
 
@@ -1333,7 +1333,7 @@
 
     <string name="settings_hide_overlays_during_auto_mode">ซ่อนการซ้อนทับระหว่างโหมดอัตโนมัติ</string>
 
-    <string name="settings_hide_overlays_ignored_multi_display">ระบบจะไม่ใช้การตั้งค่านี้เมื่อเลือกมากกว่าหนึ่งหน้าจอ — การซ้อนทับจะแสดงบนแต่ละหน้าจอ</string>
+    <string name="settings_hide_overlays_ignored_multi_display">ระบบจะไม่ใช้การตั้งค่านี้เมื่อเลือกมากกว่าหนึ่งหน้าจอ · การซ้อนทับจะแสดงบนแต่ละหน้าจอ</string>
 
     <string name="settings_touches_refresh_title">การแตะหน้าจอจะรีเฟรชคำแปล</string>
 
@@ -1435,7 +1435,7 @@
 
     <string name="crash_email_subject"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> ขัดข้อง – v<xliff:g id="version" example="2.2.0">%1$s</xliff:g></string>
 
-    <string name="crash_email_body">ขั้นตอนการทำซ้ำ:\n\n(ไม่บังคับ — อธิบายว่าคุณกำลังทำอะไรอยู่เมื่อเกิดเหตุการณ์นี้)\n\nข้อมูลอุปกรณ์รวมอยู่ในไฟล์แนบ</string>
+    <string name="crash_email_body">ขั้นตอนการทำซ้ำ:\n\n(ไม่บังคับ · อธิบายว่าคุณกำลังทำอะไรอยู่เมื่อเกิดเหตุการณ์นี้)\n\nข้อมูลอุปกรณ์รวมอยู่ในไฟล์แนบ</string>
 
     <string name="crash_email_chooser_title">ส่งรายงานข้อขัดข้อง</string>
 
@@ -1708,7 +1708,7 @@
 
     <string name="yomitan_delete_message">การดำเนินการนี้จะลบพจนานุกรมที่นำเข้าออกจากแอป</string>
 
-    <string name="yomitan_delete_message_multi">พจนานุกรมนี้ปรากฏอยู่ในหลายหมวด — จะถูกลบออกจากทุกหมวด</string>
+    <string name="yomitan_delete_message_multi">พจนานุกรมนี้ปรากฏอยู่ในหลายหมวด · จะถูกลบออกจากทุกหมวด</string>
 
     <string name="yomitan_delete_confirm">ลบ</string>
 
@@ -1923,7 +1923,7 @@
     <string name="settings_hotkeys_furigana">ฟุริงานะ</string>
     <string name="settings_hotkeys_pinyin">พินอิน</string>
 
-    <string name="settings_anki_digest">สำรับ <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · ประเภทการ์ด <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">สำรับ <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · ประเภทการ์ด <xliff:g id="card_type_name" example="เทมเพลตประโยค sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">ค่าเริ่มต้น</string>
     <string name="settings_anki_setup_summary">บันทึกคำและประโยคเป็นแฟลชการ์ด</string>
 
@@ -1964,7 +1964,7 @@
 
     <string name="tts_no_engine_dialog_title">ไม่มีการอ่านออกเสียงข้อความ</string>
 
-    <string name="tts_no_engine_dialog_message">ไม่มีเอนจินการอ่านออกเสียงข้อความที่ใช้อ่านคำออกเสียงได้ ติดตั้งสักหนึ่งตัว — หรือหากอุปกรณ์ของคุณมีเอนจินอยู่แล้ว ให้เปิดใช้งานในการตั้งค่า Android</string>
+    <string name="tts_no_engine_dialog_message">ไม่มีเอนจินการอ่านออกเสียงข้อความที่ใช้อ่านคำออกเสียงได้ ติดตั้งสักหนึ่งตัว · หรือหากอุปกรณ์ของคุณมีเอนจินอยู่แล้ว ให้เปิดใช้งานในการตั้งค่า Android</string>
 
     <string name="tts_no_engine_get_google">รับ Google TTS</string>
 
@@ -2012,7 +2012,7 @@
 
     <!-- ═══ SETTINGS — Capture Display section ═══ -->
 
-    <string name="capture_display_row_label">หน้าจอ <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">หน้าจอ <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══ SETTINGS — Online Translations (cooldown / unavailable states) ═══ -->
 

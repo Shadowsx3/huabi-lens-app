@@ -2,6 +2,7 @@ package com.huabi.lens.ui.news
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -47,6 +48,22 @@ class NewsReaderSettingsTest {
         val third = NewsReaderSettings(ctx)
         assertTrue(third.showReadings)
         assertFalse(third.wordSpacing)
+    }
+
+    @Test
+    fun fontSizeStepDefaultsPersistsAndClamps() {
+        val first = NewsReaderSettings(ctx)
+        assertEquals(NewsReaderSettings.DEFAULT_FONT_SIZE_STEP, first.fontSizeStep)
+        first.fontSizeStep = 3
+        val reopened = NewsReaderSettings(ctx)
+        assertEquals(3, reopened.fontSizeStep)
+        reopened.fontSizeStep = 9
+        assertEquals("clamped to the largest step", 4, NewsReaderSettings(ctx).fontSizeStep)
+        reopened.fontSizeStep = -2
+        assertEquals("clamped to the smallest step", 0, NewsReaderSettings(ctx).fontSizeStep)
+        // Other toggles keep their defaults when only text size changed.
+        assertTrue(reopened.showReadings)
+        assertFalse(reopened.wordSpacing)
     }
 
     @Test

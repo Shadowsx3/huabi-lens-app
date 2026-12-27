@@ -54,6 +54,7 @@
     <string name="news_stat_saved">Guardadas %1$d</string>
     <string name="news_stat_words">Palabras %1$d</string>
     <string name="news_legend_estimate">Las etiquetas de nivel son estimaciones, no calificaciones oficiales del JLPT.</string>
+    <string name="news_legend_estimate_plain">Las etiquetas de nivel son estimaciones.</string>
     <string name="news_loading_cache">Restaurando la fuente sin conexión</string>
     <string name="news_continue_title">Seguir leyendo</string>
     <string name="news_continue_progress">%1$d%% completado</string>

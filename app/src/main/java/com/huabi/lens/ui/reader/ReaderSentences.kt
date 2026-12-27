@@ -68,6 +68,7 @@ object ReaderSentences {
     fun prefersCjkSplitter(sourceLangCode: String, text: String): Boolean {
         val code = sourceLangCode.trim().lowercase(Locale.ROOT)
         val base = code.substringBefore('-').substringBefore('_')
+        if (base == "ko") return false
         if (base == "ja" || base == "zh" || base == "cmn" || base == "yue") return true
         return containsKana(text)
     }

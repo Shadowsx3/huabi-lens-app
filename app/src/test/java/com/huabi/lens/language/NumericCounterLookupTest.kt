@@ -425,6 +425,14 @@ class NumericCounterLookupTest {
         assertEquals("みっか", punctuated?.reading)
     }
 
+    @Test fun `hundred and thousand minute readings use expected sound changes`() {
+        assertEquals("ひゃっぷん", counter("100分").reading)
+        assertEquals("にひゃっぷん", counter("200分").reading)
+        assertEquals("さんびゃっぷん", counter("300分").reading)
+        assertEquals("せんぷん", counter("1000分").reading)
+        assertEquals("にせんぷん", counter("2000分").reading)
+    }
+
     @Test fun `lookup does not over-merge ordinary kanji words or unrelated text`() {
         assertNull(NumericCounterLookup.matchExact("一日中"))
         assertNull(NumericCounterLookup.lookup("一日中"))

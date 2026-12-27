@@ -73,12 +73,15 @@ internal class CaptureOverlayWindow(
      *  with no mode pill and no panel of any kind. Tap outside a word (with
      *  no card up) or Back closes it; a tap on another word moves the card. */
     private val compact: Boolean = false,
+    /** True for Auto mode's continuous compact Definitions session. */
+    private val autoLookup: Boolean = false,
 ) : FrameLayout(RetroPopupUi.retroContext(displayCtx)) {
 
     val layer = CaptureOverlayLayer(
         context, scope, prefs,
         lookupHost = CaptureOverlayLayer.LookupHost(displayCtx, wm, overlayHost, displayId),
         compactLookup = compact,
+        autoLookup = autoLookup,
     )
 
     /** The mode control, above the layer. */
@@ -106,6 +109,11 @@ internal class CaptureOverlayWindow(
     private var backDownSeen = false
     private var backCallback: Any? = null
 
+    /** One-shot compact keeps its Continue playing pill near the bottom, so
+     *  the scan-status chip sits above it; Auto hides that pill. */
+    private val statusExtraBottomPx: Int =
+        if (compact && !autoLookup) (70 * resources.displayMetrics.density).toInt() else 0
+
     init {
         isFocusable = true
         isFocusableInTouchMode = true
@@ -128,7 +136,7 @@ internal class CaptureOverlayWindow(
         setOnApplyWindowInsetsListener { _, insets ->
             val ci = ContentInsets.of(insets)
             pill.placeUnder(ci.top)
-            if (compact) scanStatus.placeAboveBottom(ci.bottom)
+            if (compact) scanStatus.placeAboveBottom(ci.bottom, statusExtraBottomPx)
             insets
         }
     }

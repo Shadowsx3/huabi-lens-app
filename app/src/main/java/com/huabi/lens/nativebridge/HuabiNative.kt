@@ -34,10 +34,38 @@ object HuabiNative {
     private fun loadLibrary() {
         val explicit = System.getProperty(LIB_PROPERTY)?.takeIf { it.isNotBlank() }
         if (explicit != null) {
-            System.load(File(explicit).absolutePath)
+            System.load(hostCopyForThisClassLoader(File(explicit)).absolutePath)
         } else {
             System.loadLibrary(LIBRARY_NAME)
         }
+    }
+
+    /**
+     * JVM tests run plain JUnit classes and Robolectric sandboxes in separate
+     * classloaders inside one worker. A JVM refuses to load the same native
+     * library path into a second classloader ("already loaded in another
+     * classloader"), which broke the Korean grammar/romanization tests only
+     * when the full suite ran together. Loading a per-classloader copy of the
+     * host build sidesteps that restriction; production Android uses
+     * System.loadLibrary and never takes this path.
+     */
+    private fun hostCopyForThisClassLoader(source: File): File {
+        val loader = HuabiNative::class.java.classLoader
+        val stem = source.nameWithoutExtension
+        val suffix = source.extension.takeIf { it.isNotEmpty() }?.let { ".$it" }.orEmpty()
+        val dir = File(System.getProperty("java.io.tmpdir") ?: ".", "huabi-native")
+        dir.mkdirs()
+        val copy = File(dir, "${stem}_${System.identityHashCode(loader)}$suffix")
+        if (!copy.isFile || copy.length() != source.length()) {
+            val tmp = File(dir, "${copy.name}.${System.nanoTime()}.tmp")
+            source.copyTo(tmp, overwrite = true)
+            if (!tmp.renameTo(copy)) {
+                tmp.copyTo(copy, overwrite = true)
+                tmp.delete()
+            }
+        }
+        copy.deleteOnExit()
+        return copy
     }
 
     private fun requireLoaded() {

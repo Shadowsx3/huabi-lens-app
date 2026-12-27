@@ -502,8 +502,14 @@ class CaptureSheetSectionsTest {
         get() = listOf(
             // Either section hidden still needs more than the floor: the
             // surviving card is filled to exactly its content.
-            HeightCase(wide, text(6), text(4)),
-            HeightCase(narrow, text(2), text(2)),
+            // Sized so both texts together need less than the auto-size cap
+            // (half the 720px screen = 360px) at the 24sp maximum; six
+            // sentences on the wide layout needed 432px and legitimately hit
+            // the cap instead of settling at the need.
+            HeightCase(wide, text(4), text(3)),
+            // Two sentences each needed 525px, past this 900px screen's
+            // 450px auto-size cap; one sentence each settles inside it.
+            HeightCase(narrow, text(1), text(1)),
             // A short Translation: with the Original hidden the panel drops
             // to its floor and the fill stretches the Translation card past
             // its content, a stretched height that must not feed back into
@@ -623,7 +629,7 @@ class CaptureSheetSectionsTest {
     }
 
     @Test fun `the need does not depend on how tall the panel is`() {
-        for ((screen, texts) in listOf(wide to (text(10) to text(4)), narrow to (text(6) to text(6)))) {
+        for ((screen, texts) in listOf(wide to (text(10) to text(4)), narrow to (text(4) to text(4)))) {
             val o = open(screen, texts.first, texts.second)
             val need = o.need
             val rest = o.panelHeight

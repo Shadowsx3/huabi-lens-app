@@ -30,6 +30,7 @@ import com.huabi.lens.Prefs
 import com.huabi.lens.R
 import com.huabi.lens.blendColors
 import com.huabi.lens.compositeOver
+import com.huabi.lens.language.ActivePairPrimeException
 import com.huabi.lens.language.ChineseScriptVariant
 import com.huabi.lens.language.DownloadProgress
 import com.huabi.lens.language.InstallResult
@@ -40,12 +41,14 @@ import com.huabi.lens.language.SourceLanguageEngines
 import com.huabi.lens.language.SourceLanguageProfiles
 import com.huabi.lens.language.TargetGlossDatabaseProvider
 import com.huabi.lens.language.primeActivePair
+import com.huabi.lens.language.userMessage
 import com.huabi.lens.ocr.registry.OcrModelManager
 import com.huabi.lens.themeColor
 import com.huabi.lens.translation.OfflineModelReclaimer
 import com.huabi.lens.translation.bergamot.BergamotModelManager
 import com.huabi.lens.translation.llm.humanSize
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -125,10 +128,27 @@ class LanguagePickerBinder(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activeJob: Job? = null
 
-    /** Cancel in-flight download/preload work (host teardown). */
+    /** Cancel in-flight download/preload work (host teardown or Cancel tap). */
     fun cancel() {
+        cancelActiveJob()
+    }
+
+    /** Cancels whichever install/load is running. A cancelling job still counts
+     *  as active for the single-flight guards until it finishes unwinding. */
+    private fun cancelActiveJob() {
         activeJob?.cancel()
         installer.cancel()
+    }
+
+    private fun isJobActive(): Boolean = activeJob?.isCompleted == false
+
+    private fun launchActiveJob(block: suspend () -> Unit) {
+        val job = scope.launch(start = CoroutineStart.LAZY) { block() }
+        activeJob = job
+        job.invokeOnCompletion {
+            mainHandler.post { if (activeJob === job) activeJob = null }
+        }
+        job.start()
     }
 
     // ── Source list ───────────────────────────────────────────────────────
@@ -265,6 +285,10 @@ class LanguagePickerBinder(
     }
 
     private fun onSourceSelected(id: SourceLangId) {
+        // Single-flight: ignore re-entry while a source install/load is already
+        // running (or still cancelling). Rapid double-taps must not start a
+        // second install that Cancel can no longer reach.
+        if (isJobActive()) return
         // A forced-upgrade pack (e.g. the obsolete pre-Sudachi ja-v2) is
         // installed-but-non-functional. Re-selecting it must download a fresh
         // copy "as if never installed": uninstall first so needsDownload below
@@ -290,27 +314,30 @@ class LanguagePickerBinder(
             val preloadResult = SourceLanguageEngines.get(ctx.applicationContext, id).preload()
             when (preloadResult) {
                 is PreloadResult.Success -> { /* proceed */ }
-                is PreloadResult.PackMissing -> throw IllegalStateException(
-                    "Pack for ${id.code} missing after download — install flow did not persist files"
+                is PreloadResult.PackMissing -> throw PackOperationException(
+                    PackOperationFailure.PACK_MISSING,
+                    "Pack for ${id.code} missing after download - install flow did not persist files",
                 )
                 is PreloadResult.PackCorrupt -> {
                     // Roll back the partial install so the user is re-prompted
                     // to download on the next attempt rather than stuck with a
                     // broken pack that every engine access crashes against.
                     LanguagePackStore.uninstall(ctx.applicationContext, id)
-                    throw IllegalStateException(
-                        "Pack for ${id.code} is corrupt: ${preloadResult.reason}"
+                    throw PackOperationException(
+                        PackOperationFailure.PACK_CORRUPT,
+                        "Pack for ${id.code} is corrupt: ${preloadResult.reason}",
                     )
                 }
                 is PreloadResult.TokenizerInitFailed -> {
-                    // Don't uninstall — the pack is on disk and its dict is
+                    // Don't uninstall - the pack is on disk and its dict is
                     // fine. Tokenizer library threw during warm-up (likely
                     // transient OOM). Surface as a retryable error; the
                     // user can tap the language again and we'll warm up
                     // again from the still-installed pack.
-                    throw IllegalStateException(
+                    throw PackOperationException(
+                        PackOperationFailure.TOKENIZER_INIT_FAILED,
                         "Tokenizer init failed for ${id.code}: ${preloadResult.reason}. " +
-                            "Pack is installed; try again."
+                            "Pack is installed; try again.",
                     )
                 }
             }
@@ -438,6 +465,7 @@ class LanguagePickerBinder(
         code: String,
         chineseVariant: ChineseScriptVariant = ChineseScriptVariant.SIMPLIFIED,
     ) {
+        if (isJobActive()) return
         val sourceId = Prefs(ctx).sourceLangId
         val sourceLangCode = SourceLanguageProfiles[sourceId].translationCode
         // Capture the previous target before installAndLoad runs so we can
@@ -607,8 +635,20 @@ class LanguagePickerBinder(
 
     private fun buildPopupDialog(title: String): PickerProgressHandle {
         val compose = composeHost
-        if (compose != null) return compose.openProgress(title) { activeJob?.cancel() }
-        return OverlayProgressHandle(ui.progress(title) { activeJob?.cancel() })
+        if (compose != null) return compose.openProgress(title) { cancelActiveJob() }
+        return OverlayProgressHandle(ui.progress(title) { cancelActiveJob() })
+    }
+
+    /** User-facing, localized message for a failed load step. Raw exception
+     *  details stay in logs (via the caller's Log call). */
+    private fun loadErrorMessage(e: Exception): String = when (e) {
+        is PackOperationException -> when (e.failure) {
+            PackOperationFailure.MODEL_LOAD_FAILED ->
+                ctx.getString(R.string.lang_setup_offline_model_unavailable)
+            else -> ctx.getString(R.string.onboarding_install_error_hint)
+        }
+        is ActivePairPrimeException -> e.userMessage(ctx)
+        else -> ctx.getString(R.string.onboarding_install_error_hint)
     }
 
     private fun showDownloadAndLoadPopup(
@@ -624,60 +664,71 @@ class LanguagePickerBinder(
         dialog.setMessage(ctx.getString(R.string.install_downloading_generic))
         dialog.setProgress(0)
 
-        activeJob = scope.launch {
-            val result = downloadAction { progress ->
-                if (progress is DownloadProgress.Downloading && progress.totalBytes > 0) {
-                    val pct = (progress.bytesReceived * 100L / progress.totalBytes).toInt()
-                    mainHandler.post {
-                        dialog.setProgress(pct)
-                        dialog.setMessage(
-                            ctx.getString(
-                                R.string.install_downloading_with_bytes,
-                                humanSize(ctx, progress.bytesReceived),
-                                humanSize(ctx, progress.totalBytes)
-                            )
-                        )
-                    }
-                }
-            }
-            when (result) {
-                is InstallResult.Success -> {
-                    mainHandler.post {
-                        dialog.setMessage(ctx.getString(R.string.lang_setup_preloading_message))
-                        dialog.setIndeterminate(true)
-                    }
-                    try {
-                        withContext(Dispatchers.IO) {
-                            loadAction(
-                                { i, n, recv, total ->
-                                    mainHandler.post {
-                                        dialog.showBergamotWarmupProgress(ctx, i, n, recv, total)
-                                    }
-                                },
-                                { recv, total ->
-                                    mainHandler.post {
-                                        dialog.showOcrDownloadProgress(ctx, recv, total)
-                                    }
-                                },
+        launchActiveJob {
+            try {
+                val result = downloadAction { progress ->
+                    if (progress is DownloadProgress.Downloading && progress.totalBytes > 0) {
+                        val pct = (progress.bytesReceived * 100L / progress.totalBytes).toInt()
+                        mainHandler.post {
+                            dialog.setProgress(pct)
+                            dialog.setMessage(
+                                ctx.getString(
+                                    R.string.install_downloading_with_bytes,
+                                    humanSize(ctx, progress.bytesReceived),
+                                    humanSize(ctx, progress.totalBytes)
+                                )
                             )
                         }
-                        dialog.dismiss()
-                        onSuccess()
-                    } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-                        // User tapped Cancel — dialog already dismissed.
-                    } catch (e: Exception) {
-                        Log.e(TAG, "loadAction threw after install succeeded", e)
-                        dialog.dismiss()
-                        ui.error(e.message ?: "Loading failed")
                     }
                 }
-                is InstallResult.Failed -> {
-                    dialog.dismiss()
-                    ui.error(result.reason)
+                when (result) {
+                    is InstallResult.Success -> {
+                        mainHandler.post {
+                            dialog.setMessage(ctx.getString(R.string.lang_setup_preloading_message))
+                            dialog.setIndeterminate(true)
+                        }
+                        try {
+                            withContext(Dispatchers.IO) {
+                                loadAction(
+                                    { i, n, recv, total ->
+                                        mainHandler.post {
+                                            dialog.showBergamotWarmupProgress(ctx, i, n, recv, total)
+                                        }
+                                    },
+                                    { recv, total ->
+                                        mainHandler.post {
+                                            dialog.showOcrDownloadProgress(ctx, recv, total)
+                                        }
+                                    },
+                                )
+                            }
+                            dialog.dismiss()
+                            onSuccess()
+                        } catch (_: kotlin.coroutines.cancellation.CancellationException) {
+                            // User tapped Cancel (or host tore down) - close quietly.
+                            dialog.dismiss()
+                        } catch (e: Exception) {
+                            Log.e(TAG, "loadAction threw after install succeeded", e)
+                            dialog.dismiss()
+                            ui.error(loadErrorMessage(e))
+                        }
+                    }
+                    is InstallResult.Failed -> {
+                        Log.w(TAG, "pack install failed for ${langName}: ${result.reason}", result.cause)
+                        dialog.dismiss()
+                        ui.error(ctx.getString(R.string.onboarding_install_error_hint))
+                    }
+                    is InstallResult.Cancelled -> {
+                        dialog.dismiss()
+                    }
                 }
-                is InstallResult.Cancelled -> {
-                    dialog.dismiss()
-                }
+            } catch (_: kotlin.coroutines.cancellation.CancellationException) {
+                // User tapped Cancel (or host tore down) - close quietly.
+                dialog.dismiss()
+            } catch (e: Exception) {
+                Log.e(TAG, "download failed before install completed for $langName", e)
+                dialog.dismiss()
+                ui.error(loadErrorMessage(e))
             }
         }
     }
@@ -694,7 +745,7 @@ class LanguagePickerBinder(
         dialog.setMessage(ctx.getString(R.string.lang_setup_preloading_message))
         dialog.setIndeterminate(true)
 
-        activeJob = scope.launch {
+        launchActiveJob {
             try {
                 withContext(Dispatchers.IO) {
                     loadAction(
@@ -712,12 +763,13 @@ class LanguagePickerBinder(
                 }
                 dialog.dismiss()
                 onSuccess()
-            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-                // User tapped Cancel — dialog already dismissed, nothing to report.
+            } catch (_: kotlin.coroutines.cancellation.CancellationException) {
+                // User tapped Cancel (or host tore down) - nothing to report.
+                dialog.dismiss()
             } catch (e: Exception) {
                 Log.e(TAG, "loadAction threw", e)
                 dialog.dismiss()
-                ui.error(e.message ?: "Loading failed")
+                ui.error(loadErrorMessage(e))
             }
         }
     }

@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -163,6 +164,9 @@ fun ReaderImageBody(
         ReaderOcrCache(memoryProfile.ocrCacheCapacity)
     }
     var ocrRevision by remember { mutableIntStateOf(0) }
+    val ocrSkippedPages = remember(document, effectiveLangId) {
+        mutableStateMapOf<Int, Boolean>()
+    }
     val density = LocalDensity.current
     val decodeMaxDim = memoryProfile.decodeTargetMaxDim
 
@@ -316,9 +320,14 @@ fun ReaderImageBody(
             }
             overlays.lookupState = ReaderLookupUiState.Result(model)
             if (sentence != null) {
+                val sentenceLang = ReaderBookLanguage.lookupLanguageFor(
+                    text = sentence,
+                    bookLanguage = effectiveLangId,
+                    appFallback = Prefs(appCtx).sourceLangId,
+                )
                 val outcome = try {
                     withContext(Dispatchers.IO) {
-                        sentenceHook.translate(appCtx, sentence, targetLang, effectiveLangId)
+                        sentenceHook.translate(appCtx, sentence, targetLang, sentenceLang)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -404,17 +413,28 @@ fun ReaderImageBody(
                     imageWidth = imagePage.bitmap.width,
                     imageHeight = imagePage.bitmap.height,
                     lines = emptyList(),
-                    engineLabel = "on-device",
+                    engineLabel = "failed",
                 )
             }
             ensureActive()
-            ocrCache.put(bookId, imagePage.pageIndex, result)
+            val unavailable = result.engineLabel == "unavailable"
+            val failed = result.engineLabel == "failed"
+            // Never cache "no engine" or thrown failures as an empty page:
+            // after installing an OCR engine the same page must be retried.
+            if (!unavailable && !failed) {
+                ocrCache.put(bookId, imagePage.pageIndex, result)
+            } else if (imagePage.pageIndex == page) {
+                ocrSkippedPages[imagePage.pageIndex] = true
+            }
             if (imagePage.pageIndex == page && result.lines.isEmpty()) {
                 // Give the learner feedback instead of a silent no-op when
                 // OCR cannot run (no engine installed) or finds no text.
                 overlays.ocrNotice = ctx.getString(
-                    if (result.engineLabel == "unavailable") R.string.reader_ocr_unavailable
-                    else R.string.reader_ocr_empty,
+                    when {
+                        unavailable -> R.string.reader_ocr_unavailable
+                        failed -> R.string.reader_ocr_failed
+                        else -> R.string.reader_ocr_empty
+                    },
                 )
             }
             onOcrPageText?.invoke(
@@ -426,12 +446,14 @@ fun ReaderImageBody(
     }
 
     val currentEffectiveLang by rememberUpdatedState(effectiveLangId)
+    val currentPageIndex by rememberUpdatedState(page)
     val onLookupPage: () -> Unit = {
         val currentPage = ready?.let { state ->
             state.pages.firstOrNull { it.pageIndex == page } ?: state.pages.firstOrNull()
         }
         if (currentPage != null && !overlays.ocrRunning) {
             val requestedLang = effectiveLangId
+            val requestedPage = currentPage.pageIndex
             overlays.ocrRunning = true
             overlays.ocrNotice = null
             overlays.closeOcr()
@@ -446,9 +468,11 @@ fun ReaderImageBody(
                 } catch (_: Throwable) {
                     ReaderPageOcrResult.Unavailable
                 }
-                // The book language changed while OCR was running: drop the
-                // old-language result instead of showing/overlaying it.
-                if (requestedLang != currentEffectiveLang) return@launch
+                // The page turned or the book language changed while OCR ran:
+                // drop the stale result instead of overlaying it on the new
+                // page or language. Those change effects already cleared the
+                // running indicator, so leave the overlay state alone.
+                if (requestedLang != currentEffectiveLang || requestedPage != currentPageIndex) return@launch
                 overlays.ocrRunning = false
                 when (outcome) {
                     is ReaderPageOcrResult.Text -> {
@@ -472,7 +496,9 @@ fun ReaderImageBody(
     // and handlers (the host renders above the chrome layer).
     val ocrTickForAwaiting = ocrRevision
     val awaitingOcr = settings.ocrTextLayerEnabled && ready != null &&
-        ocrTickForAwaiting >= 0 && ready.pages.any { ocrCache.get(bookId, it.pageIndex) == null }
+        ocrTickForAwaiting >= 0 && ready.pages.any {
+            ocrCache.get(bookId, it.pageIndex) == null && ocrSkippedPages[it.pageIndex] != true
+        }
     SideEffect {
         overlays.pageReady = ready != null
         overlays.lookupPageHandler = onLookupPage

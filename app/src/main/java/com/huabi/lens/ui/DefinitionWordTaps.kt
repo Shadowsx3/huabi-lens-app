@@ -192,9 +192,13 @@ internal class DefinitionWordTaps(
     private val scope: CoroutineScope,
     host: WordLensHost,
     wireActions: (lens: MagnifierLens, resolved: SourceWordLookup.ResolvedAt) -> Unit,
+    /** Optional source language override for a page opened from content in
+     *  another language (e.g. a Chinese lookup while the app source is
+     *  Japanese); null uses the app's source language. */
+    private val sourceLangId: SourceLangId? = null,
     /** The tap spans of a line of text, the source line's own. */
     private val spansOf: suspend (text: String) -> List<SourceWordLookup.TapSpan> =
-        { definitionTapSpans(ctx.applicationContext, it) },
+        { definitionTapSpans(ctx.applicationContext, it, sourceLangId) },
     /** The target language an imported dictionary declares, by its id;
      *  null when it declares none or is not known. */
     private val dictionaryLanguage: suspend (dictId: String) -> String? =
@@ -250,7 +254,8 @@ internal class DefinitionWordTaps(
                 val other = declared(tap.dictId) ?: prefs.targetLang
                 val span = spansOf(tap.text).firstOrNull { tap.offset in it.range } ?: return@launch
                 val token = tap.text.substring(span.range.first, span.range.last + 1)
-                if (!DefinitionTapGate.tappable(prefs.sourceLangId, tap.lang, other, tap.text, token)) return@launch
+                val source = sourceLangId ?: prefs.sourceLangId
+                if (!DefinitionTapGate.tappable(source, tap.lang, other, tap.text, token)) return@launch
                 current = Tap(tap.id, tap.text, span)
                 document?.mark(tap.id, span.range.first, span.range.last + 1, draw = false)
             } catch (e: CancellationException) {
@@ -327,8 +332,13 @@ internal class DefinitionWordTaps(
  * ([SourceWordLookup.computeTapSpans]). Not [SourceLanguageEngine.tokenize]
  * alone, which leaves one-character words out as the words list's policy.
  */
-internal suspend fun definitionTapSpans(appCtx: Context, text: String): List<SourceWordLookup.TapSpan> {
-    val engine = SourceLanguageEngines.get(appCtx, Prefs(appCtx).sourceLangId)
+internal suspend fun definitionTapSpans(
+    appCtx: Context,
+    text: String,
+    sourceLangId: SourceLangId? = null,
+): List<SourceWordLookup.TapSpan> {
+    val lang = sourceLangId ?: Prefs(appCtx).sourceLangId
+    val engine = SourceLanguageEngines.get(appCtx, lang)
     val annotation = withContext(Dispatchers.IO) { engine.annotate(text) }
     val tokens = phraseAwareRowTokens(engine, text, annotation)
     return SourceWordLookup.computeTapSpans(text, tokens.wordTokens, emptyMap(), tokens.phrases)

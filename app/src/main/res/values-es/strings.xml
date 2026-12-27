@@ -146,6 +146,10 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="word_detail_no_definitions">No se encontraron definiciones.</string>
+
+    <string name="word_detail_download_dictionary">Descargar diccionario</string>
+
+    <string name="word_detail_pack_missing">El diccionario de %1$s aún no está descargado.</string>
     <string name="definitions_need_webview">Las definiciones requieren Android System WebView.</string>
     <string name="dictionary_title_builtin">Integrado</string>
 
@@ -267,7 +271,9 @@
 
     <string name="lang_section_update_packs_title">Actualizar paquetes de idioma</string>
     <string name="lang_section_offline_models_title">Descargar modelos sin conexión</string>
-    <string name="lang_section_offline_models_subtitle">No se ha descargado la traducción sin conexión de <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g>. La app sigue funcionando en línea.</string>
+    <string name="lang_section_offline_models_subtitle">Aún no se descargó la traducción sin conexión de <xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g>. Descarga el modelo sin conexión para traducir sin internet. La traducción en línea permanece desactivada a menos que agregues un servicio.</string>
+    <string name="lang_section_dictionary_missing_title">Falta el paquete de diccionario</string>
+    <string name="lang_section_dictionary_missing_subtitle">Aún no se descargó el diccionario de %1$s. Abre Configuración de idioma para descargarlo y consultar sin conexión.</string>
 
     <string name="settings_no_displays_found">No se encontraron pantallas</string>
 
@@ -383,6 +389,8 @@
     <string name="cd_word_explain">Explicar su uso en esta frase</string>
     <string name="word_explain_title">En esta frase</string>
     <string name="word_explain_ask">Explicar cómo se usa esta palabra</string>
+    <string name="word_explain_builtin_source">Guía integrada</string>
+    <string name="word_explain_ask_ai">Preguntar a la IA</string>
 
     <string name="words_loading">Buscando palabras…</string>
 
@@ -682,7 +690,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">Editar asignación de campos</string>
 
-    <string name="anki_field_mapping_title">Configurar <xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g></string>
+    <string name="anki_field_mapping_title">Configurar <xliff:g id="card_type_name" example="plantilla de oraciones sentence">%1$s</xliff:g></string>
 
     <string name="anki_field_mapping_save">Guardar</string>
 
@@ -750,20 +758,20 @@
     <string name="anki_content_words_table_desc">Una lista con formato de todas las palabras que <xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> detectó en la frase, con lecturas y definiciones.</string>
 
     <string name="anki_content_pitch_position">Posición del acento tonal</string>
-    <string name="anki_content_pitch_position_desc">Posición o posiciones del descenso tonal de la palabra resaltada, separadas por comas. Para \"PitchPosition\" de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> o \"PAOverride\" de <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>. Ejemplo: 0,2</string>
+    <string name="anki_content_pitch_position_desc">Posición o posiciones del descenso tonal de la palabra resaltada, separadas por comas. Para \"PitchPosition\" de <xliff:g id="brand_lapis" example="plantilla de oraciones">plantilla de oraciones</xliff:g> o \"PAOverride\" de <xliff:g id="brand_jpmn" example="plantilla de minería">plantilla de minería</xliff:g>. Ejemplo: 0,2</string>
 
     <string name="anki_content_frequency_values">Lista de frecuencia</string>
-    <string name="anki_content_frequency_values_desc">La valoración en ★ más todos los valores de frecuencia de cada diccionario para la palabra resaltada, como lista. Para \"Frequency\" de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_frequency_values_desc">La valoración en ★ más todos los valores de frecuencia de cada diccionario para la palabra resaltada, como lista. Para \"Frequency\" de <xliff:g id="brand_lapis" example="plantilla de oraciones">plantilla de oraciones</xliff:g>.</string>
 
-    <string name="anki_content_frequency_stylized">Lista de frecuencia (estilo JPMN)</string>
-    <string name="anki_content_frequency_stylized_desc">La misma lista de frecuencia, generada en el formato con estilo propio de <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> para su campo \"FrequenciesStylized\". Úsalo solo en tarjetas de <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_stylized">Lista de frecuencia (estilo plantilla de minería)</string>
+    <string name="anki_content_frequency_stylized_desc">La misma lista de frecuencia, generada en el formato con estilo propio de <xliff:g id="brand_jpmn" example="plantilla de minería">plantilla de minería</xliff:g> para su campo \"FrequenciesStylized\". Úsalo solo en tarjetas de <xliff:g id="brand_jpmn" example="plantilla de minería">plantilla de minería</xliff:g>.</string>
 
     <string name="anki_content_frequency_harmonic">Número de orden por frecuencia</string>
-    <string name="anki_content_frequency_harmonic_desc">Un único número para ordenar las tarjetas por frecuencia, la media armónica de las frecuencias de diccionario de la palabra (menor = más frecuente). Para \"FreqSort\" de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> o \"FrequencySort\" de <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_frequency_harmonic_desc">Un único número para ordenar las tarjetas por frecuencia, la media armónica de las frecuencias de diccionario de la palabra (menor = más frecuente). Para \"FreqSort\" de <xliff:g id="brand_lapis" example="plantilla de oraciones">plantilla de oraciones</xliff:g> o \"FrequencySort\" de <xliff:g id="brand_jpmn" example="plantilla de minería">plantilla de minería</xliff:g>.</string>
     <string name="anki_content_glossary">Definiciones (formato de <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_desc">Las definiciones de la palabra resaltada en todos los diccionarios, escritas tal como las escribe <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. Para tipos de tarjeta creados para <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, como \"Glossary\" de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_desc">Las definiciones de la palabra resaltada en todos los diccionarios, escritas tal como las escribe <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. Para tipos de tarjeta creados para <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>, como \"Glossary\" de <xliff:g id="brand_lapis" example="plantilla de oraciones">plantilla de oraciones</xliff:g>.</string>
     <string name="anki_content_glossary_primary">Diccionario principal (formato de <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>)</string>
-    <string name="anki_content_glossary_primary_desc">Solo las definiciones del diccionario de mayor prioridad que tenga la palabra resaltada, escritas tal como las escribe <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. Para \"MainDefinition\" de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>.</string>
+    <string name="anki_content_glossary_primary_desc">Solo las definiciones del diccionario de mayor prioridad que tenga la palabra resaltada, escritas tal como las escribe <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>. Para \"MainDefinition\" de <xliff:g id="brand_lapis" example="plantilla de oraciones">plantilla de oraciones</xliff:g>.</string>
     <string name="anki_content_notes">Notas</string>
     <string name="anki_content_notes_desc">La nota que escribes en la tarjeta antes de guardarla. El campo queda vacío si no escribes ninguna.</string>
 
@@ -772,13 +780,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">Marcador de tarjeta de vocabulario (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">Emite \"x\" solo en los envíos en modo palabra: úsalo para campos de plantilla como \"Is Vocabulary Card\" de <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g>.</string>
+    <string name="anki_content_flag_vocabulary_desc">Emite \"x\" solo en los envíos en modo palabra: úsalo para campos de plantilla como \"Is Vocabulary Card\" de <xliff:g id="brand_migaku" example="plantilla de vocabulario">plantilla de vocabulario</xliff:g>.</string>
 
     <string name="anki_content_flag_sentence">Marcador de tarjeta de frase (x)</string>
-    <string name="anki_content_flag_sentence_desc">Emite \"x\" solo en los envíos en modo frase: úsalo para campos de plantilla como \"IsSentenceCard\" de <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> o de <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_sentence_desc">Emite \"x\" solo en los envíos en modo frase: úsalo para campos de plantilla como \"IsSentenceCard\" de <xliff:g id="brand_lapis" example="plantilla de oraciones">plantilla de oraciones</xliff:g> o de <xliff:g id="brand_jpmn" example="plantilla de minería">plantilla de minería</xliff:g>.</string>
 
     <string name="anki_content_flag_targeted_sentence">Marcador de tarjeta de frase con objetivo (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">Emite \"x\" en los envíos de frase que tienen una palabra objetivo resaltada: úsalo para \"IsTargetedSentenceCard\" de <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>.</string>
+    <string name="anki_content_flag_targeted_sentence_desc">Emite \"x\" en los envíos de frase que tienen una palabra objetivo resaltada: úsalo para \"IsTargetedSentenceCard\" de <xliff:g id="brand_jpmn" example="plantilla de minería">plantilla de minería</xliff:g>.</string>
 
     <string name="anki_content_flag_always_on">Marcador siempre activo (x)</string>
     <string name="anki_content_flag_always_on_desc">Siempre emite \"x\". Úsalo para campos de plantilla que quieras activar de forma incondicional.</string>
@@ -842,7 +850,7 @@
 
     <string name="llm_backend_base_url_label">URL personalizada</string>
     <string name="llm_backend_base_url_custom_hint">Introduce la URL de tu servidor</string>
-    <string name="llm_backend_base_url_invalid">Usa https:// — http:// solo se permite para una dirección local o de red local (LAN)</string>
+    <string name="llm_backend_base_url_invalid">Usa https:// · http:// solo se permite para una dirección local o de red local (LAN)</string>
 
     <string name="llm_backend_get_key_title_fmt">Obtener una clave de API de <xliff:g id="backend_name" example="OpenAI">%1$s</xliff:g></string>
     <string name="llm_backend_thinking_title">Modo de razonamiento</string>
@@ -1606,6 +1614,7 @@
 
     <string name="settings_header_auto_translate">Traducción automática</string>
     <string name="settings_header_capture_display">Pantalla de captura</string>
+    <string name="display_fallback_name">Pantalla %1$d</string>
     <string name="settings_header_online_translations">Traducciones en línea</string>
     <string name="settings_header_offline_translations">Traducciones sin conexión</string>
     <string name="settings_header_ocr">Reconocimiento de texto (OCR)</string>
@@ -2000,7 +2009,7 @@
     <string name="settings_hotkeys_furigana">Furigana</string>
     <string name="settings_hotkeys_pinyin">Pinyin</string>
 
-    <string name="settings_anki_digest">Mazo <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Tipo de tarjeta <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">Mazo <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · Tipo de tarjeta <xliff:g id="card_type_name" example="plantilla de oraciones sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">Predeterminado</string>
     <string name="settings_anki_setup_summary">Guarda palabras y frases en tarjetas</string>
 
@@ -2097,7 +2106,7 @@
          SETTINGS — Capture Display section
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="capture_display_row_label">Pantalla <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">Pantalla <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states)
@@ -2524,6 +2533,7 @@
     <string name="sluka_never_synced">Aún no se ha sincronizado</string>
     <string name="def_grammar_heading">Gramática</string>
     <string name="compact_lookup_first_hint">Toca una palabra para ver su significado. Mantén el ícono para abrir el menú y arrastra para buscar palabras. Toca fuera para cerrar.</string>
+    <string name="compact_lookup_first_hint_auto">Toca una palabra para ver su significado. El modo automático sigue vigilando si aparece texto nuevo. Mantén el icono para abrir el menú y toca Pausar automático para detenerlo.</string>
 
     <!-- ══════════ Web complementaria (página de segunda pantalla) ══════════ -->
     <string name="settings_cell_companion">Web complementaria</string>
@@ -2541,7 +2551,7 @@
     <string name="companion_share_address">Compartir dirección</string>
     <string name="companion_address_copied">Dirección copiada</string>
     <string name="companion_no_wifi">No se encontró una dirección Wi-Fi. Conecta este dispositivo y el dispositivo del juego a la misma red Wi-Fi. El servidor sigue en ejecución en este dispositivo.</string>
-    <string name="companion_retroarch_note">La vista en vivo usa la captura de pantalla integrada de Huabi Lens. Con el emulador de GBA integrado, el compañero transmite la pantalla del juego (solo el juego, sin la interfaz del teléfono); si no, muestra la captura de pantalla que autorizaste.</string>
+    <string name="companion_retroarch_note">La vista en vivo usa la captura de pantalla integrada de Huabi Lens. Con el emulador retro integrado, el compañero transmite la pantalla del juego (solo el juego, sin la interfaz del teléfono); si no, muestra la captura de pantalla que autorizaste.</string>
 
     <!-- ══════════ Sluka: ocultar palabras conocidas al tocar para buscar ══════════ -->
     <string name="sluka_hide_known_title">Ocultar palabras conocidas al tocar para buscar</string>
@@ -2568,10 +2578,10 @@
     <string name="thanks_group_language_title">OCR, traducción e idiomas</string>
     <string name="thanks_group_language_body">• Google ML Kit: OCR y traducción en el dispositivo\n• Sudachi y SudachiDict, incluido UniDic (Apache 2.0)\n• Yomitan: reglas de desinflexión, pruebas y formato de diccionario (GPL 3.0)\n• HanLP (Apache 2.0)\n• KOMORAN (Apache 2.0)\n• Stemmers de Apache Lucene y Snowball (Apache 2.0)\n• OpenCC4j (Apache 2.0)\n• MNN (Apache 2.0)\n• PaddleOCR y modelos PP-OCR (Apache 2.0)\n• OpenCV (Apache 2.0)\n• Silero VAD (MIT)\n• slimt y Marian NMT (GPL-2.0-or-later; componentes de Marian MPL 2.0)\n• Meiki OCR (LGPL 3.0)\n• MangaOCR y Manga109-s (Apache 2.0; términos del conjunto de datos Manga109-s)\n• Segmentación newmm de PyThaiNLP (Apache 2.0)\n• Ideas de agrupación de líneas de docTR y EasyOCR (Apache 2.0)\n• Seguimiento de cámara inspirado en offline-translator (GPL 3.0 / MIT)</string>
     <string name="thanks_group_data_title">Diccionarios, datos y audio</string>
-    <string name="thanks_group_data_body">• JMdict, KANJIDIC2 y JMnedict (EDRDG)\n• CC-CEDICT, CFDICT y HanDeDict\n• Unihan, base de datos de caracteres chinos Unicode (Unicode License v3)\n• Wiktionary a través de kaikki.org (CC BY-SA)\n• Tatoeba (CC BY 2.0)\n• PanLex (CC0)\n• wordfreq (rspeer)\n• Camel Morph MSA (CC BY 4.0, modificado)\n• Arramooz (GPL 3.0)\n• Morfologik y PoliMorf (BSD-2-Clause)\n• Jiten (CC BY-SA 4.0)\n• Audio de pronunciación de Wikimedia Commons (licencias por clip)\n• Datos de gramática de OpenJLPT (CC BY-SA 4.0; basados en JMdict/KANJIDIC2, las listas de Jonathan Waller y Tatoeba)</string>
+    <string name="thanks_group_data_body">• JMdict, KANJIDIC2 y JMnedict (EDRDG)\n• CC-CEDICT, CFDICT y HanDeDict\n• Unihan, base de datos de caracteres chinos Unicode (Unicode License v3)\n• Wiktionary a través de kaikki.org (CC BY-SA)\n• Diccionario coreano Kengdic (MPL-2.0 / LGPL-2.0 o posterior)\n• Tatoeba (CC BY 2.0)\n• PanLex (CC0)\n• wordfreq (rspeer)\n• Camel Morph MSA (CC BY 4.0, modificado)\n• Arramooz (GPL 3.0)\n• Morfologik y PoliMorf (BSD-2-Clause)\n• Jiten (CC BY-SA 4.0)\n• Audio de pronunciación de Wikimedia Commons (licencias por clip)\n• Datos de gramática de OpenJLPT (CC BY-SA 4.0; basados en JMdict/KANJIDIC2, las listas de Jonathan Waller y Tatoeba)</string>
     <string name="thanks_group_integrations_title">Integraciones y modelos opcionales</string>
     <string name="thanks_group_integrations_body">• AnkiDroid: integración de tarjetas\n• Lingva: traducción en línea\n• Sluka: servidor opcional de sincronización de palabras conocidas\n• Paquetes de modelos opcionales: Gemma 4 E2B, Qwen 3.5 y 2.5, Hy-MT3, Hy-MT2 y Hunyuan-MT (Apache 2.0 o sus propias licencias de modelo)\n• Modelos de Firefox Translations / Bergamot (CC BY-SA 4.0)
-• Emulador GBA integrado: LibretroDroid (GPL-3.0) y núcleo libretro mGBA (MPL-2.0)</string>
+• Emulador retro integrado: LibretroDroid (GPL-3.0) con núcleos libretro mGBA (MPL-2.0), melonDS DS (GPL-3.0 o posterior), Nestopia (GPL-2.0 o posterior), bsnes (GPL-3.0 únicamente), PCSX-ReARMed (GPL-2.0 o posterior), PPSSPP (GPL-2.0 o posterior) y Azahar (GPL-3.0 o posterior, compilado con su renderizador por software de CPU)</string>
     <string name="thanks_credits_footer">Huabi Lens es software libre bajo la licencia GNU GPL v3, con su propio nombre, paquete e icono.</string>
 
     <!-- ══════════ Guía de gramática (base OpenJLPT incluida en la app) ══════════ -->
@@ -2681,7 +2691,17 @@
     <string name="compact_scan_ready">Toca una palabra · escaneo automático activo</string>
     <string name="compact_scan_updated">Pantalla actualizada · toca una palabra</string>
     <string name="compact_scan_no_text">No se encontró texto nuevo · sigue observando</string>
+    <string name="compact_scan_ready_once">Toca una palabra para consultarla</string>
+    <string name="compact_scan_failed_watch">No se pudo leer esta pantalla · sigue observando</string>
+    <string name="compact_scan_waiting">Aún no hay texto en pantalla · sigue observando</string>
+    <string name="compact_scan_ready_display">Escaneo automático activo · activa el toque pasante para tocar palabras</string>
+    <string name="compact_scan_updated_display">Pantalla actualizada · toque pasante desactivado</string>
+    <string name="compact_scan_refresh_failed">No se pudo leer la pantalla nueva · reintentando</string>
     <string name="word_log_show_more">Mostrar %1$d palabras más</string>
+    <string name="word_log_share_empty">No hay palabras para compartir en esta vista.</string>
+    <string name="word_log_share_subject">Lista de palabras de Huabi Lens</string>
+    <string name="word_log_share_chooser">Compartir lista de palabras</string>
+    <string name="word_log_share">Compartir lista de palabras (TSV)</string>
     <string name="def_grammar_base">Forma de diccionario</string>
     <string name="sluka_pairing_hint">¿Tienes un código de emparejamiento? Escríbelo como nombre de usuario y deja la contraseña vacía.</string>
 
@@ -2739,6 +2759,8 @@
     <string name="translation_log_edit_unavailable">El editor del área del registro de traducción no está disponible en este momento.</string>
     <string name="region_overlay_translation_log_instruction">Arrastra el recuadro donde debe aparecer el registro de traducción</string>
     <string name="settings_translation_log_title">Superposición del registro de traducción</string>
+    <string name="settings_translation_log_show">Mostrar registro de traducción</string>
+    <string name="settings_auto_touch_allow">Permitir paso de toques</string>
     <string name="settings_translation_log_subtitle">Añade las líneas detectadas y sus traducciones a un registro flotante sobre el juego durante el escaneo automático.</string>
     <string name="settings_translation_log_edit_title">Editar área del registro</string>
     <string name="settings_translation_log_edit_subtitle">Arrastra y ajusta el tamaño del área donde aparece el registro de traducción en la pantalla del juego.</string>
@@ -2830,9 +2852,9 @@
     <string name="grammar_guide_summary_chinese">Puntos de gramática china, de HSK 1 a HSK 6</string>
     <string name="grammar_guide_attribution_chinese">Explicaciones de gramática y ejemplos en chino originales de Huabi Lens.</string>
     <string name="grammar_guide_title_korean">Guía de gramática coreana</string>
-    <string name="grammar_guide_summary_korean">Notas de gramática coreana en camino</string>
-    <string name="grammar_guide_empty_korean">Las notas de gramática coreana aún no están incluidas. Los significados y la lectura ya funcionan; la guía de gramática llegará en una próxima actualización.</string>
-    <string name="grammar_guide_attribution_korean">La lectura del coreano sigue la romanización revisada del coreano.</string>
+    <string name="grammar_guide_summary_korean">Patrones esenciales de gramática coreana con ejemplos, de principiante a intermedio alto</string>
+    <string name="grammar_guide_empty_korean">Ningún punto de gramática coreana coincide con tu búsqueda.</string>
+    <string name="grammar_guide_attribution_korean">Guía original de gramática coreana. Los ejemplos usan la romanización revisada del coreano.</string>
     <string name="word_speak_cd">Leer la palabra en voz alta</string>
     <string name="tts_error_no_engine">No hay un motor de texto a voz disponible</string>
     <string name="tts_error_lang_unsupported">El texto a voz no está disponible para %1$s</string>
@@ -2840,4 +2862,7 @@
     <string name="grammar_guide_clear_filters">Borrar búsqueda y filtros</string>
     <string name="anki_deck_profile_delete_confirm">Toca otra vez para borrar este perfil</string>
     <string name="anki_deck_profile_deleting">Borrando perfil...</string>
+    <string name="home_play_section">Jugar y consultar</string>
+    <string name="home_tour_play_title">8 consolas retro y escaneo de texto, a la vista</string>
+    <string name="home_tour_play_body">El emulador retro integrado para GBA, Game Boy, DS, NES, SNES, PlayStation, PSP y 3DS ahora está cerca del inicio, junto a las herramientas de escaneo de texto. Ábrelo para jugar tus propios juegos con consulta al tocar, o elige un lector de texto y guarda perfiles para distintos tipos de texto.</string>
 </resources>

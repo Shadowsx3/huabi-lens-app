@@ -648,11 +648,17 @@ object GrammarDatabase {
         "と言われている" to listOf("と言われていた", "と言われています", "と言われており"),
     )
 
+    private val trailingQualifier = Regex("[（(][^）)]*[）)]\\s*$")
+
     private fun politeVariants(alt: String): List<String> {
         val out = ArrayList<String>()
+        // Patterns such as 〜そうだ（appearance） carry a display qualifier;
+        // strip it so polite forms (そうです / そうな / らしいです) are built
+        // for the actual pattern too.
+        val core = alt.replace(trailingQualifier, "")
         for ((ending, replacements) in politeEndings) {
-            if (ending.isNotEmpty() && alt.endsWith(ending)) {
-                val prefix = alt.removeSuffix(ending)
+            if (ending.isNotEmpty() && core.endsWith(ending)) {
+                val prefix = core.removeSuffix(ending)
                 for (replacement in replacements) out.add(prefix + replacement)
             }
         }
@@ -706,7 +712,11 @@ object GrammarDatabase {
                 }
                 c == ' ' || c == '　' -> i++
                 else -> {
-                    if (afterSlot && (c == 'て' || c == 'た')) {
+                    val rest = alt.substring(i)
+                    val voiceableTa = c == 'た' && !rest.startsWith("たい") &&
+                        !rest.startsWith("たく") && !rest.startsWith("たが") &&
+                        !rest.startsWith("たび") && !rest.startsWith("ため")
+                    if (afterSlot && (c == 'て' || voiceableTa)) {
                         val voiced = if (c == 'て') 'で' else 'だ'
                         sb.append("(?:").append(c).append('|').append(voiced).append(')')
                     } else {

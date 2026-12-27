@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.Normalizer
 
 /** One lookup's result: the entry it leads with, whether the caller's
  *  reading hint picked a group other than the one an unhinted lookup leads
@@ -221,21 +222,35 @@ class ChineseDictionaryManager private constructor(private val context: Context)
         limit: Int = 20,
         preferTraditional: Boolean = false,
     ): List<String> = withContext(Dispatchers.IO) {
-        val q = query.trim()
+        if (limit <= 0) return@withContext emptyList()
+        val q = Normalizer.normalize(query.trim(), Normalizer.Form.NFC)
         if (q.isEmpty()) return@withContext emptyList()
         val database = ensureOpen() ?: return@withContext emptyList()
         val upper = prefixUpperBound(q) ?: return@withContext emptyList()
         database.withRefcount {
-            val ids = mutableListOf<Long>()
+            // One result per DISPLAYED headword, not per entry row: CC-CEDICT
+            // stores homograph lines as separate entries (東西 dōngxī and
+            // dōngxi), so limiting raw entries before de-duplicating would
+            // return fewer than [limit] words. The inner query computes each
+            // entry's best score and displayed form in the caller's script;
+            // the outer query keeps the best-scoring entry per display form.
+            val preferTraditionalFlag = if (preferTraditional) "1" else "0"
+            val words = mutableListOf<String>()
             database.rawQuery(
-                "SELECT h.entry_id AS eid, " +
+                "SELECT display, MAX(s) AS best, MIN(eid) AS first_eid FROM (" +
+                    "SELECT e.id AS eid, " +
+                    "CASE WHEN '$preferTraditionalFlag' = '1' THEN COALESCE(" +
+                    "(SELECT h1.text FROM headword h1 WHERE h1.entry_id = e.id AND h1.position = 1 LIMIT 1), " +
+                    "(SELECT h0.text FROM headword h0 WHERE h0.entry_id = e.id AND h0.position = 0 LIMIT 1)) " +
+                    "ELSE (SELECT h0.text FROM headword h0 WHERE h0.entry_id = e.id AND h0.position = 0 LIMIT 1) END AS display, " +
                     "MAX(e.freq_score + (CASE WHEN h.text = ? THEN $PREFIX_EXACT_BONUS ELSE 0 END)) AS s " +
                     "FROM headword h JOIN entry e ON e.id = h.entry_id " +
                     "WHERE h.text >= ? AND h.text < ? " +
-                    "GROUP BY h.entry_id ORDER BY s DESC, eid ASC LIMIT ?",
+                    "GROUP BY e.id) " +
+                    "GROUP BY display ORDER BY best DESC, first_eid ASC LIMIT ?",
                 arrayOf(q, q, upper, limit.toString()),
-            ).use { c -> while (c.moveToNext()) ids.add(c.getLong(0)) }
-            ids.mapNotNull { id -> primaryHeadword(database, id, preferTraditional) }.distinct()
+            ).use { c -> while (c.moveToNext()) c.getString(0)?.let(words::add) }
+            words
         } ?: emptyList()
     }
 
@@ -294,9 +309,11 @@ class ChineseDictionaryManager private constructor(private val context: Context)
     /** [ChineseEntryGroups.groups] over the pack's lines for [surface]; none
      *  when no pack is open or it closed under the query. Must run on IO. */
     private suspend fun groupsOf(surface: String, preferTraditional: Boolean): List<EntryGroup> {
+        val normalized = Normalizer.normalize(surface.trim(), Normalizer.Form.NFC)
+        if (normalized.isEmpty()) return emptyList()
         val database = ensureOpen() ?: return emptyList()
-        val lines = database.withRefcount { queryLines(database, surface) } ?: return emptyList()
-        return ChineseEntryGroups.groups(lines, surface, preferTraditional, readingDefaults::leadReading)
+        val lines = database.withRefcount { queryLines(database, normalized) } ?: return emptyList()
+        return ChineseEntryGroups.groups(lines, normalized, preferTraditional, readingDefaults::leadReading)
     }
 
     /**

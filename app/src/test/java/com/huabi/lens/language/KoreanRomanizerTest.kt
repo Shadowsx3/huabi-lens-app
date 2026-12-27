@@ -1,7 +1,9 @@
 package com.huabi.lens.language
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.text.Normalizer
 
 /**
  * Revised Romanization ("as it is said") table for the Korean reading hint.
@@ -100,6 +102,36 @@ class KoreanRomanizerTest {
         assertEquals("abc hangugeo 123", r("abc 한국어 123"))
         assertEquals("", r(""))
         assertEquals("!!", r("!!"))
+    }
+
+    @Test fun `lexical exceptions override the regular cluster rules`() {
+        assertEquals("bapda", r("밟다"))
+        assertEquals("bapgo", r("밟고"))
+        assertEquals("bamneun", r("밟는"))
+        assertEquals("balba", r("밟아"))
+        assertEquals("ilkida", r("읽히다"))
+        assertEquals("neoljuk", r("넓죽"))
+        assertEquals("halta", r("핥다"))
+        assertEquals("haltayo", r("핥아요"))
+    }
+
+    @Test fun `particle ui is read as e while lexical ui is kept`() {
+        assertEquals("hanguge", r("한국의"))
+        assertEquals("chingue", r("친구의"))
+        assertEquals("nae", r("나의"))
+        assertEquals("urie", r("우리의"))
+        assertEquals("hoeui", r("회의"))
+        assertEquals("jeongui", r("정의"))
+        assertEquals("juui", r("주의"))
+        assertEquals("minjujuui", r("민주주의"))
+        assertEquals("uisa", r("의사"))
+        assertEquals("ui", r("의"))
+    }
+
+    @Test fun `decomposed Hangul input is normalized before romanization`() {
+        val nfd = Normalizer.normalize("한국어", Normalizer.Form.NFD)
+        assertEquals("hangugeo", r(nfd))
+        assertTrue(KoreanRomanizer.containsHangul(nfd))
     }
 
     @Test fun `containsHangul detects composed syllables only`() {

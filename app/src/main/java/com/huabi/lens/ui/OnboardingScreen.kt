@@ -36,10 +36,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -70,6 +72,7 @@ import com.huabi.lens.ui.retro.RetroButton
 import com.huabi.lens.ui.retro.RetroWallpaper
 import com.huabi.lens.ui.retro.RetroWindow
 import com.huabi.lens.ui.retro.WindowControls
+import com.huabi.lens.ui.retro.onFillInk
 import com.huabi.lens.ui.retro.retroHardCase
 import com.huabi.lens.ui.retro.retroScanlines
 import java.util.Locale
@@ -100,8 +103,8 @@ data class OnboardingUiState(
 fun onboardingWindowBackground(dark: Boolean): Drawable = GradientDrawable(
     GradientDrawable.Orientation.TOP_BOTTOM,
     intArrayOf(
-        if (dark) 0xFF2A1854.toInt() else 0xFFB795FF.toInt(),
-        if (dark) 0xFF120B28.toInt() else 0xFF8C66F5.toInt(),
+        if (dark) 0xFF121B15.toInt() else 0xFFFAF6EC.toInt(),
+        if (dark) 0xFF0B110D.toInt() else 0xFFF1E7D4.toInt(),
     ),
 )
 
@@ -127,6 +130,10 @@ fun OnboardingScreen(
     onRetryInstall: () -> Unit = {},
 ) {
     val retro = LocalRetroStyle.current
+    val scrollState = rememberScrollState()
+    // Each onboarding step starts at the top; without this the next page
+    // inherited the previous page's scroll offset on short screens.
+    LaunchedEffect(state.step) { scrollState.scrollTo(0) }
     BackHandler(enabled = state.install != null) { onCancelInstall() }
     BackHandler(enabled = state.install == null && state.installError != null) {
         onDismissInstallError()
@@ -140,7 +147,7 @@ fun OnboardingScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Column(
@@ -279,7 +286,7 @@ private fun OnboardingInstallProgressWindow(
                     if (percent != null && !progress.indeterminate) {
                         Text(
                             stringResource(R.string.onboarding_install_percent, percent),
-                            color = retro.accentInk,
+                            color = retro.panelAccent,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
                         )
@@ -478,14 +485,14 @@ private fun OnboardingTopBar(step: AppReadiness.Step) {
             )
             Text(
                 "${step.ordinal + 1} / ${steps.size}",
-                color = retro.titleInk,
+                color = retro.text,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.8.sp,
                 modifier = Modifier
                     .padding(end = 8.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(retro.panel.copy(alpha = 0.72f))
+                    .background(retro.panel)
                     .border(1.5.dp, retro.ink, RoundedCornerShape(6.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
             )
@@ -539,7 +546,7 @@ private fun TitleBadge(@DrawableRes iconRes: Int, fill: Color) {
         Icon(
             painterResource(iconRes),
             contentDescription = null,
-            tint = retro.titleInk,
+            tint = onFillInk(fill),
             modifier = Modifier.size(14.dp),
         )
     }
@@ -733,7 +740,7 @@ private fun OnboardingGestureHint() {
         Icon(
             painterResource(R.drawable.ic_touch_app),
             contentDescription = null,
-            tint = retro.accentInk,
+            tint = retro.onSoft(retro.accent),
             modifier = Modifier.size(22.dp),
         )
         Spacer(Modifier.width(9.dp))
@@ -907,7 +914,7 @@ private fun NotificationPage(
                         highlight = onboardingHighlightInk(retro),
                     ),
                     badgeFill = retro.accent,
-                    iconTint = retro.titleInk,
+                    iconTint = onFillInk(retro.accent),
                     background = retro.soft(retro.accent, light = 0.46f, dark = 0.26f),
                 )
 
@@ -1134,18 +1141,21 @@ private fun OnboardingPrimaryButton(
     @DrawableRes trailingIconRes: Int? = null,
 ) {
     val retro = LocalRetroStyle.current
+    val onAccent = onFillInk(retro.accent)
     RetroButton(
         onClick = onClick,
+        enabled = !loading,
         fill = retro.accent,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 54.dp),
+            .heightIn(min = 54.dp)
+            .alpha(if (loading) 0.82f else 1f),
         elevation = 3.dp,
         corner = 12.dp,
     ) {
         if (loading) {
             CircularProgressIndicator(
-                color = retro.titleInk,
+                color = onAccent,
                 strokeWidth = 2.5.dp,
                 modifier = Modifier.size(18.dp),
             )
@@ -1153,7 +1163,7 @@ private fun OnboardingPrimaryButton(
         }
         Text(
             label,
-            color = retro.titleInk,
+            color = onAccent,
             fontSize = 16.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.2.sp,
@@ -1165,7 +1175,7 @@ private fun OnboardingPrimaryButton(
             Icon(
                 painterResource(trailingIconRes),
                 contentDescription = null,
-                tint = retro.titleInk,
+                tint = onAccent,
                 modifier = Modifier.size(18.dp),
             )
         }

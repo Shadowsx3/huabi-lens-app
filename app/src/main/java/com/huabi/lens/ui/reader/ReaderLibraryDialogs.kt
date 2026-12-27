@@ -147,7 +147,7 @@ internal fun LibraryRowActionsDialog(
             text = stringResource(R.string.library_remove_action),
             onClick = onRemove,
             fill = retro.danger,
-            textColor = retro.titleInk,
+            textColor = com.huabi.lens.ui.retro.onFillInk(retro.danger),
         )
         DialogActionButton(
             text = stringResource(R.string.library_cancel),
@@ -302,7 +302,7 @@ internal fun EditTagsDialog(
                 onClick = { addTag(input) },
                 enabled = input.isNotBlank() && !limitReached,
                 fill = retro.accent,
-                textColor = retro.titleInk,
+                textColor = com.huabi.lens.ui.retro.onFillInk(retro.accent),
             )
         }
         if (limitReached) {
@@ -487,7 +487,7 @@ internal fun ManageFoldersDialog(
                         },
                         modifier = Modifier.weight(1f),
                         fill = retro.danger,
-                        textColor = retro.titleInk,
+                        textColor = com.huabi.lens.ui.retro.onFillInk(retro.danger),
                     )
                     DialogActionButton(
                         text = stringResource(R.string.library_cancel),
@@ -564,7 +564,7 @@ internal fun ManageFoldersDialog(
                     },
                     enabled = newName.isNotBlank(),
                     fill = retro.accent,
-                    textColor = retro.titleInk,
+                    textColor = com.huabi.lens.ui.retro.onFillInk(retro.accent),
                 )
             }
         }

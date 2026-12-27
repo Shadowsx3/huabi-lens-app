@@ -35,7 +35,10 @@ class AddCustomRegionSheet : DialogFragment() {
     private val isEditMode get() = initRegionEntry != null && editIndex >= 0
 
     /** Prepopulate the drag overlay with [region]'s bounds.
-     *  Pass [editIndex] to enable edit mode (save in place instead of adding). */
+     *  Pass a non-negative [editIndex] to enable edit mode (save in place
+     *  instead of adding). The save locates the entry by its stable id, never
+     *  by list position, so a stale position can never overwrite another
+     *  region; [editIndex] only enables edit mode. */
     fun initRegion(region: RegionEntry, editIndex: Int = -1) {
         this.initRegionEntry = region
         this.editIndex = editIndex
@@ -115,9 +118,15 @@ class AddCustomRegionSheet : DialogFragment() {
             val prefs = Prefs(requireContext())
             val list  = prefs.getRegionList().toMutableList()
             val existingId = initRegionEntry?.id
-            if (isEditMode && editIndex in list.indices && existingId != null) {
+            // Prefer the stable id over the list position: the list can be
+            // reordered or have entries deleted between opening this sheet and
+            // saving, and a saved index would then hit the wrong region.
+            val posById = if (isEditMode && existingId != null) {
+                list.indexOfFirst { it.id == existingId }
+            } else -1
+            if (isEditMode && existingId != null && posById >= 0) {
                 val updated = RegionEntry(label, topFraction, bottomFraction, leftFraction, rightFraction, id = existingId)
-                list[editIndex] = updated
+                list[posById] = updated
                 prefs.setRegionList(list)
                 onRegionEdited?.invoke(updated)
             } else {

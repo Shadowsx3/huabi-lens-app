@@ -267,6 +267,34 @@ class ReaderStudyAudioTest {
     }
 
     @Test
+    fun ttsControllerFocusLossPausesAtTheSentenceAndCanResume() {
+        val speaker = FakeSpeaker(ArrayDeque(listOf(ReaderTtsOutcome.FocusLost)))
+        val events = mutableListOf<ReaderTtsEvent>()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val controller = ReaderTtsController(
+            speaker = speaker,
+            scope = scope,
+            provider = sampleAudioProvider(),
+            totalPages = 2,
+            langCode = "ja",
+            onEvent = { events.add(it) },
+        )
+        controller.playFrom(0, 1, ReaderAudioMode.SENTENCE, 1.0f)
+        assertEquals("paused, not idle", ReaderTtsStatus.PAUSED, controller.state.status)
+        assertEquals(0, controller.state.pageIndex)
+        assertEquals(1, controller.state.sentenceIndex)
+        assertTrue(
+            "no error notice for an interruption",
+            events.filterIsInstance<ReaderTtsEvent.Notice>().isEmpty(),
+        )
+
+        controller.resume()
+        assertEquals(listOf("Two.", "Two."), speaker.spoken.map { it.first })
+        assertEquals(ReaderTtsStatus.IDLE, controller.state.status)
+        scope.cancel()
+    }
+
+    @Test
     fun ttsControllerImageBookStopsOnFirstEmptyPageWithoutWalkingEveryPage() {
         var providerCalls = 0
         val before = providerCalls
@@ -291,7 +319,12 @@ class ReaderStudyAudioTest {
         // It consulted page 0 and page 1 only; never walked the remaining 278
         // pages (which for a PDF would render each one).
         assertEquals(2, providerCalls - before)
-        assertTrue(events.filterIsInstance<ReaderTtsEvent.Notice>().isEmpty())
+        // Full-book audio tells the user when it reaches a page with no text
+        // it can read (an image page not OCR'd yet) instead of stopping mute.
+        assertEquals(
+            listOf(ReaderTtsNotice.NO_TEXT),
+            events.filterIsInstance<ReaderTtsEvent.Notice>().map { it.notice },
+        )
         scope.cancel()
 
         var emptyCalls = 0

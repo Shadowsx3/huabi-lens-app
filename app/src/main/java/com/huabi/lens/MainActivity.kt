@@ -1150,13 +1150,15 @@ class MainActivity :
             onSaved = {
                 configureService()
             }
-            onTranslateOnce = { region, displayId ->
+            onTranslateOnce = { picked, displayId ->
                 selectTab(Tab.TRANSLATE)
                 // Apply the override + capture on the picker's active
                 // display segment, not primaryGameDisplayId — in a
                 // multi-display selection the user can switch the picker
                 // pill to a non-primary display, and the gesture should
-                // act on that display.
+                // act on that display. The drawn region is also remembered
+                // as the display's selected region for next time.
+                val region = Prefs(this@MainActivity).rememberRegionSelection(displayId, picked)
                 captureService?.configureOverride(displayId, region)
                 withAccessibility { startOneShotCapture(displayId) }
             }

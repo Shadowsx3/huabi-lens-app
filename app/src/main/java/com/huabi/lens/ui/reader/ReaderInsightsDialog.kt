@@ -1,6 +1,8 @@
 package com.huabi.lens.ui.reader
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -126,7 +128,7 @@ internal fun ReaderBookInsightsDialog(
             candidates = triple.third
             markedWords = marked
         }.onFailure {
-            notice = it.message ?: appCtx.getString(R.string.reader_insights_failed)
+            notice = appCtx.getString(R.string.reader_insights_failed)
         }
     }
 
@@ -134,6 +136,11 @@ internal fun ReaderBookInsightsDialog(
         Modifier
             .fillMaxSize()
             .background(retro.ink.copy(alpha = 0.55f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            )
             .padding(10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -142,6 +149,11 @@ internal fun ReaderBookInsightsDialog(
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
                 .heightIn(max = 620.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = { },
+                )
                 .clip(RoundedCornerShape(16.dp))
                 .background(retro.panel)
                 .border(2.dp, retro.ink, RoundedCornerShape(16.dp)),
@@ -282,7 +294,7 @@ internal fun ReaderBookInsightsDialog(
                                         }
                                     },
                                     fill = retro.accent,
-                                    textColor = retro.titleInk,
+                                    textColor = com.huabi.lens.ui.retro.onFillInk(retro.accent),
                                 )
                             }
                         }

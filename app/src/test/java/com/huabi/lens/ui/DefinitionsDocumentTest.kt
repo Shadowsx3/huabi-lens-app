@@ -106,6 +106,58 @@ class DefinitionsDocumentTest {
     }
 
     @Test
+    fun `an imported group with no senses draws no empty dictionary section or title`() {
+        val html = DefinitionsDocument.contentHtml(
+            data(
+                groups = listOf(
+                    ImportedSenseGroup("Empty", emptyList(), dictId = "e"),
+                    ImportedSenseGroup("Dict", listOf(ImportedSense("one")), dictId = "d"),
+                ),
+            ),
+            emptyMap(),
+            localizePos = { it.joinToString(" · ") },
+            collapse = DefinitionsDocument.ImportedCollapse(
+                emptySet(), arrow = "<svg class=\"dict-a\"></svg>", ownTitle = "Built-in",
+            ),
+        )
+        assertFalse(html, html.contains("Empty"))
+        assertFalse(html, html.contains("dict:0"))
+        assertEquals(1, Regex("<section class=\"dict-group\">").findAll(html).count())
+        assertTrue(html, html.contains("data-act=\"dict:1\""))
+        assertTrue(html, html.contains(">one<"))
+    }
+
+    @Test
+    fun `pager buttons carry localized escaped labels`() {
+        val shell = DefinitionsDocument.documentShellHtml(
+            prevPageLabel = "Anterior \"x\" 'y'",
+            nextPageLabel = "Siguiente\\z",
+        )
+        assertTrue(shell, shell.contains("data-def-page=\"prev\" aria-label=\"Anterior &quot;x&quot; &#39;y&#39;\">"))
+        assertTrue(shell, shell.contains("data-def-page=\"next\" aria-label=\"Siguiente\\\\z\">"))
+        assertFalse(shell, shell.contains("aria-label=\"Previous page\""))
+        // Defaults keep the shell usable without a context.
+        assertTrue(DefinitionsDocument.documentShellHtml().contains("aria-label=\"Previous page\""))
+    }
+
+    @Test
+    fun `theme defines the warning colour so form chips never lose their fill`() {
+        assertTrue(theme().contains("\"--pt-warning\":\"#00BCD4\""))
+    }
+
+    @Test
+    fun `retro rows keep the stub band and the chevron stays decorative`() {
+        val shell = DefinitionsDocument.documentShellHtml()
+        assertTrue(shell, shell.contains("html.retro .row.cell:not(.stub) { background: var(--pt-panel); }"))
+        assertTrue(shell, shell.contains(".act.chev { position: absolute; top: 0; right: 0; width: 20px; margin: 0; color: var(--pt-hint); pointer-events: none; }"))
+        assertTrue(
+            shell,
+            shell.contains("html.retro .act.chev {\n  width: 20px; min-width: 20px; height: 40px; margin: 0;"),
+        )
+        assertFalse("retro must not widen the chevron over the row buttons", shell.contains("html.retro .row.cell {"))
+    }
+
+    @Test
     fun `without curation a flat imported group renders bare rows in an unscoped section`() {
         // Catches: wrapping senses in .imp-sense whether or not a curation was
         // passed, and a dictionary attribute on the section or on a flat row

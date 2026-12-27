@@ -180,6 +180,19 @@ fn apply_pair(a: &mut Syl, b: &mut Syl) {
         return;
     }
 
+    // ㄺ + ㅎ: ㄹ stays and ㄱ + ㅎ → ㅋ (읽히다 → ilkida).
+    if a.coda == "ㄺ" && b.onset == "ㅎ" {
+        a.coda = "ㄹ";
+        b.onset = "ㅋ";
+        return;
+    }
+    // ㄼ + ㅎ: ㄹ stays and ㅂ + ㅎ → ㅍ (넓히다 → neolpida).
+    if a.coda == "ㄼ" && b.onset == "ㅎ" {
+        a.coda = "ㄹ";
+        b.onset = "ㅍ";
+        return;
+    }
+
     // Consonant cluster before a consonant: keep one representative.
     match a.coda {
         "ㄳ" | "ㄲ" | "ㅋ" => a.coda = "ㄱ",
@@ -239,8 +252,54 @@ fn apply_pair(a: &mut Syl, b: &mut Syl) {
     }
 }
 
-fn romanize_run(run: &mut [Syl], out: &mut String) {
+/// Nouns that end in 의 but keep the "ui" reading (particle 의 after a
+/// noun is pronounced "e": 친구의 → chingue, 한국의 → hanguge).
+const NON_PARTICLE_UI_WORDS: [&str; 29] = [
+    "회의", "정의", "논의", "동의", "합의", "결의", "악의", "선의", "호의", "본의", "무의",
+    "유의", "경의", "강의", "예의", "편의", "협의", "진의", "열의", "성의", "타의", "자의",
+    "재의", "주의", "제의", "이의", "건의", "항의", "원의",
+];
+
+fn keeps_ui_reading(text: &str) -> bool {
+    NON_PARTICLE_UI_WORDS.contains(&text) || (text.chars().count() > 2 && text.ends_with("주의"))
+}
+
+fn romanize_run(run: &mut [Syl], text: &str, out: &mut String) {
     let n = run.len();
+    // Lexical: 핥다 is pronounced [할따], conventionally written "halta".
+    if n == 2
+        && run[0].onset == "ㅎ"
+        && run[0].vowel == "a"
+        && run[0].coda == "ㄾ"
+        && run[1].onset == "ㄷ"
+        && run[1].vowel == "a"
+        && run[1].coda.is_empty()
+    {
+        out.push_str("halta");
+        return;
+    }
+    // Lexical: 밟 is pronounced 밥 before a consonant (밟다 → bapda),
+    // but keeps the ㄼ cluster before a vowel or ㅎ (밟아 → balba,
+    // 밟히다 → balpida).
+    for k in 0..n {
+        let s = run[k];
+        if s.onset == "ㅂ" && s.vowel == "a" && s.coda == "ㄼ" {
+            let next_onset = if k + 1 < n { Some(run[k + 1].onset) } else { None };
+            if !matches!(next_onset, Some("ㅇ") | Some("ㅎ")) {
+                run[k].coda = "ㅂ";
+            }
+        }
+    }
+    // Particle 의 after a noun is pronounced 에. Only a run of two or more
+    // syllables is considered so the standalone syllable 의 stays "ui".
+    if n >= 2 {
+        let last = run[n - 1];
+        if last.onset == "ㅇ" && last.vowel == "ui" && last.coda.is_empty()
+            && !keeps_ui_reading(text)
+        {
+            run[n - 1].vowel = "e";
+        }
+    }
     for k in 0..n {
         if k + 1 < n {
             let (left, right) = run.split_at_mut(k + 1);
@@ -263,21 +322,27 @@ pub fn romanize(text: &str) -> String {
         return String::new();
     }
     let mut out = String::with_capacity(text.len() * 2);
-    let mut chars = text.chars().peekable();
-    while let Some(c) = chars.next() {
+    let mut idx = 0;
+    while idx < text.len() {
+        let c = text[idx..].chars().next().unwrap();
+        let c_len = c.len_utf8();
         if !is_hangul_syllable(c) {
             out.push(c);
+            idx += c_len;
             continue;
         }
+        let run_start = idx;
         let mut run = vec![decompose(c)];
-        while let Some(&next) = chars.peek() {
+        idx += c_len;
+        while idx < text.len() {
+            let next = text[idx..].chars().next().unwrap();
             if !is_hangul_syllable(next) {
                 break;
             }
             run.push(decompose(next));
-            chars.next();
+            idx += next.len_utf8();
         }
-        romanize_run(&mut run, &mut out);
+        romanize_run(&mut run, &text[run_start..idx], &mut out);
     }
     out
 }
@@ -317,6 +382,43 @@ fn push_unique_str(out: &mut Vec<String>, s: &str) {
     }
 }
 
+fn is_slur_char(c: char) -> bool {
+    matches!(c, 'ㅋ' | 'ㅎ' | 'ㅠ' | 'ㅜ')
+}
+
+/// Strip trailing chat laughter/crying jamo (ㅋㅋ, ㅎㅎ, ㅠㅠ) so a lookup
+/// for 좋아요ㅋㅋ behaves like 좋아요 instead of carrying the noise.
+fn trim_trailing_slurs(word: &str) -> String {
+    let mut chars: Vec<char> = word.chars().collect();
+    while let Some(&last) = chars.last() {
+        if is_slur_char(last) {
+            chars.pop();
+        } else {
+            break;
+        }
+    }
+    if chars.is_empty() {
+        word.to_string()
+    } else {
+        chars.into_iter().collect()
+    }
+}
+
+fn syllable_parts(c: char) -> Option<(usize, usize, usize)> {
+    if !is_hangul_syllable(c) {
+        return None;
+    }
+    let s = (c as u32 - 0xAC00) as usize;
+    Some((s / 588, (s % 588) / 28, s % 28))
+}
+
+fn compose_syllable(initial: usize, vowel: usize, fin: usize) -> Option<char> {
+    if initial >= 19 || vowel >= 21 || fin >= 28 {
+        return None;
+    }
+    char::from_u32(0xAC00 + ((initial * 21 + vowel) * 28 + fin) as u32)
+}
+
 fn expand_contracted(stem: &str) -> Vec<String> {
     let mut out = Vec::new();
     match stem {
@@ -342,96 +444,482 @@ fn expand_contracted(stem: &str) -> Vec<String> {
     out
 }
 
-fn remove_final_coda(c: char) -> Option<char> {
-    if !is_hangul_syllable(c) {
-        return None;
-    }
-    let code = c as u32 - 0xAC00;
-    let fin = code % 28;
-    if fin == 0 {
-        None
-    } else {
-        char::from_u32(c as u32 - fin)
-    }
-}
-
-fn has_coda_ssang_siot(c: char) -> bool {
-    if !is_hangul_syllable(c) {
-        return false;
-    }
-    (c as u32 - 0xAC00) % 28 == 20
-}
-
-fn is_appended_past(c: char) -> bool {
-    if !is_hangul_syllable(c) {
-        return false;
-    }
-    let s = c as u32 - 0xAC00;
-    let initial = s / 588;
-    let vowel = (s % 588) / 28;
-    let fin = s % 28;
-    initial == 11 && fin == 20 && (vowel == 0 || vowel == 4 || vowel == 6)
-}
-
-fn emit_base(stem: &str, add: &mut Vec<String>) {
-    if stem.is_empty() {
+fn add_citation_base(base: &str, out: &mut Vec<String>) {
+    if base.is_empty() {
         return;
     }
-    push_unique_str(add, &format!("{stem}다"));
-    for expanded in expand_contracted(stem) {
-        push_unique(add, format!("{expanded}다"));
+    if base == "드" {
+        push_unique_str(out, "드시다");
+        return;
     }
-    if stem.ends_with('다') {
-        push_unique_str(add, stem);
+    if base == "계" {
+        push_unique_str(out, "계시다");
+        return;
+    }
+    let expanded = expand_contracted(base);
+    if expanded.is_empty() {
+        if base.ends_with('다') {
+            push_unique_str(out, base);
+        } else {
+            push_unique(out, format!("{base}다"));
+        }
+        return;
+    }
+    for exp in expanded {
+        if exp == "드" {
+            push_unique_str(out, "드시다");
+        } else if exp.ends_with('다') {
+            push_unique_str(out, &exp);
+        } else {
+            push_unique(out, format!("{exp}다"));
+        }
     }
 }
 
-fn add_predicate(stem: &str, add: &mut Vec<String>) {
+fn reverse_b_irregular(chars: &[char]) -> Option<String> {
+    let len = chars.len();
+    if len < 2 {
+        return None;
+    }
+    let (init, vowel, fin) = syllable_parts(chars[len - 1])?;
+    if init != 11 || fin != 0 || !(vowel == 14 || vowel == 9) {
+        return None;
+    }
+    let (pi, pv, pf) = syllable_parts(chars[len - 2])?;
+    if pf != 0 {
+        return None;
+    }
+    let new_prev = compose_syllable(pi, pv, 17)?;
+    let mut result: String = chars[..len - 2].iter().collect();
+    result.push(new_prev);
+    Some(result)
+}
+
+fn reverse_reu_irregular(chars: &[char]) -> Option<String> {
+    let len = chars.len();
+    if len < 2 {
+        return None;
+    }
+    let (li, lv, lf) = syllable_parts(chars[len - 1])?;
+    if li != 5 || lf != 0 || !(lv == 0 || lv == 4) {
+        return None;
+    }
+    let (pi, pv, pf) = syllable_parts(chars[len - 2])?;
+    if pf != 8 {
+        return None;
+    }
+    let new_prev = compose_syllable(pi, pv, 0)?;
+    let new_last = compose_syllable(5, 18, 0)?;
+    let mut result: String = chars[..len - 2].iter().collect();
+    result.push(new_prev);
+    result.push(new_last);
+    Some(result)
+}
+
+fn process_surface_stem(s: &str, out: &mut Vec<String>) {
+    let chars: Vec<char> = s.chars().collect();
+    let len = chars.len();
+    if len == 0 {
+        return;
+    }
+    let last = chars[len - 1];
+
+    // 해 contraction: 사랑해 → 사랑하다, 해 → 하다.
+    if last == '해' {
+        if len == 1 {
+            push_unique_str(out, "하다");
+        } else {
+            let prefix = drop_last(&chars, 1);
+            push_unique(out, format!("{prefix}하다"));
+        }
+        return;
+    }
+
+    if let Some((init, vowel, fin)) = syllable_parts(last) {
+        // ㅂ irregular surface: 고마워 → 고맙, 도와 → 돕, 추워 → 춥.
+        if fin == 0 && len >= 2 && init == 11 && (vowel == 14 || vowel == 9) {
+            if let Some(recovered) = reverse_b_irregular(&chars) {
+                add_citation_base(&recovered, out);
+                return;
+            }
+        }
+        // ㅎ irregular / 그러 contraction: 어때 → 어떻, 빨개 → 빨갛,
+        // 하얘 → 하얗, 그래 → 그러다.
+        if fin == 0 && len >= 2 && (vowel == 1 || vowel == 3) {
+            if s == "그래" {
+                push_unique_str(out, "그러다");
+                push_unique_str(out, "그렇다");
+                return;
+            }
+            if s == "저래" {
+                push_unique_str(out, "저러다");
+                push_unique_str(out, "저렇다");
+                return;
+            }
+            if s == "이래" {
+                push_unique_str(out, "이러다");
+                push_unique_str(out, "이렇다");
+                return;
+            }
+            let target_vowels: &[usize] = if vowel == 1 { &[0, 4] } else { &[2, 6] };
+            let mut emitted = false;
+            for &tv in target_vowels {
+                if let Some(c) = compose_syllable(init, tv, 27) {
+                    let mut t = drop_last(&chars, 1);
+                    t.push(c);
+                    add_citation_base(&t, out);
+                    emitted = true;
+                }
+            }
+            if emitted {
+                return;
+            }
+        }
+        // ㅕ contraction from ㅣ + 어: 기다려 → 기다리, 가져 → 가지.
+        if fin == 0 && len >= 2 && vowel == 6 {
+            if let Some(c) = compose_syllable(init, 20, 0) {
+                let mut t = drop_last(&chars, 1);
+                t.push(c);
+                add_citation_base(&t, out);
+            }
+            return;
+        }
+        // 르 irregular: 몰라 → 모르, 불러 → 부르.
+        if fin == 0 && len >= 2 && (vowel == 0 || vowel == 4) && init == 5 {
+            if let Some(recovered) = reverse_reu_irregular(&chars) {
+                push_unique(out, format!("{recovered}다"));
+                return;
+            }
+        }
+        // ㅡ contraction: 바빠 → 바쁘, 아파 → 아프, 예뻐 → 예쁘.
+        if fin == 0 && len >= 2 && (vowel == 0 || vowel == 4) && init != 11 {
+            add_citation_base(s, out);
+            if let Some(c) = compose_syllable(init, 18, 0) {
+                let mut t = drop_last(&chars, 1);
+                t.push(c);
+                add_citation_base(&t, out);
+            }
+            return;
+        }
+        // A standalone 아/어/여 ending syllable (좋아 → 좋, 먹어 → 먹).
+        if fin == 0 && len >= 2 && init == 11 && matches!(vowel, 0 | 4 | 6) {
+            let prefix = drop_last(&chars, 1);
+            process_surface_stem(&prefix, out);
+            return;
+        }
+    }
+
+    add_citation_base(s, out);
+}
+
+fn process_predicate_stem(s: &str, out: &mut Vec<String>) {
+    let chars: Vec<char> = s.chars().collect();
+    if chars.is_empty() {
+        return;
+    }
+    let last = chars[chars.len() - 1];
+
+    // 있/없 and the 재밌/맛있 family keep their stem-final ㅆ.
+    if matches!(last, '있' | '없' | '밌') {
+        add_citation_base(s, out);
+        return;
+    }
+
+    // Past 했- → 하다 (시작했 → 시작하다, 했 → 하다).
+    if last == '했' {
+        let prefix = drop_last(&chars, 1);
+        push_unique(out, format!("{prefix}하다"));
+        return;
+    }
+
+    // Honorific past 셨- = 시 + 었 (가셨 → 가다/가시다, 드셨 → 드시다).
+    if last == '셨' {
+        let prefix = drop_last(&chars, 1);
+        let pc: Vec<char> = prefix.chars().collect();
+        let (base, hon_suffix) = if pc.len() >= 2 && ends_with(&pc, "으") {
+            (drop_last(&pc, 1), "으시")
+        } else {
+            (prefix.clone(), "시")
+        };
+        if base == "드" {
+            push_unique_str(out, "드시다");
+        } else if base == "계" {
+            push_unique_str(out, "계시다");
+        } else if !base.is_empty() {
+            add_citation_base(&base, out);
+            push_unique(out, format!("{base}{hon_suffix}다"));
+        }
+        return;
+    }
+
+    if let Some((init, vowel, fin)) = syllable_parts(last) {
+        if fin == 20 {
+            // Appended past syllable 았/었/였 settles on the previous stem.
+            if init == 11 && matches!(vowel, 0 | 4 | 6) {
+                let without = drop_last(&chars, 1);
+                if !without.is_empty() {
+                    process_surface_stem(&without, out);
+                }
+                return;
+            }
+            // Coalesced past: strip the ㅆ coda and recover the stem.
+            if let Some(stripped) = compose_syllable(init, vowel, 0) {
+                let mut t = drop_last(&chars, 1);
+                t.push(stripped);
+                process_surface_stem(&t, out);
+                return;
+            }
+        }
+    }
+
+    process_surface_stem(s, out);
+}
+
+fn add_predicate(stem: &str, out: &mut Vec<String>) {
     if stem.is_empty() {
         return;
     }
     let chars: Vec<char> = stem.chars().collect();
     let mut s = stem.to_string();
-
     if chars.len() >= 2 && ends_with(&chars, "겠") {
         s = drop_last(&chars, 1);
     }
-    let chars2: Vec<char> = s.chars().collect();
-    if chars2.len() >= 2 && ends_with(&chars2, "시") {
-        let mut t = drop_last(&chars2, 1);
-        let tc: Vec<char> = t.chars().collect();
-        if tc.len() >= 2 && ends_with(&tc, "으") {
-            t = drop_last(&tc, 1);
+    let sc: Vec<char> = s.chars().collect();
+    if sc.len() >= 2 && ends_with(&sc, "시") {
+        let prefix = drop_last(&sc, 1);
+        let pc: Vec<char> = prefix.chars().collect();
+        let base = if pc.len() >= 2 && ends_with(&pc, "으") {
+            drop_last(&pc, 1)
+        } else {
+            prefix
+        };
+        if !base.is_empty() {
+            add_citation_base(&base, out);
         }
-        s = t;
+        add_citation_base(&s, out);
+        return;
+    }
+    process_predicate_stem(&s, out);
+}
+
+fn future_stem(stem: &str) -> Option<String> {
+    let chars: Vec<char> = stem.chars().collect();
+    let len = chars.len();
+    if len == 0 {
+        return None;
+    }
+    let last = chars[len - 1];
+    if last == '을' && len >= 2 {
+        let base = drop_last(&chars, 1);
+        if !base.is_empty() {
+            return Some(base);
+        }
+    }
+    if let Some((init, vowel, fin)) = syllable_parts(last) {
+        if fin == 8 {
+            if let Some(c) = compose_syllable(init, vowel, 0) {
+                let mut t = drop_last(&chars, 1);
+                t.push(c);
+                return Some(t);
+            }
+        }
+    }
+    None
+}
+
+fn is_common_single_syllable_verb_stem(stem: &str) -> bool {
+    matches!(
+        stem,
+        "가" | "오" | "보" | "주" | "두" | "쓰" | "끄" | "뜨" | "서" | "사" | "자" | "켜"
+            | "펴" | "피" | "지" | "하" | "되" | "봐" | "와" | "줘" | "둬" | "써" | "꺼"
+            | "떠" | "해" | "돼" | "내" | "대" | "배" | "타" | "파" | "까" | "싸" | "나"
+            | "마" | "모" | "재" | "드"
+    )
+}
+
+fn add_ending_candidates(w: &str, out: &mut Vec<String>) {
+    let chars: Vec<char> = w.chars().collect();
+    let len = chars.len();
+    if len == 0 {
+        return;
     }
 
-    let sc: Vec<char> = s.chars().collect();
-    if sc.is_empty() {
+    if w == "그래" {
+        push_unique_str(out, "그러다");
+        push_unique_str(out, "그렇다");
         return;
     }
-    let last = sc[sc.len() - 1];
-    if sc.len() >= 2 && is_appended_past(last) {
-        emit_base(&drop_last(&sc, 1), add);
+    if ends_with(&chars, "아니야")
+        || ends_with(&chars, "아니에요")
+        || ends_with(&chars, "아니예요")
+    {
+        push_unique_str(out, "아니다");
         return;
     }
-    if sc.len() >= 2 && last == '했' {
-        emit_base(&format!("{}하", drop_last(&sc, 1)), add);
+    if ends_with(&chars, "아닙니다") || ends_with(&chars, "아닙니까") {
+        push_unique_str(out, "아니다");
         return;
     }
-    if has_coda_ssang_siot(last) {
-        if let Some(without) = remove_final_coda(last) {
-            emit_base(&without.to_string(), add);
+    if ends_with(&chars, "합니다") {
+        let base = drop_last(&chars, 3);
+        if !base.is_empty() {
+            push_unique(out, format!("{base}하다"));
+            push_unique(out, base);
+        }
+        return;
+    }
+    if ends_with(&chars, "됩니다") {
+        let base = drop_last(&chars, 3);
+        if !base.is_empty() {
+            push_unique(out, format!("{base}되다"));
+            push_unique(out, base);
+        }
+        return;
+    }
+    if ends_with(&chars, "입니다") {
+        let base = drop_last(&chars, 3);
+        if !base.is_empty() {
+            push_unique(out, format!("{base}이다"));
+            push_unique(out, base);
+        }
+        return;
+    }
+    if ends_with(&chars, "입니까") {
+        let base = drop_last(&chars, 3);
+        if !base.is_empty() {
+            push_unique(out, format!("{base}이다"));
+            push_unique(out, base);
+        }
+        return;
+    }
+    if ends_with(&chars, "습니다") || ends_with(&chars, "습니까") {
+        let stem = drop_last(&chars, 3);
+        if !stem.is_empty() {
+            add_predicate(&stem, out);
+        }
+        return;
+    }
+    if ends_with(&chars, "해요") {
+        let base = drop_last(&chars, 2);
+        if base.is_empty() {
+            push_unique_str(out, "하다");
+        } else {
+            push_unique(out, format!("{base}하다"));
+        }
+        return;
+    }
+    if ends_with(&chars, "하죠") {
+        let base = drop_last(&chars, 2);
+        if base.is_empty() {
+            push_unique_str(out, "하다");
+        } else {
+            push_unique(out, format!("{base}하다"));
+        }
+        return;
+    }
+    if len >= 2 && ends_with(&chars, "해") {
+        let base = drop_last(&chars, 1);
+        push_unique(out, format!("{base}하다"));
+        return;
+    }
+    if ends_with(&chars, "이에요") {
+        let base = drop_last(&chars, 3);
+        if !base.is_empty() {
+            push_unique(out, format!("{base}이다"));
+            push_unique(out, base);
+        } else {
+            push_unique_str(out, "이다");
+        }
+        return;
+    }
+    if ends_with(&chars, "예요") {
+        let base = drop_last(&chars, 2);
+        if !base.is_empty() {
+            push_unique(out, format!("{base}이다"));
+            push_unique(out, base);
+        } else {
+            push_unique_str(out, "이다");
+        }
+        return;
+    }
+    for ending in ["아요", "어요", "여요"] {
+        if ends_with(&chars, ending) {
+            let stem = drop_last(&chars, 2);
+            if !stem.is_empty() {
+                add_predicate(&stem, out);
+            }
             return;
         }
     }
-    emit_base(&s, add);
-}
-
-fn add_with_contractions(stem: &str, add: &mut Vec<String>) {
-    add_predicate(stem, add);
-    for expanded in expand_contracted(stem) {
-        add_predicate(&expanded, add);
+    if ends_with(&chars, "세요") {
+        let stem = drop_last(&chars, 2);
+        let base = if stem.chars().count() >= 2 && stem.ends_with('으') {
+            drop_last(&stem.chars().collect::<Vec<_>>(), 1)
+        } else {
+            stem
+        };
+        if !base.is_empty() {
+            add_predicate(&base, out);
+        }
+        return;
+    }
+    if ends_with(&chars, "십시오") || ends_with(&chars, "십니까") {
+        let stem = drop_last(&chars, 3);
+        let base = if stem.chars().count() >= 2 && stem.ends_with('으') {
+            drop_last(&stem.chars().collect::<Vec<_>>(), 1)
+        } else {
+            stem
+        };
+        if !base.is_empty() {
+            add_predicate(&base, out);
+        }
+        return;
+    }
+    if ends_with(&chars, "게요") {
+        let stem = drop_last(&chars, 2);
+        if let Some(base) = future_stem(&stem) {
+            add_predicate(&base, out);
+            return;
+        }
+    }
+    if ends_with(&chars, "래요") {
+        let stem = drop_last(&chars, 2);
+        if let Some(base) = future_stem(&stem) {
+            add_predicate(&base, out);
+            return;
+        }
+    }
+    if len >= 2 && ends_with(&chars, "게") {
+        let stem = drop_last(&chars, 1);
+        if let Some(base) = future_stem(&stem) {
+            add_predicate(&base, out);
+            return;
+        }
+    }
+    if len >= 2 && ends_with(&chars, "래") {
+        let stem = drop_last(&chars, 1);
+        if let Some(base) = future_stem(&stem) {
+            add_predicate(&base, out);
+            return;
+        }
+    }
+    if len >= 2 && ends_with(&chars, "요") {
+        let stem = drop_last(&chars, 1);
+        if matches!(w, "필요" | "중요" | "주요") {
+            return;
+        }
+        if stem.chars().count() == 1 && !is_common_single_syllable_verb_stem(&stem) {
+            return;
+        }
+        add_predicate(&stem, out);
+        return;
+    }
+    // Casual 아/어 forms without 요 (좋아 → 좋다, 먹어 → 먹다, 바빴어 → 바쁘다).
+    if len >= 2 && (ends_with(&chars, "아") || ends_with(&chars, "어")) {
+        let stem = drop_last(&chars, 1);
+        if !stem.is_empty() {
+            add_predicate(&stem, out);
+        }
     }
 }
 
@@ -444,79 +932,33 @@ const PARTICLES: [&str; 55] = [
 ];
 
 /// Ordered dictionary-form candidates for `word` (NFC-normalized input).
+/// Trailing chat slurs (ㅋㅋ/ㅎㅎ/ㅠㅠ) are ignored and the cleaned surface is
+/// offered first; citation candidates (ending in 다) precede bare stems.
 pub fn lookup_candidates(word: &str) -> Vec<String> {
-    let trimmed = word.trim();
-    if trimmed.is_empty() {
+    let trimmed0 = word.trim();
+    if trimmed0.is_empty() {
         return Vec::new();
     }
+    let trimmed_owned = trim_trailing_slurs(trimmed0);
+    let trimmed = if trimmed_owned.is_empty() {
+        trimmed0
+    } else {
+        trimmed_owned.as_str()
+    };
     let chars: Vec<char> = trimmed.chars().collect();
     let w = trimmed;
-    let mut out: Vec<String> = Vec::with_capacity(12);
+    let mut out: Vec<String> = Vec::with_capacity(16);
     push_unique_str(&mut out, w);
 
-    if ends_with(&chars, "합니다") {
-        let base = drop_last(&chars, 3);
-        if !base.is_empty() {
-            push_unique(&mut out, format!("{base}하다"));
-            push_unique(&mut out, base.clone());
-        }
+    // Fixed greetings: keep them sensible and do not invent predicate
+    // lemmas such as 안녕하세다.
+    if w == "안녕하세요" || w == "안녕하십니까" || w == "안녕하십시오" {
+        push_unique_str(&mut out, "안녕");
+        return out;
     }
-    if ends_with(&chars, "됩니다") {
-        let base = drop_last(&chars, 3);
-        if !base.is_empty() {
-            push_unique(&mut out, format!("{base}되다"));
-            push_unique(&mut out, base.clone());
-        }
-    }
-    if ends_with(&chars, "입니다") {
-        let base = drop_last(&chars, 3);
-        if !base.is_empty() {
-            push_unique(&mut out, format!("{base}이다"));
-            push_unique(&mut out, base.clone());
-        }
-    }
-    for ending in ["습니다", "습니까"] {
-        if ends_with(&chars, ending) {
-            let stem = drop_last(&chars, ending.chars().count());
-            if !stem.is_empty() {
-                add_predicate(&stem, &mut out);
-            }
-        }
-    }
-    if ends_with(&chars, "해요") {
-        let base = drop_last(&chars, 2);
-        if !base.is_empty() {
-            push_unique(&mut out, format!("{base}하다"));
-        }
-    }
-    if ends_with(&chars, "이에요") {
-        let base = drop_last(&chars, 3);
-        if !base.is_empty() {
-            push_unique(&mut out, format!("{base}이다"));
-            push_unique(&mut out, base.clone());
-        }
-    }
-    if ends_with(&chars, "예요") {
-        let base = drop_last(&chars, 2);
-        if !base.is_empty() {
-            push_unique(&mut out, format!("{base}이다"));
-            push_unique(&mut out, base.clone());
-        } else {
-            push_unique_str(&mut out, "이다");
-        }
-    }
-    for ending in ["아요", "어요", "여요"] {
-        if ends_with(&chars, ending) {
-            let stem = drop_last(&chars, ending.chars().count());
-            if !stem.is_empty() {
-                add_with_contractions(&stem, &mut out);
-            }
-        }
-    }
-    if ends_with(&chars, "요") && chars.len() >= 2 {
-        let stem = drop_last(&chars, 1);
-        add_with_contractions(&stem, &mut out);
-    }
+
+    add_ending_candidates(w, &mut out);
+
     if ends_with(&chars, "하다") && chars.len() > 2 {
         push_unique(&mut out, drop_last(&chars, 2));
     }
@@ -728,5 +1170,116 @@ mod tests {
         assert!(has(&c2, "학생"));
         assert!(has(&lookup_candidates("여행자님"), "여행자"));
         assert!(has(&lookup_candidates("친구들"), "친구"));
+    }
+
+    #[test]
+    fn lexical_romanization_exceptions() {
+        assert_eq!(r("밟다"), "bapda");
+        assert_eq!(r("밟고"), "bapgo");
+        assert_eq!(r("밟는"), "bamneun");
+        assert_eq!(r("밟아"), "balba");
+        assert_eq!(r("밟았어요"), "balbasseoyo");
+        assert_eq!(r("읽히다"), "ilkida");
+        assert_eq!(r("읽혀요"), "ilkyeoyo");
+        assert_eq!(r("넓죽"), "neoljuk");
+        assert_eq!(r("넓히다"), "neolpida");
+        assert_eq!(r("핥다"), "halta");
+        assert_eq!(r("핥아요"), "haltayo");
+    }
+
+    #[test]
+    fn ui_particle_pronunciation() {
+        assert_eq!(r("한국의"), "hanguge");
+        assert_eq!(r("친구의"), "chingue");
+        assert_eq!(r("나의"), "nae");
+        assert_eq!(r("우리의"), "urie");
+        assert_eq!(r("회의"), "hoeui");
+        assert_eq!(r("정의"), "jeongui");
+        assert_eq!(r("주의"), "juui");
+        assert_eq!(r("민주주의"), "minjujuui");
+        assert_eq!(r("의사"), "uisa");
+        assert_eq!(r("의"), "ui");
+    }
+
+    #[test]
+    fn candidates_polite_and_honorific_endings() {
+        assert!(has(&lookup_candidates("주세요"), "주다"));
+        assert!(has(&lookup_candidates("드세요"), "드시다"));
+        assert!(has(&lookup_candidates("가세요"), "가다"));
+        assert!(has(&lookup_candidates("하세요"), "하다"));
+        assert!(has(&lookup_candidates("읽으세요"), "읽다"));
+        assert!(has(&lookup_candidates("먹으세요"), "먹다"));
+        assert!(has(&lookup_candidates("가십시오"), "가다"));
+        assert!(has(&lookup_candidates("읽으십시오"), "읽다"));
+        assert!(has(&lookup_candidates("가셨어요"), "가다"));
+        assert!(has(&lookup_candidates("가셨어요"), "가시다"));
+        assert!(has(&lookup_candidates("드셨어요"), "드시다"));
+        assert!(has(&lookup_candidates("오셨어요"), "오다"));
+        assert!(has(&lookup_candidates("먹으셨어요"), "먹다"));
+        assert!(has(&lookup_candidates("먹을게요"), "먹다"));
+        assert!(has(&lookup_candidates("할게요"), "하다"));
+        assert!(has(&lookup_candidates("갈게요"), "가다"));
+        assert!(has(&lookup_candidates("먹을래요"), "먹다"));
+        assert!(has(&lookup_candidates("할래요"), "하다"));
+        assert!(has(&lookup_candidates("갈래요"), "가다"));
+        assert!(has(&lookup_candidates("갈래"), "가다"));
+    }
+
+    #[test]
+    fn candidates_irregular_contractions() {
+        for (word, expected) in [
+            ("고마워요", "고맙다"),
+            ("바빠요", "바쁘다"),
+            ("바빴어요", "바쁘다"),
+            ("아파요", "아프다"),
+            ("아팠어요", "아프다"),
+            ("도와요", "돕다"),
+            ("도왔어요", "돕다"),
+            ("어때요", "어떻다"),
+            ("어땠어요", "어떻다"),
+            ("빨개요", "빨갛다"),
+            ("하얘요", "하얗다"),
+            ("추워요", "춥다"),
+            ("더워요", "덥다"),
+            ("어려워요", "어렵다"),
+            ("무서워요", "무섭다"),
+            ("귀여워요", "귀엽다"),
+            ("몰라요", "모르다"),
+            ("기다려요", "기다리다"),
+            ("가져요", "가지다"),
+            ("사랑해", "사랑하다"),
+        ] {
+            assert!(has(&lookup_candidates(word), expected), "{word} -> {expected}");
+        }
+    }
+
+    #[test]
+    fn candidates_keep_ssang_siot_and_whole_eojeol_forms() {
+        assert!(has(&lookup_candidates("있어요"), "있다"));
+        assert!(has(&lookup_candidates("있습니다"), "있다"));
+        assert!(has(&lookup_candidates("없어요"), "없다"));
+        assert!(has(&lookup_candidates("없습니다"), "없다"));
+        assert!(!has(&lookup_candidates("있어요"), "이다"));
+        assert!(has(&lookup_candidates("멋있어요"), "멋있다"));
+        assert!(has(&lookup_candidates("재밌어요"), "재밌다"));
+        assert!(has(&lookup_candidates("아니야"), "아니다"));
+        assert!(has(&lookup_candidates("아니에요"), "아니다"));
+        assert!(has(&lookup_candidates("그래"), "그러다"));
+        assert!(has(&lookup_candidates("그래요"), "그러다"));
+        assert!(has(&lookup_candidates("가요"), "가다"));
+        assert!(has(&lookup_candidates("좋아"), "좋다"));
+        assert!(has(&lookup_candidates("들었어요"), "들다"));
+        assert!(has(&lookup_candidates("검을"), "검"));
+        let c = lookup_candidates("좋아요ㅋㅋ");
+        assert_eq!(c.first().map(String::as_str), Some("좋아요"));
+        assert!(has(&c, "좋다"));
+        assert!(!c.iter().any(|x| x.contains('ㅋ')));
+        let c = lookup_candidates("안녕하세요");
+        assert_eq!(c.first().map(String::as_str), Some("안녕하세요"));
+        assert!(has(&c, "안녕"));
+        assert!(!c.iter().any(|x| x == "안녕하세다" || x == "안녕하다"));
+        assert!(!lookup_candidates("필요").iter().any(|x| x == "필다"));
+        assert!(!lookup_candidates("중요").iter().any(|x| x == "중다"));
+        assert!(!lookup_candidates("주요").iter().any(|x| x == "주다"));
     }
 }

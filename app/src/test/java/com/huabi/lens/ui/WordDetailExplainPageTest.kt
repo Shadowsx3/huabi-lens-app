@@ -239,6 +239,11 @@ class WordDetailExplainPageTest {
         Prefs(app).setTarget("en")
         engines[SourceLangId.EN] = engine
         shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.ichi2.anki" })
+        // The page now explains a missing language pack instead of saying "No
+        // definitions found"; treat the English pack as installed here.
+        val packDir = com.huabi.lens.language.LanguagePackStore.dirFor(app, SourceLangId.EN).apply { mkdirs() }
+        java.io.File(packDir, "dict.sqlite").writeBytes(ByteArray(1))
+        java.io.File(packDir, "manifest.json").writeText("{}")
         controller = Robolectric.buildActivity(Host::class.java).setup()
         activity = controller.get()
     }
@@ -253,6 +258,7 @@ class WordDetailExplainPageTest {
         TranslationBackendRegistry.removeOnlineBackend(llm.id)
         SourceLanguageEngines.release(SourceLangId.EN)
         sp().edit().clear().commit()
+        com.huabi.lens.language.LanguagePackStore.dirFor(app, SourceLangId.EN).deleteRecursively()
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
@@ -560,6 +566,7 @@ class WordDetailExplainPageTest {
 
     private val explainTitle get() = activity.getString(R.string.word_explain_title)
     private val askLabel get() = activity.getString(R.string.word_explain_ask)
+    private val askAi get() = activity.getString(R.string.word_explain_ask_ai)
 
     private fun group(): View = children()[headerIndex(explainTitle) + 1]
 
@@ -637,7 +644,13 @@ class WordDetailExplainPageTest {
         }
         val explain = headerIndex(explainTitle)
         assertTrue("the notice is on the page", notice >= 0)
-        assertEquals("the group's header right under the notice", notice + 1, explain)
+        val panel = children().getOrNull(notice + 1)
+        assertNotNull("the sentence the word was met in sits under the notice", panel)
+        assertTrue(
+            "it shows the sentence",
+            all(panel!!).any { it is TextView && it.text == sentence },
+        )
+        assertEquals("the group's header right under the sentence panel", notice + 2, explain)
         assertTrue(children()[explain + 1] is PtGroupCard)
         assertTrue(
             "what the page descends to comes after it",
@@ -761,14 +774,25 @@ class WordDetailExplainPageTest {
 
     // ── No model ─────────────────────────────────────────────────────────
 
-    @Test fun `with no model the tap raises the host's alert and nothing is asked`() {
+    @Test fun `with no model the tap shows the built-in guide at once, asks nothing, and offers the AI setup`() {
         assertFalse("precondition: nothing here could answer", TranslationBackendRegistry.hasCompleter())
         open(launch)
 
         tap(row())
 
+        assertEquals(0, ui.llmAlerts)
+        assertEquals("nothing was asked", 0, llm.completeCalls.get())
+        val builtin = activity.getString(R.string.word_explain_builtin_source)
+        val texts = shownTexts()
+        assertEquals(footerOf(builtin), texts.last())
+        assertTrue("the built-in answer is shown", texts.any { it != askLabel && it != askAi && it != footerOf(builtin) })
+        assertTrue("an upgrade path to the AI model is offered", texts.contains(askAi))
+
+        // The upgrade path asks the host to set up a model; the built-in
+        // answer stays under the alert.
+        tap(all(group()).filterIsInstance<TextView>().single { it.text == askAi })
         assertEquals(1, ui.llmAlerts)
-        assertEquals(listOf(askLabel), shownTexts())
+        assertEquals(footerOf(builtin), shownTexts().last())
     }
 
     // ── The note ─────────────────────────────────────────────────────────
@@ -885,6 +909,7 @@ class WordDetailExplainPageTest {
             awaitUntil("the sheet's group is built") { all(page).any { it is TextView && it.text == askLabel } }
 
             tap(all(page).filterIsInstance<TextView>().single { it.text == askLabel }.parent as View)
+            tap(all(page).filterIsInstance<TextView>().single { it.text == askAi })
 
             val button = alertButton(sheet.requireDialog().window!!.decorView)
             assertEquals(accentPair(sheetHost), button.fill() to button.currentTextColor)
@@ -946,6 +971,7 @@ class WordDetailExplainPageTest {
         val (page, modal) = openWorkspacePage()
         try {
             tap(row())
+            tap(all(root).filterIsInstance<TextView>().single { it.text == askAi })
 
             val button = alertButton(modal)
             assertEquals(accentPair(activity), button.fill() to button.currentTextColor)

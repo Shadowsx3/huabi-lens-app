@@ -1293,6 +1293,7 @@ internal fun cardDocTheme(
         accent = ctx.themeColor(R.attr.ptAccent),
         panel = panel,
         baseFontSizePx = baseFontSizePx,
+        warning = ctx.themeColor(R.attr.ptWarning),
     ),
     divider = ctx.themeColor(R.attr.ptDivider),
     band = hiddenWordBandColor(ctx),

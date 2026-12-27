@@ -30,7 +30,12 @@ class LanguagePackCatalogHostTest {
         val catalog = LanguagePackCatalogLoader.load(ctx)
         val offenders = catalog.packs.flatMap { (id, entry) ->
             val urls = listOfNotNull(entry.url) + entry.files.orEmpty().map { it.url }
-            urls.filterNot { PACKS_URL.matches(it) }.map { "$id: $it" }
+            // The bundled mida + VOCR6 starter OCR models are shipped inside
+            // the APK and also mirrored from their upstream Hugging Face
+            // repositories; allow those upstream URLs for that bundled pack.
+            val allowUpstream = id == "mida-vocr6" && entry.bundled
+            urls.filterNot { PACKS_URL.matches(it) || (allowUpstream && UPSTREAM_BUNDLED_OCR_URL.matches(it)) }
+                .map { "$id: $it" }
         }
         assertTrue(
             "Catalog URLs off the packs host or outside its path shapes " +
@@ -44,6 +49,9 @@ class LanguagePackCatalogHostTest {
         val PACKS_URL = Regex(
             "^https://packs\\.[a-z0-9.-]+/" +
                 "(langpacks/[^/]+/[^/]+|models/[^/]+/[^/]+/.+|bergamot/.+)$"
+        )
+        val UPSTREAM_BUNDLED_OCR_URL = Regex(
+            "^https://huggingface\\.co/rtr46/(mida|vocr6)/resolve/main/.+$"
         )
     }
 }

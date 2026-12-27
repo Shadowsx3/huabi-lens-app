@@ -38,9 +38,19 @@ import android.text.style.ClickableSpan
 import android.view.View
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
+import com.huabi.lens.Prefs
+import com.huabi.lens.language.SourceLangId
+import com.huabi.lens.reader.study.KnowledgeStatus
+import com.huabi.lens.vocab.states.LocalWordStates
+import com.huabi.lens.vocab.states.WordStateActions
 import com.huabi.lens.ui.FuriganaSpan
+import com.huabi.lens.ui.LanguageSetupActivity
+import com.huabi.lens.ui.isAnkiAvailable
+import com.huabi.lens.ui.sendLookupWordToAnki
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -62,6 +72,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -103,7 +114,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,9 +139,11 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -152,8 +167,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huabi.lens.R
+import com.huabi.lens.emulator.ConsoleSystem
+import com.huabi.lens.emulator.GbaCheatCodes
 import com.huabi.lens.ui.retro.LocalRetroStyle
 import com.huabi.lens.ui.retro.PixelRule
+import com.huabi.lens.ui.retro.RetroButton
 import com.huabi.lens.ui.retro.RetroStyle
 import com.huabi.lens.ui.retro.RetroSupportButton
 import com.huabi.lens.ui.retro.RetroSupportChevron
@@ -161,13 +179,45 @@ import com.huabi.lens.ui.retro.RetroWallpaper
 import com.huabi.lens.ui.retro.RetroWindow
 import com.huabi.lens.ui.retro.retroHardCase
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // ---------------------------------------------------------------------------
 // Public models
 // ---------------------------------------------------------------------------
 
-/** Every physical pad button the control deck can send to the emulator. */
-enum class GbaPadButton { UP, DOWN, LEFT, RIGHT, A, B, L, R, START, SELECT }
+/**
+ * Every physical pad button the control deck can send to the emulator. The
+ * first ten entries are the original GBA set; the rest are used by the other
+ * retro console profiles (SNES, PS1, PSP and 3DS layouts).
+ */
+enum class GbaPadButton { UP, DOWN, LEFT, RIGHT, A, B, X, Y, L, R, L2, R2, L3, R3, START, SELECT, HOME }
+
+/** Analog sticks reported through `onAnalog`; only LEFT has a profile-deck control today. */
+enum class GbaAnalogStick { LEFT, RIGHT }
+
+@StringRes
+internal fun consoleSystemBadgeRes(system: ConsoleSystem): Int = when (system) {
+    ConsoleSystem.GBA -> R.string.console_system_gba
+    ConsoleSystem.GB -> R.string.console_system_gb
+    ConsoleSystem.NDS -> R.string.console_system_nds
+    ConsoleSystem.NES -> R.string.console_system_nes
+    ConsoleSystem.SNES -> R.string.console_system_snes
+    ConsoleSystem.PS1 -> R.string.console_system_ps1
+    ConsoleSystem.PSP -> R.string.console_system_psp
+    ConsoleSystem.N3DS -> R.string.console_system_3ds
+}
+
+@StringRes
+internal fun consoleSystemNameRes(system: ConsoleSystem): Int = when (system) {
+    ConsoleSystem.GBA -> R.string.console_system_name_gba
+    ConsoleSystem.GB -> R.string.console_system_name_gb
+    ConsoleSystem.NDS -> R.string.console_system_name_nds
+    ConsoleSystem.NES -> R.string.console_system_name_nes
+    ConsoleSystem.SNES -> R.string.console_system_name_snes
+    ConsoleSystem.PS1 -> R.string.console_system_name_ps1
+    ConsoleSystem.PSP -> R.string.console_system_name_psp
+    ConsoleSystem.N3DS -> R.string.console_system_name_3ds
+}
 
 /**
  * Visual skin of the handheld shell and control deck. Local to this UI so the
@@ -192,12 +242,19 @@ data class GbaWordChip(
     val forms: List<String> = emptyList(),
     /** Kanji/hanzi breakdown for the word. */
     val kanji: List<GbaTextAnalyzer.KanjiBrief> = emptyList(),
+    /** True when no definition was found because this language's dictionary
+     *  pack is not installed; the cards then offer a direct Language setup
+     *  shortcut instead of only a sentence of guidance. */
+    val dictionaryMissing: Boolean = false,
 )
 
 /** One scanned line kept in the in-session dialogue log. */
 data class GbaDialogLogEntry(
     val id: Int,
     val sourceText: String,
+    /** Source with OCR furniture (copyright/logo footers) removed: what the
+     *  word detail dialog and sentence build should treat as the line. */
+    val studyText: String = "",
     val translation: String? = null,
     val translationFailed: Boolean = false,
     val languageLabel: String = "",
@@ -233,6 +290,9 @@ data class GbaLookupPanelState(
     val expanded: Boolean = false,
     val loading: Boolean = false,
     val sourceText: String = "",
+    /** Source text without OCR furniture, used for the rich word dialog's
+     *  sentence/grammar panel. Empty falls back to [sourceText]. */
+    val studyText: String = "",
     val translation: String? = null,
     val translationLoading: Boolean = false,
     val translationFailed: Boolean = false,
@@ -244,6 +304,8 @@ data class GbaLookupPanelState(
     /** Ruby-annotated, token-linked source runs (falls back to sourceText). */
     val sourcePieces: List<GbaTextAnalyzer.SourcePiece> = emptyList(),
     val languageLabel: String = "",
+    /** Source language code (ja/ko/zh/en) of the scanned/restored line. */
+    val languageCode: String = "",
     val autoLanguage: Boolean = true,
     val error: String? = null,
 )
@@ -324,6 +386,12 @@ data class GbaControlPalette(
     val faceB: Color,
     val faceBPressed: Color,
     val faceBInk: Color,
+    val faceX: Color,
+    val faceXPressed: Color,
+    val faceXInk: Color,
+    val faceY: Color,
+    val faceYPressed: Color,
+    val faceYInk: Color,
     val shoulder: Color,
     val shoulderPressed: Color,
     val shoulderInk: Color,
@@ -397,6 +465,24 @@ object GbaEmulatorUiLogic {
         else -> GbaPadPressOutcome.DISPATCH
     }
 
+    /**
+     * Hit-test a normalized tap (0..1 of the LCD) against the recognized word
+     * boxes. A little padding forgives fingertips; the smallest matching box
+     * wins when short particles sit inside a longer box.
+     */
+    fun hitTestWord(
+        words: List<GbaWordChip>,
+        nx: Float,
+        ny: Float,
+        padX: Float = 0.012f,
+        padY: Float = 0.02f,
+    ): Int? = words.asSequence().mapNotNull { word ->
+        val box = word.box ?: return@mapNotNull null
+        val inside = nx >= box.left - padX && nx <= box.right + padX &&
+            ny >= box.top - padY && ny <= box.bottom + padY
+        if (!inside) null else word to ((box.right - box.left) * (box.bottom - box.top))
+    }.minByOrNull { it.second }?.first?.id
+
     /** True for the buttons the D-pad tracks (UP, DOWN, LEFT, RIGHT). */
     fun isDpadDirection(button: GbaPadButton): Boolean = when (button) {
         GbaPadButton.UP, GbaPadButton.DOWN, GbaPadButton.LEFT, GbaPadButton.RIGHT -> true
@@ -451,6 +537,12 @@ object GbaEmulatorUiLogic {
             faceB = Color(0xFFFFC233),
             faceBPressed = Color(0xFFE3A71C),
             faceBInk = Color(0xFF2A1A00),
+            faceX = Color(0xFF57C785),
+            faceXPressed = Color(0xFF3FA96B),
+            faceXInk = Color(0xFF072414),
+            faceY = Color(0xFFF286C4),
+            faceYPressed = Color(0xFFD968A6),
+            faceYInk = Color(0xFF2A0A1F),
             shoulder = Color(0xFF5B49C9),
             shoulderPressed = Color(0xFF4433A4),
             shoulderInk = Color(0xFFF4EEFF),
@@ -491,6 +583,12 @@ object GbaEmulatorUiLogic {
             faceB = Color(0xFFE0A15B),
             faceBPressed = Color(0xFFC48542),
             faceBInk = Color(0xFF2B241B),
+            faceX = Color(0xFF7FA36B),
+            faceXPressed = Color(0xFF739660),
+            faceXInk = Color(0xFF14200E),
+            faceY = Color(0xFF7C93B8),
+            faceYPressed = Color(0xFF7187AB),
+            faceYInk = Color(0xFF101A28),
             shoulder = Color(0xFFC4B59A),
             shoulderPressed = Color(0xFFA6987E),
             shoulderInk = Color(0xFF33312A),
@@ -528,6 +626,12 @@ object GbaEmulatorUiLogic {
             faceB = Color(0xFFE0B24A),
             faceBPressed = Color(0xFFBC8F2E),
             faceBInk = Color(0xFF33200F),
+            faceX = Color(0xFF5FA0C7),
+            faceXPressed = Color(0xFF5594BA),
+            faceXInk = Color(0xFF0D2130),
+            faceY = Color(0xFF6BA377),
+            faceYPressed = Color(0xFF619769),
+            faceYInk = Color(0xFF0F2415),
             shoulder = Color(0xFFB5342F),
             shoulderPressed = Color(0xFF8C221E),
             shoulderInk = Color(0xFFFFF1DF),
@@ -565,6 +669,12 @@ object GbaEmulatorUiLogic {
             faceB = Color(0xFFFF4FD8),
             faceBPressed = Color(0xFFD42FB0),
             faceBInk = Color(0xFF200316),
+            faceX = Color(0xFF9BE564),
+            faceXPressed = Color(0xFF7DC94A),
+            faceXInk = Color(0xFF0A1A06),
+            faceY = Color(0xFFA78BFA),
+            faceYPressed = Color(0xFF8A6EE0),
+            faceYInk = Color(0xFF150A2E),
             shoulder = Color(0xFF20305C),
             shoulderPressed = Color(0xFF141F40),
             shoulderInk = Color(0xFF9BF6FF),
@@ -600,6 +710,15 @@ object GbaEmulatorUiLogic {
  * @param onOpenWordEntry open the full dictionary entry for a word chip id.
  * @param onPadDown pad button pressed (only while the controls are live).
  * @param onPadUp pad button released for a button previously sent via onPadDown.
+ * @param system console whose LCD shape and controller deck is shown. GBA by
+ *   default so existing callers keep the original handheld unchanged.
+ * @param onAnalog analog stick drag, normalized to -1..1 on each axis; a
+ *   release reports (stick, 0, 0).
+ * @param onPointer bottom-screen touch input for dual-screen consoles: (x, y,
+ *   pressed) with x normalized across the full frame and y normalized over the
+ *   full frame (0.5..1 inside the bottom half). Only sent while Touch input is
+ *   on, the game is live and the touch lands on the bottom half; those touches
+ *   never trigger the OCR tap layer.
  */
 @Composable
 fun GbaEmulatorScreen(
@@ -625,14 +744,25 @@ fun GbaEmulatorScreen(
     onClearLog: () -> Unit,
     onExpandLookup: () -> Unit,
     onCollapseLookup: () -> Unit,
+    onTapScreenWord: (Int) -> Unit,
+    onClearScreenWord: () -> Unit,
+    onSpeakLine: () -> Unit = {},
     onPadDown: (GbaPadButton) -> Unit,
     onPadUp: (GbaPadButton) -> Unit,
+    system: ConsoleSystem = ConsoleSystem.GBA,
+    onAnalog: (GbaAnalogStick, Float, Float) -> Unit = { _, _, _ -> },
+    onPointer: (Float, Float, Boolean) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
     val palette = remember(controlTheme) { GbaEmulatorUiLogic.deckPalette(controlTheme) }
+    val profile = remember(system) { consoleUiProfile(system) }
+    // Touch input is an input mode, not a game setting: it resets to off (the
+    // safe, lookup-first default) whenever the console changes.
+    var touchInput by rememberSaveable(system) { mutableStateOf(false) }
     SideEffect { GbaHaptics.enabled = state.hapticsEnabled }
     val actions = GbaEmuActions(
+        system = system,
         onBack = onBack,
         onOpenMenu = onOpenMenu,
         onTapGame = onTapGame,
@@ -652,8 +782,14 @@ fun GbaEmulatorScreen(
         onClearLog = onClearLog,
         onExpandLookup = onExpandLookup,
         onCollapseLookup = onCollapseLookup,
+        onTapScreenWord = onTapScreenWord,
+        onClearScreenWord = onClearScreenWord,
+        onSpeakLine = onSpeakLine,
         onPadDown = onPadDown,
         onPadUp = onPadUp,
+        onAnalog = onAnalog,
+        onPointer = onPointer,
+        onToggleTouchInput = { touchInput = !touchInput },
     )
     val expandedReading = state.panel.visible && state.panel.expanded
     val readingMode = expandedReading || state.errorMessage != null || state.logVisible
@@ -717,6 +853,8 @@ fun GbaEmulatorScreen(
                             state = state,
                             palette = palette,
                             actions = actions,
+                            profile = profile,
+                            touchInput = touchInput,
                             readingMode = readingMode,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -735,6 +873,8 @@ fun GbaEmulatorScreen(
                                     state = state,
                                     palette = palette,
                                     actions = actions,
+                                    profile = profile,
+                                    touchInput = touchInput,
                                     lcdHeightBudget = boxMaxHeight * 0.74f,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -781,6 +921,8 @@ fun GbaEmulatorScreen(
                                                 onResume = actions.onResumeGame,
                                                 onRetry = actions.onRetryLookup,
                                                 onSelectWord = actions.onSelectWord,
+                                                onFocusWord = actions.onTapScreenWord,
+                                                onSpeak = actions.onSpeakLine,
                                                 compact = true,
                                                 modifier = Modifier.fillMaxSize(),
                                             )
@@ -789,6 +931,7 @@ fun GbaEmulatorScreen(
                                                 state = state,
                                                 palette = palette,
                                                 actions = actions,
+                                                touchInput = profile.touchOnBottomScreen && touchInput,
                                                 compact = true,
                                                 modifier = Modifier.fillMaxSize(),
                                             )
@@ -816,6 +959,7 @@ fun GbaEmulatorScreen(
                                         state = state,
                                         palette = palette,
                                         actions = actions,
+                                        profile = profile,
                                         compact = true,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -825,17 +969,35 @@ fun GbaEmulatorScreen(
                             }
                         }
                     } else {
-                        val deckReserve = if (baseCompact) 304.dp else 346.dp
+                        // Reserve the exact height of this profile's deck so
+                        // analog sticks, extra shoulder keys and touch layouts
+                        // never push the controls or the readout off screen.
+                        // Dual-screen consoles (NDS/3DS) use the compact deck
+                        // metrics and claim every spare pixel for their tall
+                        // stacked frame, so both screens stay as large as the
+                        // portrait canvas allows.
+                        val deckCompact = baseCompact || profile.dualScreen
+                        val deckReserve = consoleDeckHeight(profile, deckCompact) + 4.dp
+                        val remainingForLcd =
+                            (boxMaxHeight - deckReserve - 88.dp - 48.dp).coerceAtLeast(96.dp)
                         val lcdHeightBudget = if (readingMode) {
                             boxMaxHeight * 0.42f
+                        } else if (profile.dualScreen) {
+                            // While the peek card is open give it a little extra
+                            // height (the dual-screen LCD still takes the rest)
+                            // so the word summary and grade row are never clipped.
+                            // The compact peek card needs ~220dp when it shows
+                            // ruby source + translation + the word/grade row:
+                            // 72dp clipped that bottom row on 3DS, so reserve
+                            // the full card height (dual-screen LCD is still
+                            // large above it).
+                            (remainingForLcd - if (state.panel.visible) 116.dp else 0.dp)
+                                .coerceAtLeast(96.dp)
                         } else {
                             // Leave room for the full control deck and the
                             // console readout even on short windows, so the
                             // peek card can never be squeezed to zero height.
-                            minOf(
-                                boxMaxHeight * 0.42f,
-                                (boxMaxHeight - deckReserve - 88.dp - 48.dp).coerceAtLeast(96.dp),
-                            )
+                            minOf(boxMaxHeight * 0.42f, remainingForLcd)
                         }
                         Column(Modifier.fillMaxSize()) {
                             GbaEmuStage(
@@ -843,6 +1005,8 @@ fun GbaEmulatorScreen(
                                 state = state,
                                 palette = palette,
                                 actions = actions,
+                                profile = profile,
+                                touchInput = touchInput,
                                 lcdHeightBudget = lcdHeightBudget,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -907,6 +1071,8 @@ fun GbaEmulatorScreen(
                                                     onResume = actions.onResumeGame,
                                                     onRetry = actions.onRetryLookup,
                                                     onSelectWord = actions.onSelectWord,
+                                                    onFocusWord = actions.onTapScreenWord,
+                                                    onSpeak = actions.onSpeakLine,
                                                     compact = false,
                                                     modifier = readoutModifier,
                                                 )
@@ -915,6 +1081,7 @@ fun GbaEmulatorScreen(
                                                     state = state,
                                                     palette = palette,
                                                     actions = actions,
+                                                    touchInput = profile.touchOnBottomScreen && touchInput,
                                                     compact = false,
                                                     modifier = readoutModifier,
                                                 )
@@ -928,6 +1095,8 @@ fun GbaEmulatorScreen(
                                             onResume = actions.onResumeGame,
                                             onRetry = actions.onRetryLookup,
                                             onSelectWord = actions.onSelectWord,
+                                            onFocusWord = actions.onTapScreenWord,
+                                            onSpeak = actions.onSpeakLine,
                                             compact = baseCompact,
                                             modifier = readoutModifier,
                                         )
@@ -936,6 +1105,7 @@ fun GbaEmulatorScreen(
                                             state = state,
                                             palette = palette,
                                             actions = actions,
+                                            touchInput = profile.touchOnBottomScreen && touchInput,
                                             compact = baseCompact,
                                             modifier = readoutModifier,
                                         )
@@ -968,7 +1138,8 @@ fun GbaEmulatorScreen(
                                     state = state,
                                     palette = palette,
                                     actions = actions,
-                                    compact = baseCompact,
+                                    profile = profile,
+                                    compact = deckCompact,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
@@ -989,8 +1160,144 @@ private fun gbaHaptic(haptics: HapticFeedback) {
     if (GbaHaptics.enabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
 }
 
+/**
+ * First-run coach marks inside the handheld: four short cards explaining the
+ * tap-to-scan loop, on-screen word boxes/popup, readout tabs/log and Resume.
+ * Shown once over the ready shell until the user finishes or skips.
+ */
+@Composable
+internal fun GbaEmuCoachOverlay(
+    step: Int,
+    onNext: () -> Unit,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val retro = LocalRetroStyle.current
+    val total = 4
+    val index = step.coerceIn(0, total - 1)
+    val titleRes = when (index) {
+        0 -> R.string.gba_coach_1_title
+        1 -> R.string.gba_coach_2_title
+        2 -> R.string.gba_coach_3_title
+        else -> R.string.gba_coach_4_title
+    }
+    val bodyRes = when (index) {
+        0 -> R.string.gba_coach_1_body
+        1 -> R.string.gba_coach_2_body
+        2 -> R.string.gba_coach_3_body
+        else -> R.string.gba_coach_4_body
+    }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.56f))
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        RetroWindow(
+            titleBarColor = retro.titleTeal,
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .widthIn(max = 350.dp)
+                .fillMaxWidth(),
+            shadow = 4.dp,
+            corner = 16.dp,
+            titleBar = {
+                Text(
+                    text = stringResource(R.string.gba_coach_title).uppercase(),
+                    color = retro.titleInk,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${index + 1} / $total",
+                    color = retro.titleInk.copy(alpha = 0.85f),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            },
+            content = {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Text(
+                        text = stringResource(titleRes),
+                        color = retro.text,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                        lineHeight = 23.sp,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(bodyRes),
+                        color = retro.textMuted,
+                        fontSize = 13.5.sp,
+                        lineHeight = 19.sp,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            repeat(total) { i ->
+                                Box(
+                                    Modifier
+                                        .size(if (i == index) 9.dp else 7.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (i == index) retro.titleTeal else retro.divider),
+                                )
+                            }
+                        }
+                        RetroButton(
+                            onClick = onSkip,
+                            fill = retro.panelSoft,
+                            corner = 10.dp,
+                            elevation = 2.dp,
+                            modifier = Modifier.height(38.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.gba_coach_skip),
+                                color = retro.text,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                            )
+                        }
+                        RetroButton(
+                            onClick = onNext,
+                            fill = retro.accent,
+                            corner = 10.dp,
+                            elevation = 2.dp,
+                            modifier = Modifier.height(38.dp),
+                        ) {
+                            Text(
+                                text = stringResource(if (index == total - 1) R.string.gba_coach_done else R.string.gba_coach_next),
+                                color = retro.titleInk,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                    }
+                }
+            },
+        )
+    }
+}
+
 /** Callback bundle passed to the private stage, panel and deck composables. */
 private class GbaEmuActions(
+    val system: ConsoleSystem,
     val onBack: () -> Unit,
     val onOpenMenu: () -> Unit,
     val onTapGame: () -> Unit,
@@ -1010,8 +1317,14 @@ private class GbaEmuActions(
     val onClearLog: () -> Unit,
     val onExpandLookup: () -> Unit,
     val onCollapseLookup: () -> Unit,
+    val onTapScreenWord: (Int) -> Unit,
+    val onClearScreenWord: () -> Unit,
+    val onSpeakLine: () -> Unit,
     val onPadDown: (GbaPadButton) -> Unit,
     val onPadUp: (GbaPadButton) -> Unit,
+    val onAnalog: (GbaAnalogStick, Float, Float) -> Unit,
+    val onPointer: (Float, Float, Boolean) -> Unit,
+    val onToggleTouchInput: () -> Unit,
 )
 
 /** Text style built on the theme body font (HuabiFonts come through MaterialTheme). */
@@ -1038,27 +1351,32 @@ private fun GbaEmuStage(
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
     actions: GbaEmuActions,
+    profile: ConsoleUiProfile,
+    touchInput: Boolean,
     lcdHeightBudget: Dp,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        GbaEmuHeaderRow(state = state, palette = palette, actions = actions)
+        GbaEmuHeaderRow(state = state, palette = palette, actions = actions, profile = profile)
         GbaEmuLcdScreen(
             gameView = gameView,
             state = state,
             palette = palette,
+            profile = profile,
+            touchInput = touchInput,
             lcdHeightBudget = lcdHeightBudget,
-            onTapGame = actions.onTapGame,
+            actions = actions,
         )
     }
 }
 
-/** Top strip: back, title and status line, dialogue log and game menu. */
+/** Top strip: back, title with console badge and status line, dialogue log and game menu. */
 @Composable
 private fun GbaEmuHeaderRow(
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
     actions: GbaEmuActions,
+    profile: ConsoleUiProfile,
     modifier: Modifier = Modifier,
 ) {
     val title = state.title.ifBlank { stringResource(R.string.gba_title_fallback) }
@@ -1116,7 +1434,10 @@ private fun GbaEmuHeaderRow(
                     color = palette.shellTextMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                Spacer(Modifier.width(5.dp))
+                GbaEmuConsoleChip(system = profile.system, palette = palette)
             }
         }
         Spacer(Modifier.width(4.dp))
@@ -1156,14 +1477,23 @@ private fun GbaEmuHeaderRow(
     }
 }
 
-/** LCD bezel with the 3:2 game screen, glass overlay and scan tap layer. */
+/**
+ * LCD bezel with the profile-shaped game frame, glass overlay and tap layer.
+ * The frame is sized from [ConsoleUiProfile.lcdAspect] inside the available
+ * width and [lcdHeightBudget], so PSP stays wide, NES/SNES/PS1 stay 4:3, GB is
+ * 10:9 and NDS/3DS stack two tall screens. Dual-screen frames draw a hinge seam
+ * and a Touch input switch between the screens so the bottom touchscreen can
+ * be used without leaving the game.
+ */
 @Composable
 private fun GbaEmuLcdScreen(
     gameView: @Composable () -> Unit,
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
+    profile: ConsoleUiProfile,
+    touchInput: Boolean,
     lcdHeightBudget: Dp,
-    onTapGame: () -> Unit,
+    actions: GbaEmuActions,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(
@@ -1172,22 +1502,22 @@ private fun GbaEmuLcdScreen(
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        // The bezel adds a 2dp border and 2dp lip on each side, so the 3:2
-        // LCD is sized against the width left inside them. On phones the
-        // width is the limit; the height budget only steps in for short or
-        // wide windows so the deck or the reading panel keeps its room.
+        // The bezel adds a 2dp border and a lip on each side, so the LCD is
+        // sized against the width left inside them. On phones the width is the
+        // limit; the height budget steps in for short, wide or stacked frames.
         val maxLcdWidth = maxWidth - 8.dp
-        val lcdWidth = minOf(maxLcdWidth, lcdHeightBudget * 1.5f).coerceAtLeast(120.dp)
-        val lcdHeight = lcdWidth * (2f / 3f)
-        val bezelShape = RoundedCornerShape(9.dp)
+        val lcdFrame = fitConsoleLcd(profile, maxLcdWidth, lcdHeightBudget)
+        val lcdWidth = lcdFrame.width
+        val lcdHeight = lcdFrame.height
+        val bezelShape = RoundedCornerShape(profile.bezelCornerDp.dp)
         Box(
             modifier = Modifier
                 .clip(bezelShape)
                 .background(palette.bezel)
                 .border(1.5.dp, palette.ink, bezelShape)
-                .padding(2.dp),
+                .padding(profile.bezelLipDp.dp),
         ) {
-            val lcdShape = RoundedCornerShape(6.dp)
+            val lcdShape = RoundedCornerShape(profile.lcdCornerDp.dp)
             Box(
                 modifier = Modifier
                     .size(width = lcdWidth, height = lcdHeight)
@@ -1200,6 +1530,14 @@ private fun GbaEmuLcdScreen(
                     palette = palette,
                     modifier = Modifier.matchParentSize(),
                 )
+                if (profile.dualScreen) {
+                    GbaEmuDualScreenOverlay(
+                        palette = palette,
+                        touchInput = touchInput,
+                        topFraction = profile.topScreenFraction,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
                 GbaEmuLcdGlass(
                     palette = palette,
                     modifier = Modifier.matchParentSize(),
@@ -1223,49 +1561,329 @@ private fun GbaEmuLcdScreen(
                         )
                     }
                 }
-                // Transparent tap layer above the game view. A ready game
-                // always scans on tap, even when the reading panel is
-                // already open, so one more tap reads another screen.
+                // Transparent tap layer above the game view. While word boxes
+                // are showing, a tap on a box focuses that word (and tapping
+                // the focused box again opens its full details); a tap on
+                // empty screen first dismisses the popup, then rescans. This
+                // mirrors the normal OCR overlay's on-screen word boxes.
+                //
+                // Dual-screen consoles with Touch input on route touches that
+                // start on the bottom half to onPointer instead (down, drag
+                // and up keep the same pointer id), so a touchscreen drag
+                // never fires a lookup. Everything else stays an OCR tap.
+                val panel = state.panel
+                val boxesActive = panel.visible && !panel.expanded && !panel.loading &&
+                    panel.error == null && panel.words.any { it.box != null }
+                val currentWords by rememberUpdatedState(panel.words)
+                val currentSelected by rememberUpdatedState(panel.selectedWordId)
+                val currentBoxes by rememberUpdatedState(boxesActive)
                 val tapOutcome = GbaEmulatorUiLogic.gameTapOutcome(state)
-                val currentOnTapGame by rememberUpdatedState(onTapGame)
+                val currentTapOutcome by rememberUpdatedState(tapOutcome)
+                val currentOnTapGame by rememberUpdatedState(actions.onTapGame)
+                val currentOnTapWord by rememberUpdatedState(actions.onTapScreenWord)
+                val currentOnSelectWord by rememberUpdatedState(actions.onSelectWord)
+                val currentOnClearWord by rememberUpdatedState(actions.onClearScreenWord)
+                val currentOnPointer by rememberUpdatedState(actions.onPointer)
+                val touchLive = profile.touchOnBottomScreen && touchInput &&
+                    GbaEmulatorUiLogic.controlsLookEnabled(state)
+                val currentTouchLive by rememberUpdatedState(touchLive)
+                val currentTouchTop by rememberUpdatedState(profile.topScreenFraction)
+                val haptics = LocalHapticFeedback.current
+                val scanLabel = stringResource(R.string.gba_status_ready)
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .pointerInput(tapOutcome) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (tapOutcome == GbaGameTapOutcome.LOOKUP) currentOnTapGame()
-                                },
-                            )
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = scanLabel
+                            onClick(label = scanLabel) {
+                                if (currentTapOutcome == GbaGameTapOutcome.LOOKUP) {
+                                    currentOnTapGame()
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                        }
+                        .pointerInput(profile.touchOnBottomScreen, touchInput) {
+                            val slop = viewConfiguration.touchSlop
+                            fun handleScanTap(nx: Float, ny: Float) {
+                                if (currentBoxes) {
+                                    val hit = GbaEmulatorUiLogic.hitTestWord(currentWords, nx, ny)
+                                    if (hit != null) {
+                                        if (hit == currentSelected) currentOnSelectWord(hit)
+                                        else currentOnTapWord(hit)
+                                        return
+                                    }
+                                    if (currentSelected != null) {
+                                        currentOnClearWord()
+                                        return
+                                    }
+                                }
+                                if (currentTapOutcome == GbaGameTapOutcome.LOOKUP) currentOnTapGame()
+                            }
+                            awaitPointerEventScope {
+                                val width = size.width.toFloat().coerceAtLeast(1f)
+                                val height = size.height.toFloat().coerceAtLeast(1f)
+                                val touchTop = currentTouchTop
+                                var touchId: PointerId? = null
+                                var lastTouchX = 0f
+                                var lastTouchY = 0f
+                                var tapId: PointerId? = null
+                                var tapDown = Offset.Zero
+                                var tapMoved = false
+                                try {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        for (change in event.changes) {
+                                            val id = change.id
+                                            if (id == touchId) {
+                                                change.consume()
+                                                val nx = (change.position.x / width).coerceIn(0f, 1f)
+                                                val ny = (change.position.y / height).coerceIn(0f, 1f)
+                                                lastTouchX = nx
+                                                lastTouchY = ny
+                                                if (change.pressed) {
+                                                    currentOnPointer(nx, ny, true)
+                                                } else {
+                                                    touchId = null
+                                                    currentOnPointer(nx, ny, false)
+                                                }
+                                                continue
+                                            }
+                                            if (id == tapId) {
+                                                change.consume()
+                                                if (change.pressed) {
+                                                    if ((change.position - tapDown).getDistance() > slop) {
+                                                        tapMoved = true
+                                                    }
+                                                } else {
+                                                    tapId = null
+                                                    val inside = change.position.x >= 0f &&
+                                                        change.position.x <= width &&
+                                                        change.position.y >= 0f &&
+                                                        change.position.y <= height
+                                                    if (!tapMoved && inside) {
+                                                        handleScanTap(
+                                                            (change.position.x / width).coerceIn(0f, 1f),
+                                                            (change.position.y / height).coerceIn(0f, 1f),
+                                                        )
+                                                    }
+                                                }
+                                                continue
+                                            }
+                                            if (change.changedToDown()) {
+                                                val ny = (change.position.y / height).coerceIn(0f, 1f)
+                                                if (currentTouchLive && ny >= touchTop) {
+                                                    touchId = id
+                                                    change.consume()
+                                                    val nx = (change.position.x / width).coerceIn(0f, 1f)
+                                                    lastTouchX = nx
+                                                    lastTouchY = ny
+                                                    gbaHaptic(haptics)
+                                                    currentOnPointer(nx, ny, true)
+                                                } else if (tapId == null) {
+                                                    tapId = id
+                                                    tapDown = change.position
+                                                    tapMoved = false
+                                                    change.consume()
+                                                }
+                                            }
+                                        }
+                                    }
+                                } finally {
+                                    if (touchId != null) {
+                                        touchId = null
+                                        currentOnPointer(lastTouchX, lastTouchY, false)
+                                    }
+                                    tapId = null
+                                }
+                            }
                         },
+                )
+                val focused = if (boxesActive) {
+                    GbaEmulatorUiLogic.selectedWord(panel.words, panel.selectedWordId)
+                } else null
+                if (focused != null && focused.box != null) {
+                    GbaEmuScreenWordPopup(
+                        panel = panel,
+                        selected = focused,
+                        palette = palette,
+                        onDetails = { actions.onSelectWord(focused.id) },
+                        onDismiss = actions.onClearScreenWord,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+                // The touch switch only matters while the game is live; while
+                // the lookup panel or a word popup is open it would cover the
+                // screen content and popup text.
+                if (profile.touchOnBottomScreen && !panel.visible) {
+                    GbaEmuTouchToggleChip(
+                        palette = palette,
+                        touchInput = touchInput,
+                        onToggle = actions.onToggleTouchInput,
+                        maxWidth = (lcdWidth - 10.dp).coerceAtLeast(56.dp),
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Small console badge chip shown beside the game status line. */
+@Composable
+private fun GbaEmuConsoleChip(
+    system: ConsoleSystem,
+    palette: GbaControlPalette,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(consoleSystemBadgeRes(system))
+    val shape = RoundedCornerShape(5.dp)
+    Text(
+        text = label,
+        style = gbaEmuTextStyle(8.5.sp, 10.sp, FontWeight.Black, 1.0.sp),
+        color = palette.lcdInk,
+        maxLines = 1,
+        softWrap = false,
+        modifier = modifier
+            .clip(shape)
+            .background(palette.ink.copy(alpha = 0.36f))
+            .border(1.dp, palette.shellTextMuted.copy(alpha = 0.6f), shape)
+            .padding(horizontal = 5.dp, vertical = 1.5.dp),
+    )
+}
+
+/**
+ * Hinge seam between the two screens of a clamshell frame, plus an accent
+ * outline around the bottom half while Touch input is on so the active
+ * touchscreen area is obvious at a glance.
+ */
+@Composable
+private fun GbaEmuDualScreenOverlay(
+    palette: GbaControlPalette,
+    touchInput: Boolean,
+    topFraction: Float,
+    modifier: Modifier = Modifier,
+) {
+    val ink = palette.ink
+    val gloss = palette.gloss
+    val accent = palette.screenAccent
+    Canvas(modifier) {
+        val foldY = size.height * topFraction
+        val seam = 3.dp.toPx()
+        drawRect(
+            color = ink.copy(alpha = 0.92f),
+            topLeft = Offset(0f, foldY - seam / 2f),
+            size = Size(size.width, seam),
+        )
+        drawLine(
+            color = gloss,
+            start = Offset(0f, foldY + seam / 2f + 0.8.dp.toPx()),
+            end = Offset(size.width, foldY + seam / 2f + 0.8.dp.toPx()),
+            strokeWidth = 1.dp.toPx(),
+        )
+        if (touchInput) {
+            val inset = 2.5.dp.toPx()
+            val top = foldY + inset
+            val height = size.height - top - inset
+            if (height > 0f) {
+                drawRoundRect(
+                    color = accent.copy(alpha = 0.92f),
+                    topLeft = Offset(inset, top),
+                    size = Size(size.width - inset * 2f, height),
+                    cornerRadius = CornerRadius(5.dp.toPx()),
+                    style = Stroke(width = 2.dp.toPx()),
                 )
             }
         }
     }
 }
 
-// ---------------------------------------------------------------------------
+/**
+ * Touch input switch that sits on the hinge of dual-screen frames. Off is the
+ * default (taps anywhere read text); on turns the bottom half into a
+ * touchscreen routed to onPointer. Large invisible hit padding keeps the
+ * switch comfortable to hit without covering game pixels.
+ */
+@Composable
+private fun GbaEmuTouchToggleChip(
+    palette: GbaControlPalette,
+    touchInput: Boolean,
+    onToggle: () -> Unit,
+    maxWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.console_touch_input)
+    val stateText = stringResource(if (touchInput) R.string.console_toggle_on else R.string.console_toggle_off)
+    val hint = stringResource(R.string.console_touch_hint)
+    val shape = RoundedCornerShape(50)
+    val fill = if (touchInput) palette.quickActive else palette.bezel
+    val ink = if (touchInput) palette.quickActiveInk else palette.lcdInk
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .widthIn(max = maxWidth)
+            .toggleable(
+                value = touchInput,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Switch,
+                onValueChange = { onToggle() },
+            )
+            .semantics { contentDescription = "$label. $hint" }
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(shape)
+                .background(fill.copy(alpha = if (touchInput) 1f else 0.94f))
+                .border(
+                    width = 1.5.dp,
+                    color = if (touchInput) palette.ink else palette.lcdInk.copy(alpha = 0.72f),
+                    shape = shape,
+                )
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(if (touchInput) ink else ink.copy(alpha = 0.55f)),
+            )
+            Text(
+                text = label,
+                style = gbaEmuTextStyle(10.sp, 13.sp, FontWeight.ExtraBold),
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Text(
+                text = stateText,
+                style = gbaEmuTextStyle(9.sp, 12.sp, FontWeight.Black),
+                color = ink.copy(alpha = 0.86f),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
 // Switch-style console for tablets and wide windows
 // ---------------------------------------------------------------------------
 
-/**
- * Wide-screen console for tablets and large windows, Switch style: the game
- * LCD sits in the middle with a controller wing on each side, like a handheld
- * with detachable controllers. Idle, peek and reading modes all keep the
- * wings beside the screen, so the pad never leaves the player's thumbs and
- * the lookup panel opens between them instead of pushing the controls off
- * the bottom.
- *
- * In portrait the tablet is tall enough for the phone-style big screen:
- * the LCD spans the shell width at the top and the wings flank the readout
- * or reader panel beneath it. In landscape the wings flank the LCD itself.
- */
 @Composable
 private fun GbaEmuSwitchConsole(
     gameView: @Composable () -> Unit,
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
     actions: GbaEmuActions,
+    profile: ConsoleUiProfile,
+    touchInput: Boolean,
     readingMode: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -1277,14 +1895,16 @@ private fun GbaEmuSwitchConsole(
         // never re-parented while the reader opens and closes.
         val stackedLcdBudget = (maxHeight * 0.46f).coerceAtLeast(120.dp)
         Column(Modifier.fillMaxSize()) {
-            GbaEmuHeaderRow(state = state, palette = palette, actions = actions)
+            GbaEmuHeaderRow(state = state, palette = palette, actions = actions, profile = profile)
             if (stacked) {
                 GbaEmuLcdScreen(
                     gameView = gameView,
                     state = state,
                     palette = palette,
+                    profile = profile,
+                    touchInput = touchInput,
                     lcdHeightBudget = stackedLcdBudget,
-                    onTapGame = actions.onTapGame,
+                    actions = actions,
                 )
                 Spacer(Modifier.height(4.dp))
                 GbaEmuSwitchWingRow(
@@ -1292,6 +1912,8 @@ private fun GbaEmuSwitchConsole(
                     state = state,
                     palette = palette,
                     actions = actions,
+                    profile = profile,
+                    touchInput = touchInput,
                     readingMode = readingMode,
                     wingWidth = wingWidth,
                     showLcdInCenter = false,
@@ -1305,6 +1927,8 @@ private fun GbaEmuSwitchConsole(
                     state = state,
                     palette = palette,
                     actions = actions,
+                    profile = profile,
+                    touchInput = touchInput,
                     readingMode = readingMode,
                     wingWidth = wingWidth,
                     showLcdInCenter = true,
@@ -1324,26 +1948,32 @@ private fun GbaEmuSwitchWingRow(
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
     actions: GbaEmuActions,
+    profile: ConsoleUiProfile,
+    touchInput: Boolean,
     readingMode: Boolean,
     wingWidth: Dp,
     showLcdInCenter: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val keyWidth = (wingWidth - 24.dp).coerceAtLeast(80.dp)
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .width(wingWidth)
                 .fillMaxHeight(),
             contentAlignment = Alignment.Center,
         ) {
+            val metrics = consoleLeftWingMetrics(profile, keyWidth, maxHeight)
             GbaEmuSwitchLeftWing(
                 state = state,
                 palette = palette,
                 actions = actions,
+                profile = profile,
                 wingWidth = wingWidth,
+                metrics = metrics,
             )
         }
         GbaEmuSwitchCenter(
@@ -1351,23 +1981,28 @@ private fun GbaEmuSwitchWingRow(
             state = state,
             palette = palette,
             actions = actions,
+            profile = profile,
+            touchInput = touchInput,
             readingMode = readingMode,
             showLcd = showLcdInCenter,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
         )
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .width(wingWidth)
                 .fillMaxHeight(),
             contentAlignment = Alignment.Center,
         ) {
+            val metrics = consoleRightWingMetrics(profile, keyWidth, maxHeight)
             GbaEmuSwitchRightWing(
                 state = state,
                 palette = palette,
                 actions = actions,
+                profile = profile,
                 wingWidth = wingWidth,
+                metrics = metrics,
             )
         }
     }
@@ -1387,6 +2022,8 @@ private fun GbaEmuSwitchCenter(
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
     actions: GbaEmuActions,
+    profile: ConsoleUiProfile,
+    touchInput: Boolean,
     readingMode: Boolean,
     showLcd: Boolean,
     modifier: Modifier = Modifier,
@@ -1412,8 +2049,10 @@ private fun GbaEmuSwitchCenter(
                     gameView = gameView,
                     state = state,
                     palette = palette,
+                    profile = profile,
+                    touchInput = touchInput,
                     lcdHeightBudget = lcdHeightBudget,
-                    onTapGame = actions.onTapGame,
+                    actions = actions,
                 )
             }
             if (readingMode) {
@@ -1452,6 +2091,8 @@ private fun GbaEmuSwitchCenter(
                             onResume = actions.onResumeGame,
                             onRetry = actions.onRetryLookup,
                             onSelectWord = actions.onSelectWord,
+                            onFocusWord = actions.onTapScreenWord,
+                            onSpeak = actions.onSpeakLine,
                             compact = false,
                             spacious = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -1462,6 +2103,7 @@ private fun GbaEmuSwitchCenter(
                             palette = palette,
                             actions = actions,
                             compact = false,
+                            touchInput = profile.touchOnBottomScreen && touchInput,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -1511,18 +2153,20 @@ private fun GbaEmuQuickPair(
                     .weight(1f)
                     .height(keyHeight),
             )
-            GbaEmuQuickKey(
-                label = stringResource(R.string.gba_pad_cheats),
-                glyph = GbaEmuGlyph.CHEATS,
-                active = false,
-                enabled = deckEnabled,
-                palette = palette,
-                onTap = actions.onOpenCheats,
-                contentDescription = stringResource(R.string.gba_pad_cd_cheats),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(keyHeight),
-            )
+            if (GbaCheatCodes.supportsCheats(actions.system)) {
+                GbaEmuQuickKey(
+                    label = stringResource(R.string.gba_pad_cheats),
+                    glyph = GbaEmuGlyph.CHEATS,
+                    active = false,
+                    enabled = deckEnabled,
+                    palette = palette,
+                    onTap = actions.onOpenCheats,
+                    contentDescription = stringResource(R.string.gba_pad_cd_cheats),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(keyHeight),
+                )
+            }
         } else {
             GbaEmuQuickKey(
                 label = stringResource(R.string.gba_pad_sound),
@@ -1558,56 +2202,130 @@ private fun GbaEmuQuickPair(
     }
 }
 
-/** Left wing: L shoulder, 8-way D-pad and the Select / Start pair. */
+@Composable
+private fun consoleShoulderLabel(label: ConsoleShoulderLabel): String = stringResource(
+    when (label) {
+        ConsoleShoulderLabel.L -> R.string.gba_pad_btn_l
+        ConsoleShoulderLabel.R -> R.string.gba_pad_btn_r
+        ConsoleShoulderLabel.L1 -> R.string.console_pad_btn_l1
+        ConsoleShoulderLabel.L2 -> R.string.console_pad_btn_l2
+        ConsoleShoulderLabel.R1 -> R.string.console_pad_btn_r1
+        ConsoleShoulderLabel.R2 -> R.string.console_pad_btn_r2
+        ConsoleShoulderLabel.ZL -> R.string.console_pad_btn_zl
+        ConsoleShoulderLabel.ZR -> R.string.console_pad_btn_zr
+    },
+)
+
+@Composable
+private fun consoleShoulderDescription(label: ConsoleShoulderLabel): String = stringResource(
+    when (label) {
+        ConsoleShoulderLabel.L -> R.string.gba_pad_cd_l
+        ConsoleShoulderLabel.R -> R.string.gba_pad_cd_r
+        ConsoleShoulderLabel.L1 -> R.string.console_pad_cd_l1
+        ConsoleShoulderLabel.L2 -> R.string.console_pad_cd_l2
+        ConsoleShoulderLabel.R1 -> R.string.console_pad_cd_r1
+        ConsoleShoulderLabel.R2 -> R.string.console_pad_cd_r2
+        ConsoleShoulderLabel.ZL -> R.string.console_pad_cd_zl
+        ConsoleShoulderLabel.ZR -> R.string.console_pad_cd_zr
+    },
+)
+
+/**
+ * One wing's shoulder keys. A single key fills the wing width like the GBA L/R
+ * pill; two keys (PS1 L2/L1, 3DS ZL/L and R/ZR) share the width evenly.
+ * Returns the column to place inside a [GbaEmuSwitchWingFrame].
+ */
+@Composable
+private fun GbaEmuSwitchShoulderRow(
+    keys: List<ConsoleShoulderKey>,
+    state: GbaEmulatorUiState,
+    palette: GbaControlPalette,
+    actions: GbaEmuActions,
+    keyWidth: Dp,
+    height: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.width(keyWidth),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        keys.forEach { key ->
+            GbaEmuRectHoldKey(
+                button = key.button,
+                label = consoleShoulderLabel(key.label),
+                description = consoleShoulderDescription(key.label),
+                fill = palette.shoulder,
+                pressedFill = palette.shoulderPressed,
+                ink = palette.shoulderInk,
+                palette = palette,
+                corner = 17.dp,
+                depth = 3.dp,
+                fontSize = if (keys.size > 1) 13.sp else 16.sp,
+                lineHeight = 18.sp,
+                letterSpacing = if (keys.size > 1) 1.sp else 1.5.sp,
+                outcome = GbaEmulatorUiLogic.padPressOutcome(state, key.button),
+                onPadDown = actions.onPadDown,
+                onPadUp = actions.onPadUp,
+                onResumeGame = actions.onResumeGame,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(height),
+            )
+        }
+    }
+}
+
+/** Left wing: shoulder keys, D-pad, optional analog stick, Start/Select and the Saves/Cheats pair. */
 @Composable
 private fun GbaEmuSwitchLeftWing(
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
     actions: GbaEmuActions,
+    profile: ConsoleUiProfile,
     wingWidth: Dp,
+    metrics: ConsoleWingMetrics,
     modifier: Modifier = Modifier,
 ) {
     val keyWidth = (wingWidth - 24.dp).coerceAtLeast(80.dp)
-    val padSize = keyWidth
     val pillWidth = ((keyWidth - 8.dp) / 2).coerceAtLeast(40.dp)
     val pillFont = if (pillWidth < 68.dp) 9.sp else 10.5.sp
-    val keyHeight = 52.dp
-    val pillHeight = 48.dp
     GbaEmuSwitchWingFrame(
         palette = palette,
+        metrics = metrics,
         modifier = modifier.width(wingWidth),
     ) {
-        GbaEmuRectHoldKey(
-            button = GbaPadButton.L,
-            label = stringResource(R.string.gba_pad_btn_l),
-            description = stringResource(R.string.gba_pad_cd_l),
-            fill = palette.shoulder,
-            pressedFill = palette.shoulderPressed,
-            ink = palette.shoulderInk,
-            palette = palette,
-            corner = 17.dp,
-            depth = 3.dp,
-            fontSize = 16.sp,
-            lineHeight = 18.sp,
-            letterSpacing = 1.5.sp,
-            outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.L),
-            onPadDown = actions.onPadDown,
-            onPadUp = actions.onPadUp,
-            onResumeGame = actions.onResumeGame,
-            modifier = Modifier
-                .width(keyWidth)
-                .height(keyHeight),
-        )
-        Spacer(Modifier.height(16.dp))
+        if (profile.leftShoulders.isNotEmpty()) {
+            GbaEmuSwitchShoulderRow(
+                keys = profile.leftShoulders,
+                state = state,
+                palette = palette,
+                actions = actions,
+                keyWidth = keyWidth,
+                height = metrics.shoulderHeight,
+            )
+            Spacer(Modifier.height(metrics.spacer))
+        }
         GbaEmuDPad(
             state = state,
             palette = palette,
-            padSize = padSize,
+            padSize = metrics.padSize,
             onPadDown = actions.onPadDown,
             onPadUp = actions.onPadUp,
             onResumeGame = actions.onResumeGame,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(metrics.spacer))
+        if (profile.hasAnalog) {
+            GbaEmuAnalogStick(
+                stick = GbaAnalogStick.LEFT,
+                state = state,
+                palette = palette,
+                profile = profile,
+                diameter = metrics.analogSize,
+                onAnalog = actions.onAnalog,
+            )
+            Spacer(Modifier.height(metrics.spacer))
+        }
         Row(
             modifier = Modifier.width(keyWidth),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1632,7 +2350,7 @@ private fun GbaEmuSwitchLeftWing(
                 onResumeGame = actions.onResumeGame,
                 modifier = Modifier
                     .weight(1f)
-                    .height(pillHeight),
+                    .height(metrics.pillHeight),
             )
             GbaEmuRectHoldKey(
                 button = GbaPadButton.START,
@@ -1653,84 +2371,82 @@ private fun GbaEmuSwitchLeftWing(
                 onResumeGame = actions.onResumeGame,
                 modifier = Modifier
                     .weight(1f)
-                    .height(pillHeight),
+                    .height(metrics.pillHeight),
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(metrics.smallSpacer))
         GbaEmuQuickPair(
             state = state,
             palette = palette,
             actions = actions,
             onLeft = true,
+            keyHeight = metrics.quickHeight,
             modifier = Modifier.width(keyWidth),
         )
     }
 }
 
-/** Right wing: R shoulder, A/B cluster, Look up key and the Sound / Fast toggles. */
+/** Right wing: shoulder keys, face cluster, Look up key and the Sound / Fast toggles. */
 @Composable
 private fun GbaEmuSwitchRightWing(
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
     actions: GbaEmuActions,
+    profile: ConsoleUiProfile,
     wingWidth: Dp,
+    metrics: ConsoleWingMetrics,
     modifier: Modifier = Modifier,
 ) {
     val keyWidth = (wingWidth - 24.dp).coerceAtLeast(80.dp)
-    val clusterSize = keyWidth
-    val faceDiameter = (clusterSize * 0.42f).coerceIn(44.dp, 86.dp)
+    val clusterSize = metrics.clusterSize
+    val faceDiameter = if (profile.faceLayout == ConsoleFaceLayout.AB) {
+        (clusterSize * 0.42f).coerceIn(44.dp, 86.dp)
+    } else {
+        (clusterSize * 0.36f).coerceIn(40.dp, 76.dp)
+    }
     val lookUpWidth = (clusterSize * 0.64f).coerceAtLeast(72.dp)
-    val keyHeight = 52.dp
     GbaEmuSwitchWingFrame(
         palette = palette,
+        metrics = metrics,
         modifier = modifier.width(wingWidth),
     ) {
-        GbaEmuRectHoldKey(
-            button = GbaPadButton.R,
-            label = stringResource(R.string.gba_pad_btn_r),
-            description = stringResource(R.string.gba_pad_cd_r),
-            fill = palette.shoulder,
-            pressedFill = palette.shoulderPressed,
-            ink = palette.shoulderInk,
-            palette = palette,
-            corner = 17.dp,
-            depth = 3.dp,
-            fontSize = 16.sp,
-            lineHeight = 18.sp,
-            letterSpacing = 1.5.sp,
-            outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.R),
-            onPadDown = actions.onPadDown,
-            onPadUp = actions.onPadUp,
-            onResumeGame = actions.onResumeGame,
-            modifier = Modifier
-                .width(keyWidth)
-                .height(keyHeight),
-        )
-        Spacer(Modifier.height(16.dp))
+        if (profile.rightShoulders.isNotEmpty()) {
+            GbaEmuSwitchShoulderRow(
+                keys = profile.rightShoulders,
+                state = state,
+                palette = palette,
+                actions = actions,
+                keyWidth = keyWidth,
+                height = metrics.shoulderHeight,
+            )
+            Spacer(Modifier.height(metrics.spacer))
+        }
         GbaEmuFaceCluster(
             state = state,
             palette = palette,
+            profile = profile,
             clusterSize = clusterSize,
             buttonDiameter = faceDiameter,
             onPadDown = actions.onPadDown,
             onPadUp = actions.onPadUp,
             onResumeGame = actions.onResumeGame,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(metrics.spacer))
         GbaEmuLookUpPill(
             state = state,
             palette = palette,
             onTapGame = actions.onTapGame,
             modifier = Modifier
                 .width(lookUpWidth)
-                .height(48.dp),
+                .height(metrics.lookUpHeight),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(metrics.smallSpacer))
         GbaEmuQuickPair(
             state = state,
             palette = palette,
             actions = actions,
             onLeft = false,
+            keyHeight = metrics.quickHeight,
             modifier = Modifier.width(keyWidth),
         )
     }
@@ -1740,6 +2456,7 @@ private fun GbaEmuSwitchRightWing(
 @Composable
 private fun GbaEmuSwitchWingFrame(
     palette: GbaControlPalette,
+    metrics: ConsoleWingMetrics,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -1749,13 +2466,12 @@ private fun GbaEmuSwitchWingFrame(
             .clip(shape)
             .background(palette.shellDeep.copy(alpha = 0.34f))
             .border(1.5.dp, palette.ink.copy(alpha = 0.55f), shape)
-            .padding(horizontal = 8.dp, vertical = 14.dp),
+            .padding(horizontal = 8.dp, vertical = metrics.frameVerticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         content = content,
     )
 }
-
 
 /**
  * Glowing selection over the emulated screen: a soft accent halo around the
@@ -1769,16 +2485,18 @@ private fun GbaEmuSelectionGlow(
     palette: GbaControlPalette,
     modifier: Modifier = Modifier,
 ) {
-    val selected = GbaEmulatorUiLogic.selectedWord(panel.words, panel.selectedWordId) ?: return
-    val line = selected.lineBox ?: selected.box ?: return
-    val word = selected.box
-    val glow = palette.screenAccent
+    val showAll = panel.visible && !panel.expanded && !panel.loading &&
+        panel.error == null && panel.words.any { it.box != null }
+    val selected = GbaEmulatorUiLogic.selectedWord(panel.words, panel.selectedWordId)
+    if (!showAll && selected == null) return
+    val accent = palette.screenAccent
+    val ink = palette.ink
     Canvas(modifier) {
-        fun rr(b: GbaTextAnalyzer.NormBox): androidx.compose.ui.geometry.Rect? {
-            val l = b.left.coerceIn(0f, 1f) * size.width
-            val t = b.top.coerceIn(0f, 1f) * size.height
-            val r = b.right.coerceIn(0f, 1f) * size.width
-            val bo = b.bottom.coerceIn(0f, 1f) * size.height
+        fun rr(b: GbaTextAnalyzer.NormBox, pad: Float = 0f): androidx.compose.ui.geometry.Rect? {
+            val l = b.left.coerceIn(0f, 1f) * size.width - pad
+            val t = b.top.coerceIn(0f, 1f) * size.height - pad
+            val r = b.right.coerceIn(0f, 1f) * size.width + pad
+            val bo = b.bottom.coerceIn(0f, 1f) * size.height + pad
             if (r <= l || bo <= t) return null
             return androidx.compose.ui.geometry.Rect(l, t, r, bo)
         }
@@ -1786,17 +2504,187 @@ private fun GbaEmuSelectionGlow(
             val padded = rect.inflate(2.4.dp.toPx())
             val topLeft = Offset(padded.left, padded.top)
             val sz = Size(padded.width, padded.height)
-            drawRoundRect(color = glow.copy(alpha = 0.10f * strength), topLeft = topLeft, size = sz,
+            drawRoundRect(color = accent.copy(alpha = 0.10f * strength), topLeft = topLeft, size = sz,
                 cornerRadius = CornerRadius(radius), style = androidx.compose.ui.graphics.drawscope.Fill)
-            drawRoundRect(color = glow.copy(alpha = 0.22f * strength), topLeft = topLeft, size = sz,
+            drawRoundRect(color = accent.copy(alpha = 0.22f * strength), topLeft = topLeft, size = sz,
                 cornerRadius = CornerRadius(radius), style = Stroke(width = 5.5.dp.toPx()))
-            drawRoundRect(color = glow.copy(alpha = 0.48f * strength), topLeft = topLeft, size = sz,
+            drawRoundRect(color = accent.copy(alpha = 0.48f * strength), topLeft = topLeft, size = sz,
                 cornerRadius = CornerRadius(radius), style = Stroke(width = 2.8.dp.toPx()))
             drawRoundRect(color = Color.White.copy(alpha = 0.82f * strength), topLeft = topLeft, size = sz,
                 cornerRadius = CornerRadius(radius), style = Stroke(width = 1.1.dp.toPx()))
         }
-        rr(line)?.let { halo(it, 5.dp.toPx(), 0.85f) }
-        if (word != null) rr(word)?.let { halo(it, 4.dp.toPx(), 1f) }
+        // The selected line glows under every word box, like the OCR overlay.
+        selected?.let { sel ->
+            val line = sel.lineBox ?: sel.box
+            if (line != null) rr(line, 1.dp.toPx())?.let { halo(it, 5.dp.toPx(), 0.85f) }
+        }
+        if (showAll) {
+            // Every recognized word gets a tappable box: dark under-stroke
+            // keeps it legible on bright and dark game art, matcha line on top.
+            panel.words.forEach { word ->
+                val box = word.box ?: return@forEach
+                val isSelected = word.id == panel.selectedWordId
+                val rect = rr(box, if (isSelected) 1.5.dp.toPx() else 0.5.dp.toPx()) ?: return@forEach
+                val radius = CornerRadius(4.dp.toPx())
+                if (isSelected) {
+                    drawRoundRect(color = accent.copy(alpha = 0.20f), topLeft = rect.topLeft,
+                        size = rect.size, cornerRadius = radius)
+                } else {
+                    drawRoundRect(color = accent.copy(alpha = 0.06f), topLeft = rect.topLeft,
+                        size = rect.size, cornerRadius = radius)
+                }
+                drawRoundRect(color = ink.copy(alpha = if (isSelected) 0.80f else 0.55f),
+                    topLeft = rect.topLeft, size = rect.size, cornerRadius = radius,
+                    style = Stroke(width = if (isSelected) 3.2.dp.toPx() else 2.2.dp.toPx()))
+                drawRoundRect(color = accent.copy(alpha = if (isSelected) 1f else 0.88f),
+                    topLeft = rect.topLeft, size = rect.size, cornerRadius = radius,
+                    style = Stroke(width = if (isSelected) 2.0.dp.toPx() else 1.2.dp.toPx()))
+            }
+        }
+        if (selected != null) {
+            selected.box?.let { rr(it, 1.dp.toPx())?.let { r -> halo(r, 4.dp.toPx(), 1f) } }
+        }
+    }
+}
+
+/**
+ * Compact word-info card anchored on the tapped word inside the LCD, the
+ * GBA counterpart of the OCR overlay's word popup. Tapping the card opens
+ * the full entry; the small close button (or tapping empty screen) dismisses.
+ */
+@Composable
+private fun GbaEmuScreenWordPopup(
+    panel: GbaLookupPanelState,
+    selected: GbaWordChip,
+    palette: GbaControlPalette,
+    onDetails: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val box = selected.box ?: return
+    BoxWithConstraints(modifier) {
+        val lcdW = maxWidth
+        val lcdH = maxHeight
+        val density = LocalDensity.current
+        val cardW = maxOf(148.dp, minOf(lcdW * 0.62f, 236.dp))
+        val cardShape = RoundedCornerShape(10.dp)
+        val centerX = lcdW * ((box.left + box.right) / 2f)
+        val x = (centerX - cardW / 2f).coerceIn(3.dp, (lcdW - cardW - 3.dp).coerceAtLeast(3.dp))
+        // Choose the side with more room so the card never clips off the LCD;
+        // the card is clamped inside the screen and scrolls if its content is
+        // taller than the space beside the word.
+        val spaceBelow = lcdH * (1f - box.bottom) - 5.dp
+        val spaceAbove = lcdH * box.top - 5.dp
+        val below = spaceBelow >= spaceAbove
+        val chosenSpace = if (below) spaceBelow else spaceAbove
+        val maxCardH = minOf(lcdH - 6.dp, maxOf(chosenSpace, 96.dp)).coerceAtLeast(72.dp)
+        var cardHeightPx by remember(selected.id) { mutableStateOf(0) }
+        val cardHeightDp = with(density) { cardHeightPx.toDp() }
+        val desiredY = if (below) lcdH * box.bottom + 3.dp else lcdH * box.top - cardHeightDp - 3.dp
+        val cardY = if (cardHeightPx == 0) {
+            if (below) (lcdH * box.bottom + 3.dp).coerceAtMost(lcdH - maxCardH - 2.dp) else (lcdH * box.top - 3.dp - 100.dp)
+        } else {
+            desiredY.coerceIn(2.dp, (lcdH - cardHeightDp - 2.dp).coerceAtLeast(2.dp))
+        }
+        val defText = when {
+            selected.loading -> stringResource(R.string.gba_definition_loading)
+            !selected.definition.isNullOrBlank() -> selected.definition
+            selected.lookupForm.isNotBlank() && selected.lookupForm != selected.surface -> selected.lookupForm
+            else -> stringResource(R.string.gba_definition_missing)
+        }
+        val extras = buildList {
+            if (selected.forms.isNotEmpty()) add(selected.forms.joinToString("  ·  "))
+            if (selected.kanji.isNotEmpty()) {
+                add(selected.kanji.joinToString("  ") { k ->
+                    if (k.on.isNotBlank() || k.kun.isNotBlank()) {
+                        "${k.literal} ${k.meanings} (${k.on}/${k.kun})".trim()
+                    } else "${k.literal} ${k.meanings}"
+                })
+            }
+        }.joinToString("\n")
+        Column(
+            modifier = Modifier
+                .offset(x = x, y = cardY)
+                .width(cardW)
+                .heightIn(max = maxCardH)
+                .onSizeChanged { cardHeightPx = it.height }
+                .clip(cardShape)
+                .background(palette.lcdInk)
+                .border(2.dp, palette.ink, cardShape)
+                .clickable(role = Role.Button, onClick = onDetails)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = selected.surface,
+                    style = gbaEmuTextStyle(15.sp, 18.sp, FontWeight.ExtraBold),
+                    color = palette.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (selected.reading.isNotBlank() && selected.reading != selected.surface) {
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = selected.reading,
+                        style = gbaEmuTextStyle(10.sp, 13.sp, FontWeight.Bold),
+                        color = palette.ink.copy(alpha = 0.70f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                Spacer(Modifier.width(4.dp))
+                val closeWordLabel = stringResource(R.string.cd_close)
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(palette.quick)
+                        .border(1.5.dp, palette.ink, RoundedCornerShape(6.dp))
+                        .clickable(role = Role.Button, onClick = onDismiss)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = closeWordLabel
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "×",
+                        style = gbaEmuTextStyle(12.sp, 14.sp, FontWeight.ExtraBold),
+                        color = palette.ink,
+                    )
+                }
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = defText,
+                style = gbaEmuTextStyle(11.5.sp, 15.sp, FontWeight.Medium),
+                color = palette.ink,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (extras.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = extras,
+                    style = gbaEmuTextStyle(9.5.sp, 12.5.sp, FontWeight.Bold),
+                    color = palette.ink.copy(alpha = 0.72f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = stringResource(R.string.gba_word_popup_more) + "  ›",
+                style = gbaEmuTextStyle(9.5.sp, 12.sp, FontWeight.ExtraBold),
+                color = palette.ink.copy(alpha = 0.80f),
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -1898,16 +2786,11 @@ private fun GbaEmuChromeButton(
         },
         onTap = onTap,
     )
-    GbaEmuKeyFace(
-        pressed = pressed,
-        fill = palette.shellDeep,
-        pressedFill = lerp(palette.shellDeep, Color.Black, 0.25f),
-        palette = palette,
-        corner = 12.dp,
-        depth = 3.dp,
-        gloss = false,
+    // 48dp touch target around the 38dp key face: the header's controls stay
+    // comfortably tappable without growing the drawn key.
+    Box(
         modifier = modifier
-            .size(38.dp)
+            .size(48.dp)
             .then(tapModifier)
             .clearAndSetSemantics {
                 role = Role.Button
@@ -1917,8 +2800,20 @@ private fun GbaEmuChromeButton(
                     true
                 }
             },
+        contentAlignment = Alignment.Center,
     ) {
-        glyph(palette.shellText)
+        GbaEmuKeyFace(
+            pressed = pressed,
+            fill = palette.shellDeep,
+            pressedFill = lerp(palette.shellDeep, Color.Black, 0.25f),
+            palette = palette,
+            corner = 12.dp,
+            depth = 3.dp,
+            gloss = false,
+            modifier = Modifier.size(38.dp),
+        ) {
+            glyph(palette.shellText)
+        }
     }
 }
 
@@ -2242,7 +3137,9 @@ private fun GbaEmuLogEntryCard(
             }
         }
         Text(
-            text = entry.sourceText,
+            // The log shows the study line (OCR copyright/logo furniture
+            // removed) so a stray footer never reads as part of the line.
+            text = entry.studyText.ifBlank { entry.sourceText },
             style = gbaEmuTextStyle(16.sp, 22.sp, FontWeight.SemiBold),
             color = retro.text,
             maxLines = 3,
@@ -2351,10 +3248,7 @@ private fun GbaEmuResumeChip(
     val shape = RoundedCornerShape(50)
     Box(
         modifier = modifier
-            .height(34.dp)
-            .clip(shape)
-            .background(if (pressed) retro.accent.copy(alpha = 0.8f) else retro.accent)
-            .border(1.5.dp, retro.ink, shape)
+            .heightIn(min = 48.dp)
             .then(tapModifier)
             .clearAndSetSemantics {
                 role = Role.Button
@@ -2363,16 +3257,25 @@ private fun GbaEmuResumeChip(
                     onResume()
                     true
                 }
-            }
-            .padding(horizontal = 12.dp),
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = gbaEmuTextStyle(12.sp, 15.sp, FontWeight.ExtraBold),
-            color = retro.titleInk,
-            maxLines = 1,
-        )
+        Box(
+            modifier = Modifier
+                .heightIn(min = 34.dp)
+                .clip(shape)
+                .background(if (pressed) retro.accent.copy(alpha = 0.8f) else retro.accent)
+                .border(1.5.dp, retro.ink, shape)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = gbaEmuTextStyle(12.sp, 15.sp, FontWeight.ExtraBold),
+                color = retro.titleInk,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -2387,12 +3290,13 @@ private fun GbaEmuIdleDock(
     palette: GbaControlPalette,
     actions: GbaEmuActions,
     compact: Boolean = false,
+    touchInput: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(13.dp)
     val enabled = state.ready && state.errorMessage == null
     val title = stringResource(R.string.gba_dock_title)
-    val hint = stringResource(R.string.gba_dock_hint)
+    val hint = stringResource(if (touchInput) R.string.console_touch_hint else R.string.gba_dock_hint)
     val logShort = stringResource(R.string.gba_log_short)
     val logDesc = stringResource(R.string.gba_log_title)
     val tileSize = if (compact) 34.dp else 42.dp
@@ -2511,6 +3415,10 @@ private fun GbaEmuIdleDock(
     }
 }
 
+/** Stable identity of a word chip for de-duplicating chip rows while every
+ *  on-screen occurrence keeps its own box/token id. */
+private fun gbaWordKey(word: GbaWordChip): String = word.lookupForm + "\u001F" + word.surface
+
 /**
  * Rich lookup readout shown after a scan and between the game screen and the
  * control deck. A compact header carries the word + reading (or "On screen"),
@@ -2520,6 +3428,24 @@ private fun GbaEmuIdleDock(
  */
 private enum class GbaPeekTab { WORD, SENTENCE, KANJI, GRAMMAR }
 
+/** Sends the focused emulator word to Anki with the captured line as context,
+ *  through the same resolve-and-send pipeline as the Reader and News cards. */
+private suspend fun sendEmulatorWordToAnki(
+    ctx: android.content.Context,
+    word: GbaWordChip,
+    panel: GbaLookupPanelState,
+) {
+    sendLookupWordToAnki(
+        ctx = ctx,
+        word = word.lookupForm.ifBlank { word.surface },
+        reading = word.reading,
+        sourceLangId = SourceLangId.fromCode(panel.languageCode) ?: Prefs(ctx).sourceLangId,
+        sentence = panel.studyText.ifBlank { panel.sourceText },
+        sentenceTranslation = panel.translation,
+        fallbackDefinition = word.definition.orEmpty(),
+    )
+}
+
 @Composable
 private fun GbaEmuPeekDock(
     panel: GbaLookupPanelState,
@@ -2528,6 +3454,10 @@ private fun GbaEmuPeekDock(
     onResume: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
     onSelectWord: ((Int) -> Unit)? = null,
+    /** First tap on a word chip: focus the word in place (peek switches to
+     *  its Word tab with definition/info) instead of opening the full page. */
+    onFocusWord: ((Int) -> Unit)? = null,
+    onSpeak: (() -> Unit)? = null,
     compact: Boolean = false,
     spacious: Boolean = false,
     modifier: Modifier = Modifier,
@@ -2558,7 +3488,10 @@ private fun GbaEmuPeekDock(
         panel.translationFailed -> stringResource(R.string.gba_translation_failed)
         else -> null
     }
-    var tabOverride by remember(panel.sourceText, panel.selectedWordId, selected?.kanji?.size, selected?.forms?.size) {
+    // Reset the chosen tab only when the scanned line changes or the focused
+    // word changes, never when async lookup details (kanji/forms) arrive and
+    // would otherwise snap a Sentence/Grammar reader back to Word mid-read.
+    var tabOverride by remember(panel.sourceText, panel.selectedWordId) {
         mutableStateOf<GbaPeekTab?>(null)
     }
     val hasKanji = selected != null && selected.kanji.isNotEmpty()
@@ -2593,81 +3526,97 @@ private fun GbaEmuPeekDock(
             .clip(shape)
             .background(palette.bezel)
             .border(2.dp, palette.ink, shape)
-            .clickable(role = Role.Button, onClick = onExpand)
+            // No card-wide clickable: word chips, tabs and the pills are
+            // real buttons and must never also expand/fold the card. The
+            // header title cluster and the explicit Open pill expand it.
             .padding(horizontal = hPad, vertical = vPad),
     ) {
         // Header: small inline search badge, word + reading or "On screen",
         // and the compact Open pill tucked top-right.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(badgeSize)
-                    .clip(RoundedCornerShape(if (dense) 6.dp else 8.dp))
-                    .background(if (failed) errorTint else palette.screenAccent)
-                    .border(1.5.dp, palette.ink, RoundedCornerShape(if (dense) 6.dp else 8.dp)),
-                contentAlignment = Alignment.Center,
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClick = onExpand)
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (busy) {
-                    GbaEmuPixelSpinner(
-                        color = palette.ink,
-                        modifier = Modifier.size(
-                            width = if (dense) 12.dp else 15.dp,
-                            height = if (dense) 8.dp else 10.dp,
-                        ),
-                    )
-                } else {
-                    Icon(
-                        painter = painterResource(if (failed) R.drawable.ic_warning_triangle else R.drawable.ic_lens_search),
-                        contentDescription = null,
-                        tint = palette.ink,
-                        modifier = Modifier.size(if (dense) 12.dp else 15.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.width(6.dp))
-            if (wordFocus) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.Bottom,
+                Box(
+                    modifier = Modifier
+                        .size(badgeSize)
+                        .clip(RoundedCornerShape(if (dense) 6.dp else 8.dp))
+                        .background(if (failed) errorTint else palette.screenAccent)
+                        .border(1.5.dp, palette.ink, RoundedCornerShape(if (dense) 6.dp else 8.dp)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = selected!!.surface,
-                        style = if (dense) gbaEmuTextStyle(15.sp, 18.sp, FontWeight.ExtraBold)
-                        else gbaEmuTextStyle(17.sp, 21.sp, FontWeight.ExtraBold),
-                        color = palette.lcdInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (selected.reading.isNotBlank() && selected.reading != selected.surface) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = selected.reading,
-                            style = if (dense) gbaEmuTextStyle(10.5.sp, 13.sp, FontWeight.Bold)
-                            else gbaEmuTextStyle(12.sp, 15.sp, FontWeight.Bold),
-                            color = muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(bottom = 1.dp),
+                    if (busy) {
+                        GbaEmuPixelSpinner(
+                            color = palette.ink,
+                            modifier = Modifier.size(
+                                width = if (dense) 12.dp else 15.dp,
+                                height = if (dense) 8.dp else 10.dp,
+                            ),
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(if (failed) R.drawable.ic_warning_triangle else R.drawable.ic_lens_search),
+                            contentDescription = null,
+                            tint = palette.ink,
+                            modifier = Modifier.size(if (dense) 12.dp else 15.dp),
                         )
                     }
                 }
-            } else {
-                Text(
-                    text = headerTitle,
-                    style = if (dense) gbaEmuTextStyle(12.sp, 15.sp, FontWeight.ExtraBold)
-                    else gbaEmuTextStyle(13.5.sp, 17.sp, FontWeight.ExtraBold),
-                    color = palette.lcdInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                Spacer(Modifier.width(6.dp))
+                if (wordFocus) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Text(
+                            text = selected!!.surface,
+                            style = if (dense) gbaEmuTextStyle(15.sp, 18.sp, FontWeight.ExtraBold)
+                            else gbaEmuTextStyle(17.sp, 21.sp, FontWeight.ExtraBold),
+                            color = palette.lcdInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (selected.reading.isNotBlank() && selected.reading != selected.surface) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = selected.reading,
+                                style = if (dense) gbaEmuTextStyle(10.5.sp, 13.sp, FontWeight.Bold)
+                                else gbaEmuTextStyle(12.sp, 15.sp, FontWeight.Bold),
+                                color = muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(bottom = 1.dp),
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = headerTitle,
+                        style = if (dense) gbaEmuTextStyle(12.sp, 15.sp, FontWeight.ExtraBold)
+                        else gbaEmuTextStyle(13.5.sp, 17.sp, FontWeight.ExtraBold),
+                        color = palette.lcdInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
-            Spacer(Modifier.width(4.dp))
             if (onResume != null) {
+                Spacer(Modifier.width(8.dp))
                 GbaEmuPeekResumePill(onResume = onResume, palette = palette, dense = dense)
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
+            } else {
+                Spacer(Modifier.width(10.dp))
             }
-            GbaEmuPeekOpenPill(openLabel, palette, dense)
+            if (onSpeak != null && !failed && !panel.loading && panel.sourceText.isNotBlank()) {
+                GbaEmuPeekSpeakPill(palette, dense, onClick = onSpeak)
+                Spacer(Modifier.width(6.dp))
+            }
+            GbaEmuPeekOpenPill(openLabel, palette, dense, onClick = onExpand)
         }
 
         if (tabs.isNotEmpty()) {
@@ -2698,6 +3647,15 @@ private fun GbaEmuPeekDock(
                     style = if (dense) gbaEmuTextStyle(11.5.sp, 16.sp) else gbaEmuTextStyle(13.sp, 18.sp),
                     color = errorTint,
                 )
+                if (onRetry != null) {
+                    Spacer(Modifier.height(4.dp))
+                    GbaEmuPeekInlineAction(
+                        label = stringResource(R.string.emulator_scan_again),
+                        palette = palette,
+                        dense = dense,
+                        onTap = onRetry,
+                    )
+                }
             } else if (panel.loading) {
                 Text(
                     text = stringResource(R.string.gba_reading_hint),
@@ -2714,87 +3672,176 @@ private fun GbaEmuPeekDock(
                             word.lookupForm.isNotBlank() && word.lookupForm != word.surface -> word.lookupForm
                             else -> stringResource(R.string.gba_definition_missing)
                         }
+                        // The compact peek strip only has room for one summary
+                        // line before the grade/action row; the full definition,
+                        // forms and kanji live in the expanded reader and the
+                        // anchored popup.
                         Text(
                             text = defText,
                             style = if (dense) gbaEmuTextStyle(12.sp, 17.sp) else gbaEmuTextStyle(13.sp, 18.sp),
                             color = palette.lcdInk,
-                            maxLines = if (dense) 4 else 8,
+                            // The peek card has room for a two-line gloss in the
+                            // compact strip (the grade row sits under it); one
+                            // line cut most definitions to "house...".
+                            maxLines = if (dense) 2 else 6,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        val extras = buildList {
-                            if (word.forms.isNotEmpty()) add(word.forms.joinToString("  ·  "))
-                            if (word.kanji.isNotEmpty()) {
-                                add(word.kanji.joinToString("   ") { k ->
-                                    if (k.on.isNotBlank() || k.kun.isNotBlank()) {
-                                        "${k.literal} ${k.meanings} (${k.on}/${k.kun})".trim()
-                                    } else "${k.literal} ${k.meanings}"
-                                })
-                            }
-                        }
-                        if (extras.isNotEmpty()) {
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = extras.joinToString("\n"),
-                                style = if (dense) gbaEmuTextStyle(10.5.sp, 14.sp, FontWeight.Bold)
-                                else gbaEmuTextStyle(11.5.sp, 15.sp, FontWeight.Bold),
-                                color = faint,
-                                maxLines = if (dense) 3 else 5,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        // Keep the word in context on the same tab: one compact
-                        // sentence + translation line below the definition so the
-                        // most useful facts are visible without switching tabs.
-                        if (panel.sourceText.isNotBlank()) {
-                            Spacer(Modifier.height(3.dp))
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(palette.lcdInk.copy(alpha = 0.16f)),
-                            )
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = panel.sourceText,
-                                style = if (dense) gbaEmuTextStyle(10.5.sp, 14.sp, FontWeight.Bold)
-                                else gbaEmuTextStyle(12.sp, 16.sp, FontWeight.Bold),
-                                color = muted,
-                                maxLines = if (dense) 2 else 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (!translationLine.isNullOrBlank()) {
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = translationLine,
-                                    style = if (dense) gbaEmuTextStyle(10.5.sp, 14.sp)
-                                    else gbaEmuTextStyle(11.5.sp, 15.sp),
-                                    color = palette.lcdInk.copy(alpha = 0.80f),
-                                    maxLines = if (dense) 2 else 3,
-                                    overflow = TextOverflow.Ellipsis,
+                        // One-tap grading (Learning / Known / Ignored) feeds the
+                        // same on-device word knowledge store used by the reader
+                        // and word log, so looked-up game words join the study
+                        // loop immediately. The full entry pill stays alongside.
+                        if (!word.loading) {
+                            val context = LocalContext.current
+                            val scope = rememberCoroutineScope()
+                            val ankiAvailable = remember { isAnkiAvailable(context) }
+                            val langCode = panel.languageCode.ifBlank { "ja" }
+                            val wordKey = word.lookupForm.ifBlank { word.surface }
+                            var grade by remember(wordKey, panel.languageCode) {
+                                mutableStateOf(
+                                    WordStateActions.statusOf(context, langCode, wordKey, word.surface),
                                 )
                             }
-                            if (panel.translationFailed && onRetry != null) {
-                                Spacer(Modifier.height(3.dp))
-                                GbaEmuPeekInlineAction(
-                                    label = stringResource(R.string.gba_translation_retry),
-                                    palette = palette,
-                                    dense = dense,
-                                    onTap = onRetry,
+                            Spacer(Modifier.height(3.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                listOf(
+                                    KnowledgeStatus.LEARNING,
+                                    KnowledgeStatus.KNOWN,
+                                    KnowledgeStatus.IGNORED,
+                                ).forEach { status ->
+                                    GbaEmuPeekGradeChip(
+                                        label = stringResource(LocalWordStates.labelRes(status)),
+                                        selected = grade == status,
+                                        palette = palette,
+                                        dense = dense,
+                                        onTap = {
+                                            val next = if (grade == status) KnowledgeStatus.NEW else status
+                                            WordStateActions.grade(
+                                                ctx = context,
+                                                sourceLang = langCode,
+                                                word = wordKey,
+                                                status = next,
+                                                reading = word.reading.ifBlank { null },
+                                            )
+                                            grade = next
+                                        },
+                                    )
+                                }
+                                if (word.dictionaryMissing) {
+                                    GbaEmuPeekInlineAction(
+                                        label = stringResource(R.string.gba_open_language_setup),
+                                        palette = palette,
+                                        dense = dense,
+                                        onTap = {
+                                            LanguageSetupActivity.launch(
+                                                context, LanguageSetupActivity.MODE_SOURCE,
+                                            )
+                                        },
+                                    )
+                                }
+                                if (onSelectWord != null) {
+                                    GbaEmuPeekInlineAction(
+                                        label = stringResource(R.string.gba_peek_full_entry),
+                                        palette = palette,
+                                        dense = dense,
+                                        onTap = { onSelectWord.invoke(word.id) },
+                                    )
+                                }
+                                if (ankiAvailable) {
+                                    GbaEmuPeekGradeChip(
+                                        label = stringResource(R.string.gba_peek_anki),
+                                        selected = false,
+                                        palette = palette,
+                                        dense = dense,
+                                        onTap = {
+                                            scope.launch { sendEmulatorWordToAnki(context, word, panel) }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        if (!dense) {
+                            val extras = buildList {
+                                if (word.forms.isNotEmpty()) add(word.forms.joinToString("  ·  "))
+                                if (word.kanji.isNotEmpty()) {
+                                    add(word.kanji.joinToString("   ") { k ->
+                                        if (k.on.isNotBlank() || k.kun.isNotBlank()) {
+                                            "${k.literal} ${k.meanings} (${k.on}/${k.kun})".trim()
+                                        } else "${k.literal} ${k.meanings}"
+                                    })
+                                }
+                            }
+                            if (extras.isNotEmpty()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = extras.joinToString("\n"),
+                                    style = gbaEmuTextStyle(11.5.sp, 15.sp, FontWeight.Bold),
+                                    color = faint,
+                                    maxLines = 5,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
                     }
                 }
                 GbaPeekTab.SENTENCE -> {
-                    if (panel.sourceText.isNotBlank()) {
-                        Text(
-                            text = panel.sourceText,
-                            style = if (dense) gbaEmuTextStyle(11.5.sp, 16.sp, FontWeight.ExtraBold)
-                            else gbaEmuTextStyle(13.5.sp, 19.sp, FontWeight.ExtraBold),
-                            color = palette.lcdInk,
-                            maxLines = if (dense) 4 else 6,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    val studyLine = panel.studyText.ifBlank { panel.sourceText }
+                    val hasTranslation = !translationLine.isNullOrBlank()
+                    val sentenceContext = LocalContext.current
+                    val sentenceLang = panel.languageCode.ifBlank { "ja" }
+                    val unknownWords = remember(panel.words, panel.sourceText) {
+                        if (panel.words.isEmpty()) {
+                            0
+                        } else {
+                            panel.words.count { word ->
+                                val state = WordStateActions.statusOf(
+                                    sentenceContext,
+                                    sentenceLang,
+                                    word.lookupForm.ifBlank { word.surface },
+                                    word.surface,
+                                )
+                                state != KnowledgeStatus.KNOWN && state != KnowledgeStatus.IGNORED
+                            }
+                        }
+                    }
+                    var showKnownTranslation by remember(panel.sourceText, panel.languageCode) {
+                        mutableStateOf(false)
+                    }
+                    val allKnown = panel.words.isNotEmpty() && unknownWords == 0
+                    val hideTranslation = allKnown && !showKnownTranslation && hasTranslation
+                    if (studyLine.isNotBlank()) {
+                        if (panel.sourcePieces.isNotEmpty()) {
+                            val tokenSelect: (Int) -> Unit = { id ->
+                                (onFocusWord ?: onSelectWord)?.invoke(id)
+                            }
+                            GbaEmuAnnotatedSource(
+                                pieces = panel.sourcePieces,
+                                fallbackText = studyLine,
+                                selectedTokenId = panel.selectedWordId,
+                                onSelectWord = tokenSelect,
+                                compact = dense,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = if (dense) 62.dp else 180.dp),
+                            )
+                        } else {
+                            Text(
+                                text = studyLine,
+                                style = if (dense) gbaEmuTextStyle(11.5.sp, 16.sp, FontWeight.ExtraBold)
+                                else gbaEmuTextStyle(13.5.sp, 19.sp, FontWeight.ExtraBold),
+                                color = palette.lcdInk,
+                                // Reserve room for the translation line in the compact
+                                // peek strip, so both the original and its meaning are
+                                // visible without opening the full reader.
+                                maxLines = if (dense) { if (hasTranslation) 1 else 3 } else 6,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     } else {
                         Text(
                             text = stringResource(R.string.gba_source_empty),
@@ -2802,14 +3849,30 @@ private fun GbaEmuPeekDock(
                             color = muted,
                         )
                     }
-                    if (!translationLine.isNullOrBlank()) {
+                    if (!translationLine.isNullOrBlank() && !hideTranslation) {
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = translationLine,
                             style = if (dense) gbaEmuTextStyle(10.5.sp, 14.sp) else gbaEmuTextStyle(12.sp, 16.sp),
                             color = muted,
-                            maxLines = if (dense) 4 else 6,
+                            maxLines = if (dense) 2 else 6,
                             overflow = TextOverflow.Ellipsis,
+                        )
+                    } else if (hideTranslation && dense) {
+                        Spacer(Modifier.height(3.dp))
+                        GbaEmuPeekInlineAction(
+                            label = stringResource(R.string.gba_peek_show_translation),
+                            palette = palette,
+                            dense = dense,
+                            onTap = { showKnownTranslation = true },
+                        )
+                    } else if (hideTranslation) {
+                        Spacer(Modifier.height(3.dp))
+                        GbaEmuPeekInlineAction(
+                            label = stringResource(R.string.gba_peek_show_translation),
+                            palette = palette,
+                            dense = false,
+                            onTap = { showKnownTranslation = true },
                         )
                     }
                     if (panel.translationFailed && onRetry != null) {
@@ -2822,6 +3885,10 @@ private fun GbaEmuPeekDock(
                         )
                     }
                     if (panel.words.isNotEmpty() && onSelectWord != null) {
+                        val shownWords = remember(panel.words) {
+                            panel.words.distinctBy { gbaWordKey(it) }
+                        }
+                        val selectedKey = selected?.let { gbaWordKey(it) }
                         Spacer(Modifier.height(5.dp))
                         Row(
                             modifier = Modifier
@@ -2829,14 +3896,21 @@ private fun GbaEmuPeekDock(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
-                            panel.words.forEach { word ->
+                            shownWords.forEach { word ->
                                 key(word.id) {
+                                    val isSelected = selectedKey != null && gbaWordKey(word) == selectedKey
                                     GbaEmuPeekWordChip(
                                         word = word,
-                                        selected = word.id == panel.selectedWordId,
+                                        selected = isSelected,
                                         palette = palette,
                                         dense = dense,
-                                        onTap = { onSelectWord.invoke(word.id) },
+                                        onTap = {
+                                            if (isSelected) {
+                                                onSelectWord.invoke(panel.selectedWordId ?: word.id)
+                                            } else {
+                                                (onFocusWord ?: onSelectWord).invoke(word.id)
+                                            }
+                                        },
                                     )
                                 }
                             }
@@ -3035,9 +4109,52 @@ private fun GbaEmuPeekTabChip(
                 if (selected) palette.ink else palette.lcdInk.copy(alpha = 0.28f),
                 shape,
             )
+            .heightIn(min = if (dense) 32.dp else 36.dp)
             .clickable(role = Role.Tab, onClick = onTap)
             .padding(
-                horizontal = if (dense) 6.dp else 8.dp,
+                horizontal = if (dense) 8.dp else 10.dp,
+                vertical = if (dense) 2.dp else 3.dp,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = gbaEmuTextStyle(
+                if (dense) 9.5.sp else 11.sp,
+                if (dense) 12.sp else 14.sp,
+                if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+            ),
+            color = ink,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Toggleable one-tap word grade chip (Learning / Known / Ignored). */
+@Composable
+private fun GbaEmuPeekGradeChip(
+    label: String,
+    selected: Boolean,
+    palette: GbaControlPalette,
+    dense: Boolean,
+    onTap: () -> Unit,
+) {
+    val shape = RoundedCornerShape(7.dp)
+    val fill = if (selected) palette.screenAccent else palette.lcdInk.copy(alpha = 0.07f)
+    val ink = if (selected) palette.ink else palette.lcdInk.copy(alpha = 0.86f)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(fill)
+            .border(
+                if (selected) 1.5.dp else 1.dp,
+                if (selected) palette.ink else palette.lcdInk.copy(alpha = 0.3f),
+                shape,
+            )
+            .heightIn(min = if (dense) 32.dp else 36.dp)
+            .clickable(role = Role.Button, onClick = onTap)
+            .padding(
+                horizontal = if (dense) 8.dp else 10.dp,
                 vertical = if (dense) 2.dp else 3.dp,
             ),
         contentAlignment = Alignment.Center,
@@ -3057,17 +4174,24 @@ private fun GbaEmuPeekTabChip(
 
 /** Compact "Open" pill moved into the peek header instead of a side column. */
 @Composable
-private fun GbaEmuPeekOpenPill(label: String, palette: GbaControlPalette, dense: Boolean) {
+private fun GbaEmuPeekOpenPill(
+    label: String,
+    palette: GbaControlPalette,
+    dense: Boolean,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(9.dp))
             .background(palette.screenAccent)
             .border(1.5.dp, palette.ink, RoundedCornerShape(9.dp))
+            .heightIn(min = if (dense) 36.dp else 40.dp)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(
-                start = if (dense) 6.dp else 8.dp,
-                end = if (dense) 2.dp else 3.dp,
-                top = if (dense) 2.dp else 3.dp,
-                bottom = if (dense) 2.dp else 3.dp,
+                start = if (dense) 8.dp else 10.dp,
+                end = if (dense) 3.dp else 4.dp,
+                top = 0.dp,
+                bottom = 0.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -3100,8 +4224,10 @@ private fun GbaEmuPeekInlineAction(
             .clip(shape)
             .background(palette.quickActive)
             .border(1.dp, palette.ink, shape)
+            .heightIn(min = if (dense) 32.dp else 36.dp)
             .clickable(role = Role.Button, onClick = onTap)
-            .padding(horizontal = if (dense) 6.dp else 8.dp, vertical = if (dense) 2.dp else 3.dp),
+            .padding(horizontal = if (dense) 8.dp else 10.dp, vertical = 0.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
@@ -3115,6 +4241,32 @@ private fun GbaEmuPeekInlineAction(
 /** Explicit Resume pill in the peek header: the paused deck is inert, so
  *  returning to play is always this one labelled action (or Back). */
 @Composable
+private fun GbaEmuPeekSpeakPill(
+    palette: GbaControlPalette,
+    dense: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(R.string.gba_peek_read_aloud)
+    Box(
+        modifier = Modifier
+            .size(if (dense) 36.dp else 40.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(palette.bezel)
+            .border(1.5.dp, palette.ink, RoundedCornerShape(9.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_lens_speak),
+            contentDescription = null,
+            tint = palette.ink,
+            modifier = Modifier.size(if (dense) 17.dp else 19.dp),
+        )
+    }
+}
+
+@Composable
 private fun GbaEmuPeekResumePill(
     onResume: () -> Unit,
     palette: GbaControlPalette,
@@ -3127,10 +4279,11 @@ private fun GbaEmuPeekResumePill(
             .clip(shape)
             .background(palette.quickActive)
             .border(1.5.dp, palette.ink, shape)
+            .heightIn(min = if (dense) 36.dp else 40.dp)
             .clickable(role = Role.Button, onClick = onResume)
             .padding(
-                horizontal = if (dense) 6.dp else 8.dp,
-                vertical = if (dense) 2.dp else 3.dp,
+                horizontal = if (dense) 8.dp else 10.dp,
+                vertical = 0.dp,
             )
             .clearAndSetSemantics {
                 role = Role.Button
@@ -3168,8 +4321,9 @@ private fun GbaEmuPeekWordChip(
             .clip(shape)
             .background(fill)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) palette.ink else palette.lcdInk.copy(alpha = 0.32f), shape)
+            .heightIn(min = if (dense) 34.dp else 38.dp)
             .clickable(role = Role.Button, onClick = onTap)
-            .padding(horizontal = if (dense) 6.dp else 8.dp, vertical = if (dense) 2.dp else 4.dp),
+            .padding(horizontal = if (dense) 8.dp else 10.dp, vertical = if (dense) 2.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -3271,6 +4425,7 @@ private fun GbaEmuAnnotatedSource(
     fallbackText: String,
     selectedTokenId: Int?,
     onSelectWord: (Int) -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
@@ -3284,9 +4439,13 @@ private fun GbaEmuAnnotatedSource(
         modifier = modifier.fillMaxWidth(),
         factory = { ctx ->
             TextView(ctx).apply {
-                textSize = 16f
+                textSize = if (compact) 11f else 16f
                 includeFontPadding = false
-                setLineSpacing(0f, 1.55f)
+                setLineSpacing(0f, if (compact) 1.25f else 1.55f)
+                if (compact) {
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
                 movementMethod = LinkMovementMethod.getInstance()
                 highlightColor = android.graphics.Color.TRANSPARENT
                 setTextIsSelectable(false)
@@ -3395,17 +4554,25 @@ private fun GbaEmuResultContent(
         if (panel.words.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 GbaEmuSectionLabel(text = stringResource(R.string.gba_words_label))
+                val shownWords = remember(panel.words) {
+                    panel.words.distinctBy { gbaWordKey(it) }
+                }
+                val selectedWordId = GbaEmulatorUiLogic.selectedWord(panel.words, panel.selectedWordId)?.id
+                val selectedKey = panel.selectedWordId?.let { id ->
+                    panel.words.firstOrNull { it.id == id }?.let { gbaWordKey(it) }
+                }
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    panel.words.forEach { word ->
+                    shownWords.forEach { word ->
                         key(word.id) {
+                            val isSelected = selectedKey != null && gbaWordKey(word) == selectedKey
                             GbaEmuWordChipItem(
                                 word = word,
-                                isSelected = word.id == panel.selectedWordId,
-                                onTap = { onSelectWord(word.id) },
+                                isSelected = isSelected,
+                                onTap = { onSelectWord(if (isSelected && selectedWordId != null) selectedWordId else word.id) },
                             )
                         }
                     }
@@ -3421,9 +4588,17 @@ private fun GbaEmuResultContent(
             }
         }
         if (selectedWord != null) {
+            val ankiContext = LocalContext.current
+            val ankiScope = rememberCoroutineScope()
+            val ankiAvailable = remember { isAnkiAvailable(ankiContext) }
             GbaEmuWordDefinitionCard(
                 word = selectedWord,
                 onOpenEntry = { onOpenWordEntry(selectedWord.id) },
+                onSendAnki = if (ankiAvailable) {
+                    { ankiScope.launch { sendEmulatorWordToAnki(ankiContext, selectedWord, panel) } }
+                } else {
+                    null
+                },
                 modifier = Modifier.bringIntoViewRequester(wordCardRequester),
             )
         }
@@ -3847,9 +5022,8 @@ private fun GbaEmuSmallAction(
     )
     Box(
         modifier = modifier
-            // Compact pill so it sits on the section-label baseline instead
-            // of inflating the header row and pushing the body text down.
-            .heightIn(min = 34.dp)
+            // 48dp touch target; the drawn pill stays compact inside it.
+            .heightIn(min = 48.dp)
             .then(tapModifier)
             .clearAndSetSemantics {
                 role = Role.Button
@@ -3970,6 +5144,7 @@ private fun GbaEmuWordChipItem(
 private fun GbaEmuWordDefinitionCard(
     word: GbaWordChip,
     onOpenEntry: () -> Unit,
+    onSendAnki: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
@@ -4093,12 +5268,38 @@ private fun GbaEmuWordDefinitionCard(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            RetroSupportButton(
-                text = stringResource(R.string.word_open_full_entry),
-                onClick = onOpenEntry,
-                primary = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            val cardCtx = LocalContext.current
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (word.dictionaryMissing) {
+                    RetroSupportButton(
+                        text = stringResource(R.string.gba_open_language_setup),
+                        onClick = {
+                            LanguageSetupActivity.launch(cardCtx, LanguageSetupActivity.MODE_SOURCE)
+                        },
+                        primary = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    RetroSupportButton(
+                        text = stringResource(R.string.word_open_full_entry),
+                        onClick = onOpenEntry,
+                        primary = onSendAnki == null && !word.dictionaryMissing,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (onSendAnki != null) {
+                        RetroSupportButton(
+                            text = stringResource(R.string.gba_send_anki),
+                            onClick = onSendAnki,
+                            primary = !word.dictionaryMissing,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -4259,6 +5460,7 @@ private fun GbaEmuControlDeck(
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
     actions: GbaEmuActions,
+    profile: ConsoleUiProfile,
     compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -4277,21 +5479,23 @@ private fun GbaEmuControlDeck(
         val lookUpSlot = if (tiny) 52.dp else 58.dp
         val padSize = minOf(if (tiny) 132.dp else 148.dp, (contentWidth - lookUpSlot) / 2)
             .coerceAtLeast(108.dp)
-        val faceDiameter = (padSize * 0.42f).coerceIn(46.dp, 62.dp)
+        val faceDiameter = if (profile.faceLayout == ConsoleFaceLayout.AB) {
+            (padSize * 0.42f).coerceIn(46.dp, 62.dp)
+        } else {
+            // Four-button diamonds need a little more air between the keys.
+            (padSize * 0.36f).coerceIn(42.dp, 58.dp)
+        }
         val shoulderHeight = if (tiny) 46.dp else 54.dp
         val shoulderWidth = if (tiny) 96.dp else 116.dp
         val quickHeight = if (tiny) 50.dp else 58.dp
         val pillHeight = if (tiny) 46.dp else 52.dp
         val pillWidth = if (tiny) 94.dp else 108.dp
+        val analogSize = if (tiny) 62.dp else 76.dp
         val padRowSlot = contentWidth - padSize * 2
         val showLookUp = padRowSlot >= 42.dp
 
-        val labelL = stringResource(R.string.gba_pad_btn_l)
-        val labelR = stringResource(R.string.gba_pad_btn_r)
         val labelStart = stringResource(R.string.gba_pad_btn_start)
         val labelSelect = stringResource(R.string.gba_pad_btn_select)
-        val descL = stringResource(R.string.gba_pad_cd_l)
-        val descR = stringResource(R.string.gba_pad_cd_r)
         val descStart = stringResource(R.string.gba_pad_cd_start)
         val descSelect = stringResource(R.string.gba_pad_cd_select)
         val savesLabel = stringResource(R.string.gba_pad_saves)
@@ -4307,61 +5511,26 @@ private fun GbaEmuControlDeck(
                 .alpha(deckAlpha),
         ) {
             Spacer(Modifier.height(if (tiny) 6.dp else 9.dp))
-            // Shoulder row: L and R pills at the outer shell edges.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(shoulderHeight)
-                    .padding(horizontal = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GbaEmuRectHoldKey(
-                    button = GbaPadButton.L,
-                    label = labelL,
-                    description = descL,
-                    fill = palette.shoulder,
-                    pressedFill = palette.shoulderPressed,
-                    ink = palette.shoulderInk,
+            // Shoulder row: L/R pills (or L1/L2/L3-style pairs) at the outer
+            // shell edges. GB and NES have no shoulders and skip the row.
+            if (profile.shoulders.isNotEmpty()) {
+                GbaEmuDeckShoulderRow(
+                    profile = profile,
+                    state = state,
                     palette = palette,
-                    corner = 17.dp,
-                    depth = 3.dp,
-                    fontSize = if (tiny) 14.sp else 16.sp,
-                    lineHeight = 18.sp,
-                    letterSpacing = 1.5.sp,
-                    outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.L),
-                    onPadDown = actions.onPadDown,
-                    onPadUp = actions.onPadUp,
-                    onResumeGame = actions.onResumeGame,
-                    modifier = Modifier
-                        .width(shoulderWidth)
-                        .height(shoulderHeight),
+                    actions = actions,
+                    tiny = tiny,
+                    height = shoulderHeight,
+                    singleWidth = shoulderWidth,
                 )
-                GbaEmuRectHoldKey(
-                    button = GbaPadButton.R,
-                    label = labelR,
-                    description = descR,
-                    fill = palette.shoulder,
-                    pressedFill = palette.shoulderPressed,
-                    ink = palette.shoulderInk,
-                    palette = palette,
-                    corner = 17.dp,
-                    depth = 3.dp,
-                    fontSize = if (tiny) 14.sp else 16.sp,
-                    lineHeight = 18.sp,
-                    letterSpacing = 1.5.sp,
-                    outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.R),
-                    onPadDown = actions.onPadDown,
-                    onPadUp = actions.onPadUp,
-                    onResumeGame = actions.onResumeGame,
-                    modifier = Modifier
-                        .width(shoulderWidth)
-                        .height(shoulderHeight),
-                )
+                Spacer(Modifier.height(if (tiny) 5.dp else 7.dp))
             }
-            Spacer(Modifier.height(if (tiny) 5.dp else 7.dp))
             // Quick action row: Saves, Sound, Fast-forward (lit when on), Cheats.
-            Row(
+            // On dual-screen consoles it steps aside while a lookup card is
+            // open so the peek panel gets the room it needs without shrinking
+            // the stacked game screens.
+            val showQuickRow = !(profile.dualScreen && state.panel.visible)
+            if (showQuickRow) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(quickHeight)
@@ -4407,21 +5576,23 @@ private fun GbaEmuControlDeck(
                         .weight(1f)
                         .height(quickHeight),
                 )
-                GbaEmuQuickKey(
-                    label = cheatsLabel,
-                    glyph = GbaEmuGlyph.CHEATS,
-                    active = false,
-                    enabled = deckEnabled,
-                    palette = palette,
-                    onTap = actions.onOpenCheats,
-                    contentDescription = stringResource(R.string.gba_pad_cd_cheats),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(quickHeight),
-                )
+                if (GbaCheatCodes.supportsCheats(actions.system)) {
+                    GbaEmuQuickKey(
+                        label = cheatsLabel,
+                        glyph = GbaEmuGlyph.CHEATS,
+                        active = false,
+                        enabled = deckEnabled,
+                        palette = palette,
+                        onTap = actions.onOpenCheats,
+                        contentDescription = stringResource(R.string.gba_pad_cd_cheats),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(quickHeight),
+                    )
+                }
             }
-            Spacer(Modifier.height(if (tiny) 5.dp else 8.dp))
-            // Main pad row: 8-way D-pad, discovery Look up key, A/B cluster.
+            if (showQuickRow) Spacer(Modifier.height(if (tiny) 5.dp else 8.dp))
+            // Main pad row: 8-way D-pad, discovery Look up key, face cluster.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -4457,6 +5628,7 @@ private fun GbaEmuControlDeck(
                 GbaEmuFaceCluster(
                     state = state,
                     palette = palette,
+                    profile = profile,
                     clusterSize = padSize,
                     buttonDiameter = faceDiameter,
                     onPadDown = actions.onPadDown,
@@ -4465,60 +5637,425 @@ private fun GbaEmuControlDeck(
                 )
             }
             Spacer(Modifier.height(if (tiny) 4.dp else 7.dp))
-            // Start / Select pills centred below the pad row.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(pillHeight)
-                    .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GbaEmuRectHoldKey(
-                    button = GbaPadButton.START,
-                    label = labelStart,
-                    description = descStart,
-                    fill = palette.pill,
-                    pressedFill = palette.pillPressed,
-                    ink = palette.pillInk,
-                    palette = palette,
-                    corner = 24.dp,
-                    depth = 3.dp,
-                    fontSize = if (tiny) 10.sp else 11.sp,
-                    lineHeight = 14.sp,
-                    letterSpacing = 1.1.sp,
-                    outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.START),
-                    onPadDown = actions.onPadDown,
-                    onPadUp = actions.onPadUp,
-                    onResumeGame = actions.onResumeGame,
+            // Bottom row: Start / Select pills centred below the pad row. On
+            // PS1, PSP and 3DS profiles the analog stick shares this row on
+            // the left so the deck stays the same height as a handheld's.
+            if (profile.hasAnalog) {
+                Row(
                     modifier = Modifier
-                        .width(pillWidth)
-                        .height(pillHeight),
-                )
-                Spacer(Modifier.width(if (tiny) 14.dp else 20.dp))
-                GbaEmuRectHoldKey(
-                    button = GbaPadButton.SELECT,
-                    label = labelSelect,
-                    description = descSelect,
-                    fill = palette.pill,
-                    pressedFill = palette.pillPressed,
-                    ink = palette.pillInk,
-                    palette = palette,
-                    corner = 24.dp,
-                    depth = 3.dp,
-                    fontSize = if (tiny) 10.sp else 11.sp,
-                    lineHeight = 14.sp,
-                    letterSpacing = 1.1.sp,
-                    outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.SELECT),
-                    onPadDown = actions.onPadDown,
-                    onPadUp = actions.onPadUp,
-                    onResumeGame = actions.onResumeGame,
+                        .fillMaxWidth()
+                        .heightIn(min = analogSize)
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GbaEmuAnalogStick(
+                        stick = GbaAnalogStick.LEFT,
+                        state = state,
+                        palette = palette,
+                        profile = profile,
+                        diameter = analogSize,
+                        onAnalog = actions.onAnalog,
+                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GbaEmuStartSelectKeys(
+                            state = state,
+                            palette = palette,
+                            actions = actions,
+                            pillHeight = pillHeight,
+                            pillWidth = pillWidth,
+                            tiny = tiny,
+                            spacerWidth = if (tiny) 12.dp else 18.dp,
+                        )
+                    }
+                }
+            } else if (!profile.startSelectInShoulderRow) {
+                Row(
                     modifier = Modifier
-                        .width(pillWidth)
-                        .height(pillHeight),
-                )
+                        .fillMaxWidth()
+                        .height(pillHeight)
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GbaEmuStartSelectKeys(
+                        state = state,
+                        palette = palette,
+                        actions = actions,
+                        pillHeight = pillHeight,
+                        pillWidth = pillWidth,
+                        tiny = tiny,
+                        spacerWidth = if (tiny) 14.dp else 20.dp,
+                    )
+                }
             }
             Spacer(Modifier.height(if (tiny) 6.dp else 9.dp))
+        }
+    }
+}
+
+/** Shoulder row of the portrait deck: one L/R pair at the edges or two-key groups (L2/L1, ZL/L). */
+@Composable
+private fun GbaEmuDeckShoulderRow(
+    profile: ConsoleUiProfile,
+    state: GbaEmulatorUiState,
+    palette: GbaControlPalette,
+    actions: GbaEmuActions,
+    tiny: Boolean,
+    height: Dp,
+    singleWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val left = profile.leftShoulders
+    val right = profile.rightShoulders
+    val paired = left.size + right.size > 2
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (paired) {
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                left.forEach { key ->
+                    GbaEmuDeckShoulderKey(
+                        key = key,
+                        state = state,
+                        palette = palette,
+                        actions = actions,
+                        tiny = tiny,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(height),
+                    )
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                right.forEach { key ->
+                    GbaEmuDeckShoulderKey(
+                        key = key,
+                        state = state,
+                        palette = palette,
+                        actions = actions,
+                        tiny = tiny,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(height),
+                    )
+                }
+            }
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                left.forEach { key ->
+                    GbaEmuDeckShoulderKey(
+                        key = key,
+                        state = state,
+                        palette = palette,
+                        actions = actions,
+                        tiny = tiny,
+                        modifier = Modifier
+                            .width(singleWidth)
+                            .height(height),
+                    )
+                }
+            }
+            if (profile.startSelectInShoulderRow) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GbaEmuStartSelectKeys(
+                        state = state,
+                        palette = palette,
+                        actions = actions,
+                        pillHeight = height,
+                        pillWidth = 62.dp,
+                        tiny = true,
+                        spacerWidth = 4.dp,
+                    )
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                right.forEach { key ->
+                    GbaEmuDeckShoulderKey(
+                        key = key,
+                        state = state,
+                        palette = palette,
+                        actions = actions,
+                        tiny = tiny,
+                        modifier = Modifier
+                            .width(singleWidth)
+                            .height(height),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GbaEmuDeckShoulderKey(
+    key: ConsoleShoulderKey,
+    state: GbaEmulatorUiState,
+    palette: GbaControlPalette,
+    actions: GbaEmuActions,
+    tiny: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val compactPair = key.label == ConsoleShoulderLabel.L2 || key.label == ConsoleShoulderLabel.R2 ||
+        key.label == ConsoleShoulderLabel.L1 || key.label == ConsoleShoulderLabel.R1 ||
+        key.label == ConsoleShoulderLabel.ZL || key.label == ConsoleShoulderLabel.ZR
+    GbaEmuRectHoldKey(
+        button = key.button,
+        label = consoleShoulderLabel(key.label),
+        description = consoleShoulderDescription(key.label),
+        fill = palette.shoulder,
+        pressedFill = palette.shoulderPressed,
+        ink = palette.shoulderInk,
+        palette = palette,
+        corner = 17.dp,
+        depth = 3.dp,
+        fontSize = if (compactPair) (if (tiny) 12.sp else 14.sp) else (if (tiny) 14.sp else 16.sp),
+        lineHeight = if (compactPair) 15.sp else 18.sp,
+        letterSpacing = if (compactPair) 0.8.sp else 1.5.sp,
+        outcome = GbaEmulatorUiLogic.padPressOutcome(state, key.button),
+        onPadDown = actions.onPadDown,
+        onPadUp = actions.onPadUp,
+        onResumeGame = actions.onResumeGame,
+        modifier = modifier,
+    )
+}
+
+/** START and SELECT pills shared by the deck and both layouts. */
+@Composable
+private fun GbaEmuStartSelectKeys(
+    state: GbaEmulatorUiState,
+    palette: GbaControlPalette,
+    actions: GbaEmuActions,
+    pillHeight: Dp,
+    pillWidth: Dp,
+    tiny: Boolean,
+    spacerWidth: Dp,
+) {
+    GbaEmuRectHoldKey(
+        button = GbaPadButton.START,
+        label = stringResource(R.string.gba_pad_btn_start),
+        description = stringResource(R.string.gba_pad_cd_start),
+        fill = palette.pill,
+        pressedFill = palette.pillPressed,
+        ink = palette.pillInk,
+        palette = palette,
+        corner = 24.dp,
+        depth = 3.dp,
+        fontSize = if (tiny) 10.sp else 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 1.1.sp,
+        outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.START),
+        onPadDown = actions.onPadDown,
+        onPadUp = actions.onPadUp,
+        onResumeGame = actions.onResumeGame,
+        modifier = Modifier
+            .width(pillWidth)
+            .height(pillHeight),
+    )
+    Spacer(Modifier.width(spacerWidth))
+    GbaEmuRectHoldKey(
+        button = GbaPadButton.SELECT,
+        label = stringResource(R.string.gba_pad_btn_select),
+        description = stringResource(R.string.gba_pad_cd_select),
+        fill = palette.pill,
+        pressedFill = palette.pillPressed,
+        ink = palette.pillInk,
+        palette = palette,
+        corner = 24.dp,
+        depth = 3.dp,
+        fontSize = if (tiny) 10.sp else 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 1.1.sp,
+        outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.SELECT),
+        onPadDown = actions.onPadDown,
+        onPadUp = actions.onPadUp,
+        onResumeGame = actions.onResumeGame,
+        modifier = Modifier
+            .width(pillWidth)
+            .height(pillHeight),
+    )
+}
+
+/**
+ * Circular analog stick / Circle Pad. Drag reports normalized values through
+ * onAnalog (x right, y down, each clamped to -1..1 at the rim); lifting the
+ * thumb sends (0, 0). The knob position lives in a MutableState that is only
+ * read inside the Canvas draw lambda, so dragging redraws the stick without
+ * recomposing the deck or the emulator screen.
+ */
+@Composable
+private fun GbaEmuAnalogStick(
+    stick: GbaAnalogStick,
+    state: GbaEmulatorUiState,
+    palette: GbaControlPalette,
+    profile: ConsoleUiProfile,
+    diameter: Dp,
+    onAnalog: (GbaAnalogStick, Float, Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val enabled = GbaEmulatorUiLogic.controlsLookEnabled(state)
+    val label = stringResource(
+        if (profile.analog == ConsoleAnalogStyle.CIRCLE_PAD) {
+            R.string.console_analog_circle_pad
+        } else {
+            R.string.console_analog_stick
+        },
+    )
+    val knob = remember { mutableStateOf(Offset.Zero) }
+    val active = remember { mutableStateOf(false) }
+    val currentOnAnalog by rememberUpdatedState(onAnalog)
+    val currentEnabled by rememberUpdatedState(enabled)
+    val gesture = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            val width = this@pointerInput.size.width.toFloat().coerceAtLeast(1f)
+            val height = this@pointerInput.size.height.toFloat().coerceAtLeast(1f)
+            val center = Offset(width / 2f, height / 2f)
+            val radius = minOf(width, height) * 0.30f
+            var pointer: PointerId? = null
+            try {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    for (change in event.changes) {
+                        if (pointer == null) {
+                            if (!change.changedToDown() || !currentEnabled) continue
+                            pointer = change.id
+                            gbaHaptic(haptics)
+                        }
+                        if (change.id != pointer) continue
+                        change.consume()
+                        val nx = ((change.position.x - center.x) / radius).coerceIn(-1f, 1f)
+                        val ny = ((change.position.y - center.y) / radius).coerceIn(-1f, 1f)
+                        if (change.pressed) {
+                            knob.value = Offset(nx, ny)
+                            active.value = true
+                            currentOnAnalog(stick, nx, ny)
+                        } else {
+                            pointer = null
+                            knob.value = Offset.Zero
+                            active.value = false
+                            currentOnAnalog(stick, 0f, 0f)
+                        }
+                    }
+                }
+            } finally {
+                knob.value = Offset.Zero
+                active.value = false
+                if (pointer != null) {
+                    pointer = null
+                    currentOnAnalog(stick, 0f, 0f)
+                }
+            }
+        }
+    }
+    Box(
+        modifier = modifier
+            .size(diameter)
+            .semantics { contentDescription = label }
+            .then(gesture),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            val side = size.minDimension
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val wellRadius = side / 2f - 1.dp.toPx()
+            // Recessed well with an ink edge.
+            drawCircle(color = palette.shellDeep.copy(alpha = 0.62f), radius = wellRadius, center = center)
+            drawCircle(
+                color = palette.ink.copy(alpha = 0.62f),
+                radius = wellRadius,
+                center = center,
+                style = Stroke(width = 1.5.dp.toPx()),
+            )
+            // Guide ring showing how far the stick can travel.
+            val travel = wellRadius * 0.36f
+            drawCircle(
+                color = palette.dpadMark.copy(alpha = 0.18f),
+                radius = travel + side * 0.27f,
+                center = center,
+                style = Stroke(width = 1.dp.toPx()),
+            )
+            drawCircle(
+                color = palette.dpadMark.copy(alpha = 0.16f),
+                radius = travel,
+                center = center,
+                style = Stroke(width = 1.2.dp.toPx()),
+            )
+            // Thumb knob: glides toward the rim and sinks when held.
+            val offset = knob.value
+            val pressed = active.value
+            val knobCenter = Offset(center.x + offset.x * travel, center.y + offset.y * travel)
+            val knobRadius = side * 0.27f
+            val depth = 2.5.dp.toPx()
+            val sink = if (pressed) depth * 0.5f else 0f
+            drawCircle(
+                color = palette.shadow.copy(alpha = 0.55f),
+                radius = knobRadius,
+                center = Offset(knobCenter.x, knobCenter.y + depth),
+            )
+            drawCircle(
+                color = if (pressed) palette.shoulderPressed else palette.shoulder,
+                radius = knobRadius,
+                center = Offset(knobCenter.x, knobCenter.y + sink),
+            )
+            drawArc(
+                color = palette.gloss,
+                startAngle = 205f,
+                sweepAngle = 65f,
+                useCenter = false,
+                topLeft = Offset(knobCenter.x - knobRadius * 0.62f, knobCenter.y + sink - knobRadius * 0.62f),
+                size = Size(knobRadius * 1.24f, knobRadius * 1.24f),
+                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
+            )
+            drawCircle(
+                color = palette.ink,
+                radius = knobRadius - 1.dp.toPx(),
+                center = Offset(knobCenter.x, knobCenter.y + sink),
+                style = Stroke(width = 2.dp.toPx()),
+            )
+            // Grip dimple plus a lit accent ring while the stick is held.
+            drawCircle(
+                color = palette.shoulderInk.copy(alpha = 0.82f),
+                radius = side * 0.045f,
+                center = Offset(knobCenter.x, knobCenter.y + sink),
+            )
+            if (pressed) {
+                drawCircle(
+                    color = palette.screenAccent.copy(alpha = 0.9f),
+                    radius = knobRadius + 1.5.dp.toPx(),
+                    center = Offset(knobCenter.x, knobCenter.y + sink * 0.5f),
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
         }
     }
 }
@@ -4695,11 +6232,17 @@ private fun GbaEmuDPad(
     }
 }
 
-/** A (top-right) and B (bottom-left) round face buttons in one cluster. */
+/**
+ * Face buttons in one cluster: A (top-right) and B (bottom-left) for GBA, GB,
+ * NES and NDS; a four-button diamond for SNES and 3DS; or the same diamond
+ * with PlayStation symbols (○ × △ □) for PS1 and PSP, following the standard
+ * RetroPad mapping (A = ○, B = ×, X = △, Y = □).
+ */
 @Composable
 private fun GbaEmuFaceCluster(
     state: GbaEmulatorUiState,
     palette: GbaControlPalette,
+    profile: ConsoleUiProfile,
     clusterSize: Dp,
     buttonDiameter: Dp,
     onPadDown: (GbaPadButton) -> Unit,
@@ -4707,10 +6250,13 @@ private fun GbaEmuFaceCluster(
     onResumeGame: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val labelA = stringResource(R.string.gba_pad_btn_a)
-    val labelB = stringResource(R.string.gba_pad_btn_b)
-    val descA = stringResource(R.string.gba_pad_cd_a)
-    val descB = stringResource(R.string.gba_pad_cd_b)
+    val playstation = profile.faceLayout == ConsoleFaceLayout.PLAYSTATION
+    val diamond = profile.faceLayout != ConsoleFaceLayout.AB
+    val labelA = if (playstation) stringResource(R.string.console_pad_btn_circle) else stringResource(R.string.gba_pad_btn_a)
+    val labelB = if (playstation) stringResource(R.string.console_pad_btn_cross) else stringResource(R.string.gba_pad_btn_b)
+    val descA = if (playstation) stringResource(R.string.console_pad_cd_circle) else stringResource(R.string.gba_pad_cd_a)
+    val descB = if (playstation) stringResource(R.string.console_pad_cd_cross) else stringResource(R.string.gba_pad_cd_b)
+    val labelSize = if (playstation) 21.sp else 19.sp
     Box(
         modifier = modifier
             .size(clusterSize)
@@ -4731,11 +6277,12 @@ private fun GbaEmuFaceCluster(
                 ink = palette.faceAInk,
                 palette = palette,
                 diameter = buttonDiameter,
+                labelSize = labelSize,
                 outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.A),
                 onPadDown = onPadDown,
                 onPadUp = onPadUp,
                 onResumeGame = onResumeGame,
-                modifier = Modifier.align(Alignment.TopEnd),
+                modifier = Modifier.align(if (diamond) Alignment.CenterEnd else Alignment.TopEnd),
             )
             GbaEmuRoundKey(
                 button = GbaPadButton.B,
@@ -4746,17 +6293,56 @@ private fun GbaEmuFaceCluster(
                 ink = palette.faceBInk,
                 palette = palette,
                 diameter = buttonDiameter,
+                labelSize = labelSize,
                 outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.B),
                 onPadDown = onPadDown,
                 onPadUp = onPadUp,
                 onResumeGame = onResumeGame,
-                modifier = Modifier.align(Alignment.BottomStart),
+                modifier = Modifier.align(if (diamond) Alignment.BottomCenter else Alignment.BottomStart),
             )
+            if (diamond) {
+                val labelX = if (playstation) stringResource(R.string.console_pad_btn_triangle) else stringResource(R.string.gba_pad_btn_x)
+                val descX = if (playstation) stringResource(R.string.console_pad_cd_triangle) else stringResource(R.string.gba_pad_cd_x)
+                val labelY = if (playstation) stringResource(R.string.console_pad_btn_square) else stringResource(R.string.gba_pad_btn_y)
+                val descY = if (playstation) stringResource(R.string.console_pad_cd_square) else stringResource(R.string.gba_pad_cd_y)
+                GbaEmuRoundKey(
+                    button = GbaPadButton.X,
+                    label = labelX,
+                    description = descX,
+                    fill = palette.faceX,
+                    pressedFill = palette.faceXPressed,
+                    ink = palette.faceXInk,
+                    palette = palette,
+                    diameter = buttonDiameter,
+                    labelSize = labelSize,
+                    outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.X),
+                    onPadDown = onPadDown,
+                    onPadUp = onPadUp,
+                    onResumeGame = onResumeGame,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+                GbaEmuRoundKey(
+                    button = GbaPadButton.Y,
+                    label = labelY,
+                    description = descY,
+                    fill = palette.faceY,
+                    pressedFill = palette.faceYPressed,
+                    ink = palette.faceYInk,
+                    palette = palette,
+                    diameter = buttonDiameter,
+                    labelSize = labelSize,
+                    outcome = GbaEmulatorUiLogic.padPressOutcome(state, GbaPadButton.Y),
+                    onPadDown = onPadDown,
+                    onPadUp = onPadUp,
+                    onResumeGame = onResumeGame,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                )
+            }
         }
     }
 }
 
-/** Round A/B key: press on down, release on up, hard-shadow face that sinks when held. */
+/** Round face key: press on down, release on up, hard-shadow face that sinks when held. */
 @Composable
 private fun GbaEmuRoundKey(
     button: GbaPadButton,
@@ -4772,6 +6358,7 @@ private fun GbaEmuRoundKey(
     onPadUp: (GbaPadButton) -> Unit,
     onResumeGame: () -> Unit,
     modifier: Modifier = Modifier,
+    labelSize: TextUnit = 19.sp,
 ) {
     val haptics = LocalHapticFeedback.current
     var pressed by remember { mutableStateOf(false) }
@@ -4857,7 +6444,7 @@ private fun GbaEmuRoundKey(
         }
         Text(
             text = label,
-            style = gbaEmuTextStyle(19.sp, 24.sp, FontWeight.Black),
+            style = gbaEmuTextStyle(labelSize, labelSize * 1.26f, FontWeight.Black),
             color = ink,
             modifier = Modifier.offset(y = contentShift),
         )

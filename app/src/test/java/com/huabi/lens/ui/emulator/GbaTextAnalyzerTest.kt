@@ -2,6 +2,7 @@ package com.huabi.lens.ui.emulator
 
 import com.huabi.lens.language.SourceLangId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -201,6 +202,10 @@ class GbaTextAnalyzerTest {
             "世界が 平和に なりますように\nセーブ\nやめる",
             GbaTextAnalyzer.cleanOcrText("世 界 が  平和に なりますように\nセーブ\nやめる"),
         )
+        assertEquals(
+            "안녕하세요\n게임을 시작합니다",
+            GbaTextAnalyzer.cleanOcrText("안 녕 하 세 요\n게임을 시작합니다"),
+        )
     }
 
     @Test
@@ -295,5 +300,17 @@ class GbaTextAnalyzerTest {
             GbaTextAnalyzer.furiganaMarkupToReading("{今日|きょう}は{天気|てんき}がいいです。"),
         )
         assertEquals("", GbaTextAnalyzer.furiganaMarkupToReading(""))
+    }
+
+    @Test
+    fun `prose line breaks split a new sentence but keep wrapped lines and ellipses together`() {
+        assertTrue(GbaTextAnalyzer.endsSentenceLine("これは長い文章の終わりです。"))
+        assertTrue(GbaTextAnalyzer.endsSentenceLine("Wait, really?!"))
+        assertTrue(GbaTextAnalyzer.endsSentenceLine("「行きましょう。」"))
+        assertTrue(GbaTextAnalyzer.endsSentenceLine("She said \"stop.\""))
+        assertFalse(GbaTextAnalyzer.endsSentenceLine("これは文の途中で改行された"))
+        assertFalse(GbaTextAnalyzer.endsSentenceLine("ちょっと待って…"))
+        assertFalse(GbaTextAnalyzer.endsSentenceLine("and then..."))
+        assertFalse(GbaTextAnalyzer.endsSentenceLine(""))
     }
 }

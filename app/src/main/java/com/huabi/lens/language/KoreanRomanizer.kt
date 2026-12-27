@@ -1,6 +1,7 @@
 package com.huabi.lens.language
 
 import com.huabi.lens.nativebridge.HuabiNative
+import java.text.Normalizer
 
 /**
  * Hangul to Revised Romanization ("as it is said") pronunciation hints for
@@ -16,14 +17,23 @@ import com.huabi.lens.nativebridge.HuabiNative
  */
 object KoreanRomanizer {
 
-    /** Romanize [text]; Hangul runs are converted, everything else is kept. */
+    /**
+     * Romanize [text]; Hangul runs are converted, everything else is kept.
+     * Input is NFC-normalized first so decomposed Hangul jamo (NFD) produces
+     * the same reading as precomposed syllables.
+     */
     fun romanize(text: String): String {
         if (text.isEmpty()) return text
-        return HuabiNative.romanizeKorean(text)
+        val normalized = Normalizer.normalize(text, Normalizer.Form.NFC)
+        return HuabiNative.romanizeKorean(if (normalized == text) text else normalized)
     }
 
-    /** True when [text] contains at least one precomposed Hangul syllable. */
-    fun containsHangul(text: String): Boolean = text.any(::isHangulSyllable)
+    /** True when [text] contains at least one Hangul syllable. */
+    fun containsHangul(text: String): Boolean {
+        if (text.isEmpty()) return false
+        val normalized = Normalizer.normalize(text, Normalizer.Form.NFC)
+        return normalized.any(::isHangulSyllable)
+    }
 
     private fun isHangulSyllable(c: Char): Boolean = c in '\uAC00'..'\uD7A3'
 }

@@ -2,12 +2,36 @@ package com.huabi.lens.language
 
 import android.content.Context
 import android.util.Log
+import com.huabi.lens.R
 import com.huabi.lens.ocr.registry.OcrModelManager
 import com.huabi.lens.preloadMlKitFallbackModels
 import com.huabi.lens.translation.bergamot.BergamotWarmup
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val TAG = "ActivePairPriming"
+
+/** Typed reason priming the active language pair failed. */
+enum class ActivePairPrimeFailure {
+    /** A no-floor source (for example Russian) could not get its OCR pack. */
+    REQUIRED_OCR_MISSING,
+}
+
+/**
+ * Thrown when priming fails in a way the caller must handle (for example a
+ * mandatory OCR recognizer is still missing). The message is diagnostic only;
+ * UI should use [userMessage] so raw English text never reaches a learner.
+ */
+class ActivePairPrimeException(
+    val failure: ActivePairPrimeFailure,
+    val sourceId: SourceLangId,
+    detail: String,
+) : Exception(detail)
+
+/** Localized user-facing text for a typed priming failure. */
+fun ActivePairPrimeException.userMessage(ctx: Context): String = when (failure) {
+    ActivePairPrimeFailure.REQUIRED_OCR_MISSING ->
+        ctx.getString(R.string.settings_ocr_download_failed)
+}
 
 /**
  * Best-effort provisioning of the offline assets a *selected* (source, target)
@@ -92,8 +116,12 @@ suspend fun primeActivePair(
     // error and does NOT persist the selection. The dictionary stays installed;
     // isFullyInstalled then reads "not installed" until a retry lands the pack.
     if (ocrRequired && !OcrModelManager.isRequiredOcrInstalled(app, sourceId)) {
-        throw IllegalStateException(
-            "required OCR pack missing for ${sourceId.code} after download attempt"
+        val detail = "required OCR pack missing for ${sourceId.code} after download attempt"
+        Log.w(TAG, detail)
+        throw ActivePairPrimeException(
+            ActivePairPrimeFailure.REQUIRED_OCR_MISSING,
+            sourceId,
+            detail,
         )
     }
 

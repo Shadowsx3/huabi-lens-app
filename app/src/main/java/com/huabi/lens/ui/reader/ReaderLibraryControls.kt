@@ -403,7 +403,7 @@ internal fun LibraryNoResultsCard(onClear: () -> Unit) {
             text = stringResource(R.string.library_clear_filters),
             onClick = onClear,
             fill = retro.accent,
-            textColor = retro.titleInk,
+            textColor = com.huabi.lens.ui.retro.onFillInk(retro.accent),
         )
     }
 }

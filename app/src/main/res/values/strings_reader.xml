@@ -20,6 +20,10 @@
     <string name="reader_supported_body">EPUB, PDF, plain text, image folders and CBZ or ZIP manga archives. Books are copied into your private library and read fully offline. Nothing is uploaded.</string>
     <string name="reader_empty_title">No books yet</string>
     <string name="reader_empty_body">Use Import book or Import folder above to add something to read.</string>
+    <string name="reader_sample_added">Sample story added to your library.</string>
+    <string name="reader_sample_importing">Adding sample story...</string>
+    <string name="reader_try_sample_hint">A short original story in your study language, added to your library.</string>
+    <string name="reader_try_sample">Try a sample story</string>
     <string name="reader_continue_reading">Continue reading</string>
     <string name="reader_all_books">All books</string>
     <string name="reader_book_count">%1$d book(s)</string>
@@ -84,6 +88,7 @@
     <string name="reader_ocr_layer_title">Read text in images (OCR)</string>
     <string name="reader_ocr_layer_hint">On by default for manga and image books. On-device text layer for image pages; tap a recognized word to look it up.</string>
     <string name="reader_bookmark_add">Bookmark</string>
+    <string name="reader_bookmark_page_label">Page %1$d</string>
     <string name="reader_bookmark_added">Bookmarked</string>
     <string name="reader_jump">Jump</string>
     <string name="reader_jump_title">Go to page</string>
@@ -119,6 +124,7 @@
     <string name="reader_audio_silent">The device is in silent mode.</string>
     <string name="reader_audio_no_text">No text to read aloud on this page. Turn on image text (OCR) first.</string>
     <string name="reader_audio_error">Could not play audio.</string>
+    <string name="reader_audio_focus_busy">Another app is using audio. Close it and try again.</string>
     <string name="reader_word_status">Word status</string>
     <string name="reader_status_new">New</string>
     <string name="reader_status_known">Known</string>
@@ -149,6 +155,8 @@
     <string name="reader_lookup_save">Save word</string>
     <string name="reader_lookup_saved">Saved</string>
     <string name="reader_lookup_close">Close</string>
+    <string name="reader_anki_button">Anki</string>
+    <string name="reader_show_controls">Show reading controls</string>
 
     <!-- Long-press sentence translation -->
     <string name="reader_sentence_title">Sentence</string>

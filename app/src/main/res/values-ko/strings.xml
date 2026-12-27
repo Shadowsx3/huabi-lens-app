@@ -265,7 +265,7 @@
 
     <string name="lang_section_update_packs_title">언어 팩 업데이트</string>
     <string name="lang_section_offline_models_title">오프라인 모델 다운로드</string>
-    <string name="lang_section_offline_models_subtitle"><xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> 오프라인 번역이 다운로드되지 않았습니다. 앱은 온라인에서 계속 작동합니다.</string>
+    <string name="lang_section_offline_models_subtitle"><xliff:g id="source_language" example="Japanese">%1$s</xliff:g> → <xliff:g id="target_language" example="English">%2$s</xliff:g> 오프라인 번역이 아직 다운로드되지 않았습니다. 오프라인 모델을 다운로드하면 연결 없이 번역할 수 있습니다. 온라인 서비스를 추가하기 전까지 온라인 번역은 꺼져 있습니다.</string>
 
     <string name="settings_no_displays_found">디스플레이를 찾을 수 없음</string>
 
@@ -281,14 +281,14 @@
          TRANSLATION FALLBACK NOTES
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="note_mlkit_no_internet">⚠ 인터넷 연결 없음 — 오프라인 번역 표시 중(품질 저하).</string>
+    <string name="note_mlkit_no_internet">⚠ 인터넷 연결 없음 · 오프라인 번역 표시 중(품질 저하).</string>
 
-    <string name="note_mlkit_service_unavailable">⚠ 번역 서비스 사용 불가 — 오프라인 번역 표시 중(품질 저하).</string>
+    <string name="note_mlkit_service_unavailable">⚠ 번역 서비스 사용 불가 · 오프라인 번역 표시 중(품질 저하).</string>
     <string name="note_mlkit_service_cooldown">⚠ 번역 서비스를 일시적으로 사용할 수 없습니다. <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>까지 오프라인 번역 표시 중(품질 저하).</string>
     <string name="note_mlkit_quota_exhausted">⚠ 번역 할당량을 모두 사용했습니다. <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>까지 오프라인 번역 표시 중(품질 저하).</string>
     <string name="note_mlkit_account_issue">⚠ 번역 서비스 계정 문제(결제 또는 크레딧). 오프라인 번역 표시 중(품질 저하). 설정에서 서비스를 확인하세요.</string>
 
-    <string name="note_low_memory_fallback">⚠ 메모리 부족 — 오프라인 번역 표시 중(품질 저하).</string>
+    <string name="note_low_memory_fallback">⚠ 메모리 부족 · 오프라인 번역 표시 중(품질 저하).</string>
 
     <string name="translation_source_label"><xliff:g id="backend_name" example="DeepL">%1$s</xliff:g> 번역</string>
 
@@ -306,10 +306,10 @@
 
     <string name="error_live_mode_unsupported_backend">현재 화면 캡처 방식에서는 실시간 모드를 사용할 수 없습니다.</string>
 
-    <string name="error_screen_capture_denied">실시간 모드가 중지되었습니다 — 화면 캡처 권한이 거부되었습니다.</string>
+    <string name="error_screen_capture_denied">실시간 모드가 중지되었습니다 · 화면 캡처 권한이 거부되었습니다.</string>
 
-    <string name="error_single_app_not_fullscreen">번역이 일시정지되었습니다 — 캡처 대상 앱이 화면을 가득 채우지 않습니다. 앱이 다시 전체 화면이 되면 재개됩니다.</string>
-    <string name="error_capture_blocked_secure">아무것도 읽을 수 없습니다 — 보호된 콘텐츠가 화면 캡처를 차단합니다.</string>
+    <string name="error_single_app_not_fullscreen">번역이 일시정지되었습니다 · 캡처 대상 앱이 화면을 가득 채우지 않습니다. 앱이 다시 전체 화면이 되면 재개됩니다.</string>
+    <string name="error_capture_blocked_secure">아무것도 읽을 수 없습니다 · 보호된 콘텐츠가 화면 캡처를 차단합니다.</string>
     <string name="probe_initializing">초기화 중…</string>
 
     <string name="startup_initializing_auto_mode">자동 모드 초기화 중…</string>
@@ -641,7 +641,7 @@
 
     <string name="anki_game_audio_row_subtitle">최근 몇 분간의 게임 오디오를 보관하여 새 문장 카드에 실제 음성 대사를 사용할 수 있습니다</string>
 
-    <string name="anki_game_audio_permission_denied">권한이 거부됨 — 게임 오디오 녹음이 꺼진 상태로 유지됩니다</string>
+    <string name="anki_game_audio_permission_denied">권한이 거부됨 · 게임 오디오 녹음이 꺼진 상태로 유지됩니다</string>
 
     <string name="anki_audio_offer_title">게임 오디오를 녹음하시겠습니까?</string>
 
@@ -651,7 +651,7 @@
 
     <string name="audio_source_game_ready">최근 플레이에서 녹음됨</string>
 
-    <string name="audio_source_game_enable_hint">녹음 중이 아님 — 켜면 이후 카드에 사용할 게임 오디오를 캡처합니다</string>
+    <string name="audio_source_game_enable_hint">녹음 중이 아님 · 켜면 이후 카드에 사용할 게임 오디오를 캡처합니다</string>
 
     <string name="game_audio_zoom_hint">두 손가락을 모으거나 벌려 표시 범위를 조절하세요</string>
 
@@ -679,7 +679,7 @@
 
     <string name="anki_card_type_edit_mapping_row_label">필드 매핑 편집</string>
 
-    <string name="anki_field_mapping_title"><xliff:g id="card_type_name" example="Lapis sentence">%1$s</xliff:g> 구성</string>
+    <string name="anki_field_mapping_title"><xliff:g id="card_type_name" example="문장 템플릿 sentence">%1$s</xliff:g> 구성</string>
 
     <string name="anki_field_mapping_save">저장</string>
 
@@ -747,20 +747,20 @@
     <string name="anki_content_words_table_desc"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g>가 문장에서 감지한 모든 단어를 읽기 및 정의와 함께 정리한 목록.</string>
 
     <string name="anki_content_pitch_position">고저 악센트 위치</string>
-    <string name="anki_content_pitch_position_desc">강조 표시된 단어의 고저 악센트 하강 위치(들)로, 쉼표로 구분됩니다. <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>의 “PitchPosition” 또는 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>의 “PAOverride”에 사용합니다. 예: 0,2</string>
+    <string name="anki_content_pitch_position_desc">강조 표시된 단어의 고저 악센트 하강 위치(들)로, 쉼표로 구분됩니다. <xliff:g id="brand_lapis" example="문장 템플릿">문장 템플릿</xliff:g>의 “PitchPosition” 또는 <xliff:g id="brand_jpmn" example="마이닝 템플릿">마이닝 템플릿</xliff:g>의 “PAOverride”에 사용합니다. 예: 0,2</string>
 
     <string name="anki_content_frequency_values">빈도 목록</string>
-    <string name="anki_content_frequency_values_desc">강조 표시된 단어의 ★ 등급과 모든 빈도 사전 값을 목록으로 표시합니다. <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>의 “Frequency”에 사용합니다.</string>
+    <string name="anki_content_frequency_values_desc">강조 표시된 단어의 ★ 등급과 모든 빈도 사전 값을 목록으로 표시합니다. <xliff:g id="brand_lapis" example="문장 템플릿">문장 템플릿</xliff:g>의 “Frequency”에 사용합니다.</string>
 
-    <string name="anki_content_frequency_stylized">빈도 목록(JPMN 스타일)</string>
-    <string name="anki_content_frequency_stylized_desc">동일한 빈도 목록을 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> 고유의 스타일 형식으로 출력하여 “FrequenciesStylized” 필드에 사용합니다. <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g> 카드에만 사용하세요.</string>
+    <string name="anki_content_frequency_stylized">빈도 목록(마이닝 템플릿 스타일)</string>
+    <string name="anki_content_frequency_stylized_desc">동일한 빈도 목록을 <xliff:g id="brand_jpmn" example="마이닝 템플릿">마이닝 템플릿</xliff:g> 고유의 스타일 형식으로 출력하여 “FrequenciesStylized” 필드에 사용합니다. <xliff:g id="brand_jpmn" example="마이닝 템플릿">마이닝 템플릿</xliff:g> 카드에만 사용하세요.</string>
 
     <string name="anki_content_frequency_harmonic">빈도 정렬 번호</string>
-    <string name="anki_content_frequency_harmonic_desc">카드를 빈도순으로 정렬하기 위한 단일 숫자로, 단어의 사전 빈도들의 조화 평균입니다(낮을수록 더 자주 쓰임). <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>의 “FreqSort” 또는 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>의 “FrequencySort”에 사용합니다.</string>
+    <string name="anki_content_frequency_harmonic_desc">카드를 빈도순으로 정렬하기 위한 단일 숫자로, 단어의 사전 빈도들의 조화 평균입니다(낮을수록 더 자주 쓰임). <xliff:g id="brand_lapis" example="문장 템플릿">문장 템플릿</xliff:g>의 “FreqSort” 또는 <xliff:g id="brand_jpmn" example="마이닝 템플릿">마이닝 템플릿</xliff:g>의 “FrequencySort”에 사용합니다.</string>
     <string name="anki_content_glossary">정의(<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> 형식)</string>
-    <string name="anki_content_glossary_desc">강조 표시된 단어에 대한 모든 사전의 정의를 <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>이 작성하는 방식 그대로 담습니다. <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>의 “Glossary” 등 <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>용으로 만든 카드 유형에 사용합니다.</string>
+    <string name="anki_content_glossary_desc">강조 표시된 단어에 대한 모든 사전의 정의를 <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>이 작성하는 방식 그대로 담습니다. <xliff:g id="brand_lapis" example="문장 템플릿">문장 템플릿</xliff:g>의 “Glossary” 등 <xliff:g id="brand_yomitan2" example="Yomitan">Yomitan</xliff:g>용으로 만든 카드 유형에 사용합니다.</string>
     <string name="anki_content_glossary_primary">주 사전(<xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g> 형식)</string>
-    <string name="anki_content_glossary_primary_desc">내 사전 순서에서 강조 표시된 단어가 있는 첫 번째 사전의 정의만 <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>이 작성하는 방식 그대로 담습니다. <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g>의 “MainDefinition”에 사용합니다.</string>
+    <string name="anki_content_glossary_primary_desc">내 사전 순서에서 강조 표시된 단어가 있는 첫 번째 사전의 정의만 <xliff:g id="brand_yomitan" example="Yomitan">Yomitan</xliff:g>이 작성하는 방식 그대로 담습니다. <xliff:g id="brand_lapis" example="문장 템플릿">문장 템플릿</xliff:g>의 “MainDefinition”에 사용합니다.</string>
     <string name="anki_content_notes">메모</string>
     <string name="anki_content_notes_desc">저장하기 전에 카드에 입력한 메모입니다. 입력하지 않으면 비어 있습니다.</string>
 
@@ -769,13 +769,13 @@
          ═══════════════════════════════════════════════════════════════ -->
 
     <string name="anki_content_flag_vocabulary">어휘 카드 마커 (x)</string>
-    <string name="anki_content_flag_vocabulary_desc">단어 모드 보내기에서만 “x”를 출력합니다. <xliff:g id="brand_migaku" example="Migaku">Migaku</xliff:g>의 “Is Vocabulary Card” 같은 템플릿 필드에 사용하세요.</string>
+    <string name="anki_content_flag_vocabulary_desc">단어 모드 보내기에서만 “x”를 출력합니다. <xliff:g id="brand_migaku" example="어휘 템플릿">어휘 템플릿</xliff:g>의 “Is Vocabulary Card” 같은 템플릿 필드에 사용하세요.</string>
 
     <string name="anki_content_flag_sentence">문장 카드 마커 (x)</string>
-    <string name="anki_content_flag_sentence_desc">문장 모드 보내기에서만 “x”를 출력합니다. <xliff:g id="brand_lapis" example="Lapis">Lapis</xliff:g> 또는 <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>의 “IsSentenceCard” 같은 템플릿 필드에 사용하세요.</string>
+    <string name="anki_content_flag_sentence_desc">문장 모드 보내기에서만 “x”를 출력합니다. <xliff:g id="brand_lapis" example="문장 템플릿">문장 템플릿</xliff:g> 또는 <xliff:g id="brand_jpmn" example="마이닝 템플릿">마이닝 템플릿</xliff:g>의 “IsSentenceCard” 같은 템플릿 필드에 사용하세요.</string>
 
     <string name="anki_content_flag_targeted_sentence">대상 문장 카드 마커 (x)</string>
-    <string name="anki_content_flag_targeted_sentence_desc">강조 표시된 대상 단어가 있는 문장 보내기에서 “x”를 출력합니다. <xliff:g id="brand_jpmn" example="JPMN">JPMN</xliff:g>의 “IsTargetedSentenceCard”에 사용하세요.</string>
+    <string name="anki_content_flag_targeted_sentence_desc">강조 표시된 대상 단어가 있는 문장 보내기에서 “x”를 출력합니다. <xliff:g id="brand_jpmn" example="마이닝 템플릿">마이닝 템플릿</xliff:g>의 “IsTargetedSentenceCard”에 사용하세요.</string>
 
     <string name="anki_content_flag_always_on">항상 켜짐 마커 (x)</string>
     <string name="anki_content_flag_always_on_desc">항상 “x”를 출력합니다. 무조건 사용하려는 템플릿 필드에 사용하세요.</string>
@@ -903,9 +903,9 @@
 
     <string name="llm_prompt_invalid_title">이 프롬프트를 저장할 수 없음</string>
     <string name="llm_prompt_fatal_blank">프롬프트는 비워 둘 수 없습니다.</string>
-    <string name="llm_prompt_fatal_missing_text">프롬프트에 {text}를 반드시 포함해야 합니다 — 없으면 번역할 구문이 모델에 전달되지 않습니다.</string>
-    <string name="llm_prompt_fatal_missing_strings">프롬프트에 {strings}를 반드시 포함해야 합니다 — 없으면 번역할 구문이 모델에 전달되지 않습니다.</string>
-    <string name="llm_prompt_fatal_missing_word">프롬프트에 {word}를 반드시 포함해야 합니다 — 없으면 어떤 단어를 질문했는지 모델에 전달되지 않습니다.</string>
+    <string name="llm_prompt_fatal_missing_text">프롬프트에 {text}를 반드시 포함해야 합니다 · 없으면 번역할 구문이 모델에 전달되지 않습니다.</string>
+    <string name="llm_prompt_fatal_missing_strings">프롬프트에 {strings}를 반드시 포함해야 합니다 · 없으면 번역할 구문이 모델에 전달되지 않습니다.</string>
+    <string name="llm_prompt_fatal_missing_word">프롬프트에 {word}를 반드시 포함해야 합니다 · 없으면 어떤 단어를 질문했는지 모델에 전달되지 않습니다.</string>
 
     <string name="llm_prompt_warning_title">이 프롬프트를 확인하세요</string>
     <string name="llm_prompt_advisory_missing_source">{source} 또는 {source_code}가 없습니다: 어떤 언어에서 번역하는지 모델에 전달되지 않습니다.</string>
@@ -1149,7 +1149,7 @@
 
     <string name="hymt_legal_message"><xliff:g id="brand_tencent" example="Tencent">Tencent</xliff:g>의 <xliff:g id="brand_hunyuan15" example="Hunyuan-MT 1.5">Hunyuan-MT 1.5</xliff:g> 모델은 <xliff:g id="license_name" example="Tencent HY Community License Agreement">Tencent HY Community License Agreement</xliff:g>에 따라 라이선스가 부여됩니다. 이 라이선스는 유럽 연합, 영국, 대한민국 내에서의 사용을 제외합니다.\n\n“동의”를 누르면 다음을 확인하고 보증하는 것입니다:\n\n(1) 귀하는 현재 EU, 영국, 대한민국에 거주하거나 위치하고 있지 않습니다.\n\n(2) 귀하는 이 모델의 출력을 다른 AI 모델을 개선하는 데 사용하지 않을 것입니다(라이선스 <xliff:g id="license_section" example="§5(b)">§5(b)</xliff:g>에 따름).</string>
 
-    <string name="hymt_legal_agree">동의 — <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g> 사용</string>
+    <string name="hymt_legal_agree">동의 · <xliff:g id="brand_hunyuan" example="Hunyuan">Hunyuan</xliff:g> 사용</string>
 
     <string name="hymt_legal_cancel">취소</string>
 
@@ -1188,17 +1188,17 @@
          WARNING-TONE LLM STATUS LINE
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="llm_status_low_memory_badge">메모리 부족 — 대체 방식으로 번역 중</string>
+    <string name="llm_status_low_memory_badge">메모리 부족 · 대체 방식으로 번역 중</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          FLOATING-ICON MENU WARNING PILL
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="degraded_warning_offline">오프라인 — 번역 품질 저하</string>
+    <string name="degraded_warning_offline">오프라인 · 번역 품질 저하</string>
     <string name="degraded_warning_cooldown">서비스 사용 불가, <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>까지 품질 저하</string>
     <string name="degraded_warning_quota">할당량 소진, <xliff:g id="retry_time" example="3:42 PM">%1$s</xliff:g>까지 품질 저하</string>
     <string name="degraded_warning_account">서비스 계정 문제, 품질 저하</string>
-    <string name="degraded_warning_low_memory">메모리 부족 — 번역 품질 저하</string>
+    <string name="degraded_warning_low_memory">메모리 부족 · 번역 품질 저하</string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          TRANSLATION ERROR PILL
@@ -1392,7 +1392,7 @@
 
     <string name="settings_hide_overlays_during_auto_mode">자동 모드 중 오버레이 숨기기</string>
 
-    <string name="settings_hide_overlays_ignored_multi_display">둘 이상의 디스플레이를 선택하면 무시됩니다 — 각 화면에 오버레이가 표시됩니다.</string>
+    <string name="settings_hide_overlays_ignored_multi_display">둘 이상의 디스플레이를 선택하면 무시됩니다 · 각 화면에 오버레이가 표시됩니다.</string>
 
     <string name="settings_touches_refresh_title">화면을 터치하면 번역 새로 고침</string>
 
@@ -1502,7 +1502,7 @@
 
     <string name="crash_email_subject"><xliff:g id="app_name" example="Huabi Lens">Huabi Lens</xliff:g> 충돌 – v<xliff:g id="version" example="2.2.0">%1$s</xliff:g></string>
 
-    <string name="crash_email_body">재현 단계:\n\n(선택 사항 — 이 문제가 발생했을 때 무엇을 하고 있었는지 설명해 주세요.)\n\n기기 정보는 첨부된 파일에 포함되어 있습니다.</string>
+    <string name="crash_email_body">재현 단계:\n\n(선택 사항 · 이 문제가 발생했을 때 무엇을 하고 있었는지 설명해 주세요.)\n\n기기 정보는 첨부된 파일에 포함되어 있습니다.</string>
 
     <string name="crash_email_chooser_title">충돌 보고서 보내기</string>
 
@@ -1774,7 +1774,7 @@
 
     <string name="yomitan_delete_message">가져온 사전을 앱에서 제거합니다.</string>
 
-    <string name="yomitan_delete_message_multi">이 사전은 여러 섹션에 표시됩니다 — 모든 섹션에서 제거됩니다.</string>
+    <string name="yomitan_delete_message_multi">이 사전은 여러 섹션에 표시됩니다 · 모든 섹션에서 제거됩니다.</string>
 
     <string name="yomitan_delete_confirm">삭제</string>
 
@@ -1972,7 +1972,7 @@
     <string name="settings_hotkeys_furigana">후리가나</string>
     <string name="settings_hotkeys_pinyin">병음</string>
 
-    <string name="settings_anki_digest">덱 <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · 카드 유형 <xliff:g id="card_type_name" example="Lapis sentence">%2$s</xliff:g></string>
+    <string name="settings_anki_digest">덱 <xliff:g id="deck_name" example="Vocabulary">%1$s</xliff:g> · 카드 유형 <xliff:g id="card_type_name" example="문장 템플릿 sentence">%2$s</xliff:g></string>
     <string name="settings_anki_default">기본값</string>
     <string name="settings_anki_setup_summary">단어와 문장을 플래시카드로 저장</string>
 
@@ -2069,7 +2069,7 @@
          SETTINGS — Capture Display section
          ═══════════════════════════════════════════════════════════════ -->
 
-    <string name="capture_display_row_label">디스플레이 <xliff:g id="display_id" example="0">%1$d</xliff:g>  —  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
+    <string name="capture_display_row_label">디스플레이 <xliff:g id="display_id" example="0">%1$d</xliff:g>  ·  <xliff:g id="display_name" example="Built-in screen">%2$s</xliff:g></string>
 
     <!-- ═══════════════════════════════════════════════════════════════
          SETTINGS — Online Translations (cooldown / unavailable states)

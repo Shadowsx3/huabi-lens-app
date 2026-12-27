@@ -135,6 +135,7 @@ class OcrPackModelHelper(override val catalogKey: String) : ModelHelper {
          *  download fallback. */
         val BUNDLED_OCR_PACKS: Map<String, String> = mapOf(
             "paddle-rec-unified" to "ocr/paddle-rec-unified",
+            "mida-vocr6" to "ocr/mida-vocr6",
         )
     }
 }

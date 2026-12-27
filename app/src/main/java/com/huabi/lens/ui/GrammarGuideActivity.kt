@@ -11,6 +11,7 @@ import com.huabi.lens.R
 import com.huabi.lens.grammar.ChineseGrammarDatabase
 import com.huabi.lens.grammar.GrammarDatabase
 import com.huabi.lens.grammar.GrammarPoint
+import com.huabi.lens.grammar.KoreanGrammarDatabase
 import com.huabi.lens.ui.retro.GRAMMAR_FILTER_ALL
 import com.huabi.lens.ui.retro.GRAMMAR_LEVEL_FILTERS
 import com.huabi.lens.language.SourceLangId
@@ -48,9 +49,8 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
     private var scrollOffset = 0
     private var searchJob: Job? = null
 
-    /** True while the app reads Korean: no Korean grammar library is bundled,
-     *  so show an honest notice instead of falling through to the Japanese
-     *  JLPT points. */
+    /** True while the app reads Korean: the guide then shows the Korean
+     *  grammar library (A1-B2) instead of the Japanese JLPT library. */
     private var koreanMode = false
     /** True while the app reads Chinese: the guide then shows the Chinese
      *  grammar library (HSK 1-6) instead of the Japanese JLPT library. */
@@ -64,7 +64,7 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
         chineseMode = source == SourceLangId.ZH || source == SourceLangId.ZH_HANT
         preferTraditional = source == SourceLangId.ZH_HANT
         levelFilters = when {
-            koreanMode -> emptyList()
+            koreanMode -> listOf(GRAMMAR_FILTER_ALL) + KoreanGrammarDatabase.LEVELS
             chineseMode -> listOf(GRAMMAR_FILTER_ALL) + ChineseGrammarDatabase.LEVELS
             else -> GRAMMAR_LEVEL_FILTERS
         }
@@ -80,7 +80,7 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
         lifecycleScope.launch {
             val points = withContext(Dispatchers.IO) {
                 when {
-                    koreanMode -> emptyList()
+                    koreanMode -> KoreanGrammarDatabase.all()
                     chineseMode -> ChineseGrammarDatabase.all(preferTraditional)
                     else -> GrammarDatabase.all(applicationContext)
                 }
@@ -155,7 +155,7 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
      * load). Stale searches are cancelled and their late answers dropped.
      */
     private fun applyFilter(immediate: Boolean) {
-        if (!loaded || koreanMode) return
+        if (!loaded) return
         searchJob?.cancel()
         val level = currentLevel()
         val q = query
@@ -171,15 +171,15 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
         searchJob = lifecycleScope.launch {
             if (!immediate) delay(SEARCH_DEBOUNCE_MS)
             val list = withContext(Dispatchers.Default) {
-                if (chineseMode) {
-                    ChineseGrammarDatabase.search(
+                when {
+                    koreanMode -> KoreanGrammarDatabase.search(q, level = level, limit = SEARCH_LIMIT)
+                    chineseMode -> ChineseGrammarDatabase.search(
                         q,
                         level = level,
                         limit = SEARCH_LIMIT,
                         preferTraditional = preferTraditional,
                     )
-                } else {
-                    GrammarDatabase.search(applicationContext, q, level = level, limit = SEARCH_LIMIT)
+                    else -> GrammarDatabase.search(applicationContext, q, level = level, limit = SEARCH_LIMIT)
                 }
             }
             if (q != query || level != currentLevel()) return@launch

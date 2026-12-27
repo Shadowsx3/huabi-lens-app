@@ -105,6 +105,32 @@ class GbaEmulatorUiLogicTest {
         GbaPadButton.entries.forEach { button ->
             assertEquals(button.name, button in directions, GbaEmulatorUiLogic.isDpadDirection(button))
         }
+        // The console-specific additions are never D-pad directions.
+        listOf(GbaPadButton.X, GbaPadButton.Y, GbaPadButton.L2, GbaPadButton.R2).forEach { button ->
+            assertFalse(button.name, GbaEmulatorUiLogic.isDpadDirection(button))
+        }
+    }
+
+    @Test
+    fun `pad button and analog enums keep the GBA baseline and add console controls`() {
+        // Original GBA buttons keep their order and names; new keys are appended.
+        assertEquals(
+            listOf(
+                "UP", "DOWN", "LEFT", "RIGHT", "A", "B", "X", "Y", "L", "R",
+                "L2", "R2", "L3", "R3", "START", "SELECT", "HOME",
+            ),
+            GbaPadButton.entries.map { it.name },
+        )
+        // The GBA deck only ever uses the original ten face/shoulder/system keys.
+        val gbaDeck = setOf(
+            GbaPadButton.UP, GbaPadButton.DOWN, GbaPadButton.LEFT, GbaPadButton.RIGHT,
+            GbaPadButton.A, GbaPadButton.B, GbaPadButton.L, GbaPadButton.R,
+            GbaPadButton.START, GbaPadButton.SELECT,
+        )
+        gbaDeck.forEach { button ->
+            assertEquals(button.name, GbaPadPressOutcome.DISPATCH, GbaEmulatorUiLogic.padPressOutcome(readyState, button))
+        }
+        assertEquals(listOf(GbaAnalogStick.LEFT, GbaAnalogStick.RIGHT), GbaAnalogStick.entries.toList())
     }
 
     // -----------------------------------------------------------------------
@@ -317,9 +343,15 @@ class GbaEmulatorUiLogicTest {
             // Quick row: normal and lit (fast-forward / sound on) states.
             assertTrue("$name quickInk on quick", contrast(p.quickInk, p.quick) >= 4.5f)
             assertTrue("$name quickActiveInk on quickActive", contrast(p.quickActiveInk, p.quickActive) >= 4.5f)
-            // Face buttons.
+            // Face buttons: A/B (GBA, GB, NES) and the X/Y diamond keys (SNES, PS1, PSP, NDS, 3DS).
             assertTrue("$name faceAInk on faceA", contrast(p.faceAInk, p.faceA) >= 4.5f)
             assertTrue("$name faceBInk on faceB", contrast(p.faceBInk, p.faceB) >= 4.5f)
+            assertTrue("$name faceXInk on faceX", contrast(p.faceXInk, p.faceX) >= 4.5f)
+            assertTrue("$name faceYInk on faceY", contrast(p.faceYInk, p.faceY) >= 4.5f)
+            assertTrue("$name faceXInk on faceXPressed", contrast(p.faceXInk, p.faceXPressed) >= 4.5f)
+            assertTrue("$name faceYInk on faceYPressed", contrast(p.faceYInk, p.faceYPressed) >= 4.5f)
+            // The four face keys stay visually distinct on every theme.
+            assertTrue(p.faceX != p.faceA && p.faceX != p.faceB && p.faceY != p.faceA && p.faceY != p.faceB)
             // Shoulder and Start/Select pills.
             assertTrue("$name shoulderInk on shoulder", contrast(p.shoulderInk, p.shoulder) >= 4.5f)
             assertTrue("$name pillInk on pill", contrast(p.pillInk, p.pill) >= 4.5f)
@@ -339,6 +371,30 @@ class GbaEmulatorUiLogicTest {
             assertNotNull("$theme palette", p)
             assertTrue("$theme pressed pad darker", pressed < base)
         }
+    }
+
+    @Test
+    fun `on-screen word hit testing picks the box under the tap and the smallest overlap`() {
+        val big = GbaWordChip(
+            id = 1, surface = "日本語", lookupForm = "日本語", reading = "にほんご",
+            box = GbaTextAnalyzer.NormBox(0.10f, 0.20f, 0.60f, 0.30f),
+            lineBox = GbaTextAnalyzer.NormBox(0.08f, 0.18f, 0.80f, 0.32f),
+        )
+        val small = GbaWordChip(
+            id = 2, surface = "語", lookupForm = "語", reading = "ご",
+            box = GbaTextAnalyzer.NormBox(0.45f, 0.20f, 0.60f, 0.30f),
+            lineBox = big.lineBox,
+        )
+        val noBox = GbaWordChip(id = 3, surface = "x", lookupForm = "x", reading = "")
+        val words = listOf(big, small, noBox)
+        // Small particle box nested in a longer token wins.
+        assertEquals(2, GbaEmulatorUiLogic.hitTestWord(words, 0.50f, 0.25f))
+        // Elsewhere in the long box still selects the long word.
+        assertEquals(1, GbaEmulatorUiLogic.hitTestWord(words, 0.20f, 0.25f))
+        // A fingertip just outside the box still counts (pad).
+        assertEquals(1, GbaEmulatorUiLogic.hitTestWord(words, 0.095f, 0.25f))
+        // Empty screen is no hit, so the caller falls back to rescan.
+        assertEquals(null, GbaEmulatorUiLogic.hitTestWord(words, 0.85f, 0.80f))
     }
 
     private fun contrast(a: Color, b: Color): Float {

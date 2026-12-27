@@ -370,7 +370,7 @@ internal object DefRowHtml {
     private fun more(row: DefRow.More, domId: String): String {
         val sb = StringBuilder()
         sb.append("<div class=\"row more\" id=\"").append(domId).append("\" data-row data-act=\"")
-            .append(DefAction.MORE).append("\">")
+            .append(DefAction.MORE).append("\" role=\"button\">")
         return sb.append(htmlEscape(row.text)).append("</div>").toString()
     }
 
@@ -451,7 +451,9 @@ internal object DefRowHtml {
             if (stub) {
                 acts.append("<span class=\"act speak ghost\"></span>")
             } else {
-                acts.append("<button class=\"act speak\" data-act=\"").append(DefAction.SPEAK).append("\">")
+                val label = ctx.getString(R.string.word_speak_cd)
+                acts.append("<button class=\"act speak\" aria-label=\"").append(htmlEscape(label))
+                    .append("\" data-act=\"").append(DefAction.SPEAK).append("\">")
                 if (speak == DefRow.Speak.LOADING) acts.append("<span class=\"spin\"></span>")
                 else acts.append(icon(ctx, R.drawable.ic_lens_speak))
                 acts.append("</button>")
@@ -531,11 +533,10 @@ internal object DefRowHtml {
                 sb.append(sentenceTabHtml(ctx, row, d, sourceLang))
             }
         } else if (!row.tabs) {
-            // Non-tabbed word lists keep their existing inline grammar block.
+            // Non-tabbed word lists keep their existing inline grammar block
+            // for Japanese; other languages have none, so draw no empty pane.
             if (sourceLang.equals("ja", ignoreCase = true)) {
                 sb.append(grammarTabHtml(ctx, row, d))
-            } else {
-                sb.append("<div class=\"gram-part\">").append(openFullButton(ctx, row)).append("</div>")
             }
         }
         // Secondary rows of a split definitions body render definitions only:
@@ -567,7 +568,11 @@ internal object DefRowHtml {
         }?.surface?.trim().orEmpty()
         val topWord = d.word.ifBlank { base }
         val topReading = d.reading?.trim()?.takeIf { it.isNotEmpty() && it != topWord }
-        val posLabels = d.senses.flatMap { it.pos }.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        // Imported rows carry a dictionary display header in their pos slot,
+        // never POS tags: keep that chrome out of the word-class line and
+        // the plausibility check.
+        val posLabels = d.senses.filterNot { it.imported }.flatMap { it.pos }
+            .map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         val kinds = posLabels.mapNotNull(WordPopupLogic::classifyPos).toSet()
         val inflected = surface.isNotEmpty() && base.isNotEmpty() && surface != base
         val plausible = !inflected ||
@@ -935,10 +940,14 @@ internal object DefRowHtml {
         }
         sb.append("</summary><div class=\"grule-b\">")
         if (point.formation.isNotBlank()) {
-            sb.append("<div><b>Formation:</b> ").append(htmlEscape(point.formation)).append("</div>")
+            sb.append("<div>")
+                .append(htmlEscape(ctx.getString(R.string.grammar_guide_formation, point.formation)))
+                .append("</div>")
         }
         if (point.notes.isNotBlank()) {
-            sb.append("<div><b>Notes:</b> ").append(htmlEscape(point.notes)).append("</div>")
+            sb.append("<div>")
+                .append(htmlEscape(ctx.getString(R.string.grammar_guide_notes, point.notes)))
+                .append("</div>")
         }
         point.examples.take(2).forEach { ex ->
             val exampleHtml = furiganaToRubyHtml(ex.ja, ex.furigana)
@@ -1115,7 +1124,7 @@ internal object DefRowHtml {
                 wordTaps = row.words,
             ),
         )
-        if (d.senses.none { !it.imported } && d.importedGroups.isEmpty() && row.emptyText != null) {
+        if (d.senses.none { !it.imported } && d.importedGroups.none { it.senses.isNotEmpty() } && row.emptyText != null) {
             sb.append("<div class=\"empty\">").append(htmlEscape(row.emptyText)).append("</div>")
         }
         return sb.toString()

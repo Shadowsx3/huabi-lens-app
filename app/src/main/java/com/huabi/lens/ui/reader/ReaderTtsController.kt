@@ -24,6 +24,10 @@ sealed interface ReaderTtsOutcome {
     data object Unavailable : ReaderTtsOutcome
     data object LanguageUnsupported : ReaderTtsOutcome
     data object Silent : ReaderTtsOutcome
+    data object FocusDenied : ReaderTtsOutcome
+    /** Audio focus was taken away mid-sentence (a call, another player):
+     *  the reading pauses at this sentence so it can be resumed. */
+    data object FocusLost : ReaderTtsOutcome
     data object Error : ReaderTtsOutcome
 }
 
@@ -46,7 +50,7 @@ interface ReaderTtsSpeaker {
 
 enum class ReaderTtsStatus { IDLE, PLAYING, PAUSED }
 
-enum class ReaderTtsNotice { NO_ENGINE, LANGUAGE_UNSUPPORTED, SILENT, NO_TEXT, ERROR }
+enum class ReaderTtsNotice { NO_ENGINE, LANGUAGE_UNSUPPORTED, SILENT, NO_TEXT, FOCUS_BUSY, ERROR }
 
 data class ReaderTtsState(
     val status: ReaderTtsStatus = ReaderTtsStatus.IDLE,
@@ -174,7 +178,12 @@ class ReaderTtsController(
                             sentence = 0
                             continue
                         }
-                        if (!spokeAny) emitNotice(ReaderTtsNotice.NO_TEXT)
+                        // No text on this page: report it both on the first
+                        // page and when full-book audio reaches an image page
+                        // whose OCR text is not available yet.
+                        if (!spokeAny || mode == ReaderAudioMode.FULL) {
+                            emitNotice(ReaderTtsNotice.NO_TEXT)
+                        }
                         break
                     }
                     if (sentence >= segments.size) {
@@ -229,6 +238,15 @@ class ReaderTtsController(
                         }
                         ReaderTtsOutcome.Silent -> {
                             emitNotice(ReaderTtsNotice.SILENT)
+                            break
+                        }
+                        ReaderTtsOutcome.FocusDenied -> {
+                            emitNotice(ReaderTtsNotice.FOCUS_BUSY)
+                            break
+                        }
+                        ReaderTtsOutcome.FocusLost -> {
+                            state = state.copy(status = ReaderTtsStatus.PAUSED)
+                            emitState()
                             break
                         }
                         ReaderTtsOutcome.Error -> {

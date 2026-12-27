@@ -3,6 +3,7 @@ package com.huabi.lens.ui
 import android.annotation.SuppressLint
 import com.huabi.lens.capture.CaptureBackendResolver
 import android.content.DialogInterface
+import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.view.Display
 import android.view.LayoutInflater
@@ -58,7 +59,8 @@ class RegionPickerSheet : DialogFragment() {
     private lateinit var tvTitle: TextView
     private lateinit var displaySegmentedControl: FrameLayout
     private lateinit var adapter: RegionAdapter
-    private var displayListener: android.hardware.display.DisplayManager.DisplayListener? = null
+    private var displayListener: DisplayManager.DisplayListener? = null
+    private var registeredDisplayManager: DisplayManager? = null
     private var lastDisplayRotation: Int = -1
     private var itemTouchHelper: ItemTouchHelper? = null
 
@@ -67,9 +69,9 @@ class RegionPickerSheet : DialogFragment() {
     private val gameDisplay: Display?
         get() = displayManager()?.getDisplay(activeDisplayId)
 
-    private fun displayManager(): android.hardware.display.DisplayManager? =
+    private fun displayManager(): DisplayManager? =
         context?.getSystemService(android.content.Context.DISPLAY_SERVICE)
-            as? android.hardware.display.DisplayManager
+            as? DisplayManager
 
     override fun getTheme(): Int = fullScreenDialogTheme(requireContext())
 
@@ -90,6 +92,40 @@ class RegionPickerSheet : DialogFragment() {
             setWindowAnimations(R.style.AnimSlideBottom)
             applyDialogEdgeToEdge(this, requireContext())
         }
+        // Register here (not in onViewCreated) so hotplug/rotation updates
+        // resume after the sheet is backgrounded and returned to.
+        registerDisplayListener()
+    }
+
+    private fun registerDisplayListener() {
+        unregisterDisplayListener()
+        val dm = displayManager() ?: return
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) {}
+            override fun onDisplayRemoved(displayId: Int) {
+                if (!isAdded || displayId !in selectedDisplayIds) return
+                onSelectedDisplayUnplugged(displayId)
+            }
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId != activeDisplayId) return
+                val newRotation = gameDisplay?.rotation ?: return
+                if (newRotation != lastDisplayRotation) {
+                    lastDisplayRotation = newRotation
+                    if (::adapter.isInitialized) adapter.submitList()
+                }
+            }
+        }
+        lastDisplayRotation = gameDisplay?.rotation ?: -1
+        displayListener = listener
+        registeredDisplayManager = dm
+        dm.registerDisplayListener(listener, null)
+    }
+
+    private fun unregisterDisplayListener() {
+        val listener = displayListener ?: return
+        displayListener = null
+        registeredDisplayManager?.unregisterDisplayListener(listener)
+        registeredDisplayManager = null
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -122,11 +158,16 @@ class RegionPickerSheet : DialogFragment() {
         // looking at game content on, not the one currently holding the app.
         // MainActivity.foregroundDisplayId is set in onResume before
         // openRegionPickerInline runs, so reading it here is safe.
-        activeDisplayId = selectedDisplayIds.firstOrNull { it != MainActivity.foregroundDisplayId }
+        // Prefer the display last picked in this sheet (remembered across
+        // opens), falling back to the first selected display Huabi Lens is
+        // not foregrounded on.
+        activeDisplayId = prefs.regionPickerDisplayId
+            .takeIf { it in selectedDisplayIds }
+            ?: selectedDisplayIds.firstOrNull { it != MainActivity.foregroundDisplayId }
             ?: selectedDisplayIds.first()
+        prefs.regionPickerDisplayId = activeDisplayId
 
-        selectedId = prefs.selectedRegionIdForDisplay(activeDisplayId)
-            .ifEmpty { workingList.firstOrNull()?.id ?: "" }
+        selectedId = resolveSelectionForActiveDisplay()
 
         recyclerView = view.findViewById(R.id.regionRecyclerView)
         btnEdit      = view.findViewById(R.id.btnEditRegion)
@@ -172,26 +213,6 @@ class RegionPickerSheet : DialogFragment() {
 
         showSelectedOverlay()
 
-        // Track display changes (rotation, dimensions) to update preview thumbnails
-        lastDisplayRotation = gameDisplay?.rotation ?: -1
-        val systemDm = displayManager() ?: return
-        displayListener = object : android.hardware.display.DisplayManager.DisplayListener {
-            override fun onDisplayAdded(displayId: Int) {}
-            override fun onDisplayRemoved(displayId: Int) {
-                if (!isAdded || displayId !in selectedDisplayIds) return
-                onSelectedDisplayUnplugged(displayId)
-            }
-            override fun onDisplayChanged(displayId: Int) {
-                if (displayId != activeDisplayId) return
-                val newRotation = gameDisplay?.rotation ?: return
-                if (newRotation != lastDisplayRotation) {
-                    lastDisplayRotation = newRotation
-                    adapter.submitList()
-                }
-            }
-        }
-        systemDm.registerDisplayListener(displayListener, null)
-
         // React to live mode changes while the sheet is visible
         com.huabi.lens.CaptureService.instance?.liveModeState?.observe(viewLifecycleOwner) { live ->
             if (live) {
@@ -207,15 +228,10 @@ class RegionPickerSheet : DialogFragment() {
         showSelectedOverlay()
     }
 
-    /** App went to background — kill the overlay immediately so it doesn't get stuck. */
+    /** App went to background: kill the overlay immediately so it doesn't get stuck. */
     override fun onStop() {
         CaptureBackendResolver.activeOverlayUi?.hideRegionOverlay()
-        displayListener?.let {
-            val dm = requireContext().getSystemService(android.content.Context.DISPLAY_SERVICE)
-                as android.hardware.display.DisplayManager
-            dm.unregisterDisplayListener(it)
-        }
-        displayListener = null
+        unregisterDisplayListener()
         super.onStop()
         if (showsDialog) dismissAllowingStateLoss()
     }
@@ -227,7 +243,45 @@ class RegionPickerSheet : DialogFragment() {
 
     // ── Edit mode ─────────────────────────────────────────────────────────
 
+    /** Re-read the persisted list so prefs stays the single source of truth
+     *  (mutations in edit mode save immediately, including reorder/delete). */
+    private fun reloadFromPrefs() {
+        workingList = prefs.getRegionList().toMutableList()
+    }
+
+    /** Stored selection for the active display, falling back to the first
+     *  saved region when the stored id is empty or no longer exists. */
+    private fun resolveSelectionForActiveDisplay(): String {
+        val stored = prefs.selectedRegionIdForDisplay(activeDisplayId)
+        return stored.takeIf { id -> workingList.any { it.id == id } }
+            ?: workingList.firstOrNull()?.id
+            ?: ""
+    }
+
+    /** Persist [workingList] now and keep the stored selection ids honest. */
+    private fun persistWorkingList() {
+        prefs.setRegionList(workingList)
+        prefs.pruneSelectedRegionIds()
+    }
+
+    /** Refresh [selectedId] after a mutation and persist a fallback selection
+     *  (or hide the preview when the list is now empty). */
+    private fun syncSelectionAfterMutation() {
+        val stored = prefs.selectedRegionIdForDisplay(activeDisplayId)
+        val next = stored.takeIf { id -> workingList.any { it.id == id } }
+            ?: workingList.firstOrNull()?.id
+            ?: ""
+        selectedId = next
+        if (next.isNotEmpty()) {
+            if (next != stored) prefs.setSelectedRegionIdForDisplay(activeDisplayId, next)
+        } else {
+            CaptureBackendResolver.activeOverlayUi?.hideRegionOverlay()
+        }
+    }
+
     private fun enterEditMode() {
+        reloadFromPrefs()
+        selectedId = resolveSelectionForActiveDisplay()
         isEditMode = true
         btnEdit.text = getString(R.string.label_done)
         tvTitle.text = getString(R.string.region_picker_editing_title)
@@ -237,7 +291,10 @@ class RegionPickerSheet : DialogFragment() {
     }
 
     private fun exitEditMode() {
-        prefs.setRegionList(workingList)
+        // Every edit-mode mutation already saved to prefs; only reconcile.
+        prefs.pruneSelectedRegionIds()
+        reloadFromPrefs()
+        selectedId = resolveSelectionForActiveDisplay()
         isEditMode = false
         btnEdit.text = getString(R.string.label_edit)
         tvTitle.text = getString(R.string.label_select_region)
@@ -293,8 +350,8 @@ class RegionPickerSheet : DialogFragment() {
         // one so the picker's accessibility-overlay rect doesn't linger.
         CaptureBackendResolver.activeOverlayUi?.hideRegionOverlay()
         activeDisplayId = newId
-        selectedId = prefs.selectedRegionIdForDisplay(activeDisplayId)
-            .ifEmpty { workingList.firstOrNull()?.id ?: "" }
+        prefs.regionPickerDisplayId = newId
+        selectedId = resolveSelectionForActiveDisplay()
         lastDisplayRotation = gameDisplay?.rotation ?: -1
         adapter.submitList()
         showSelectedOverlay()
@@ -319,8 +376,8 @@ class RegionPickerSheet : DialogFragment() {
             // matching segment and applyTitleVisibility() handles the
             // single-display fallback (no segmented control at all).
             activeDisplayId = nextId
-            selectedId = prefs.selectedRegionIdForDisplay(activeDisplayId)
-                .ifEmpty { workingList.firstOrNull()?.id ?: "" }
+            prefs.regionPickerDisplayId = nextId
+            selectedId = resolveSelectionForActiveDisplay()
             lastDisplayRotation = gameDisplay?.rotation ?: -1
             setupDisplaySegmentedControl()
             adapter.submitList()
@@ -334,11 +391,10 @@ class RegionPickerSheet : DialogFragment() {
 
     /** User-facing label for a segmented-control button. Prefers the
      *  system-provided [Display.getName] (e.g. "Built-in Screen", "USB-C");
-     *  falls back to "Display N" when the name is missing or duplicated
-     *  across displays in this set. The pill TextView handles width-based
-     *  ellipsization at render time, so we don't pre-truncate here — that
-     *  would clip names like "Built-in Screen" even when the pill has room
-     *  for the full string. */
+     *  falls back to a localized display label with the id when the name is
+     *  missing or duplicated across displays in this set. The pill TextView
+     *  handles width-based ellipsization at render time, so we don't
+     *  pre-truncate here. */
     private fun displayLabelFor(displayId: Int): String {
         val display = displayManager()?.getDisplay(displayId)
         val rawName = display?.name?.trim().orEmpty()
@@ -346,9 +402,13 @@ class RegionPickerSheet : DialogFragment() {
             other != displayId &&
                 displayManager()?.getDisplay(other)?.name?.trim() == rawName
         } > 0
-        if (rawName.isEmpty() || nameIsDuplicated) return "Display $displayId"
+        if (rawName.isEmpty() || nameIsDuplicated) return displayFallbackLabel(displayId)
         return rawName
     }
+
+    /** Localized fallback for a display with no usable system name. */
+    private fun displayFallbackLabel(displayId: Int): String =
+        getString(R.string.display_fallback_name, displayId)
 
     // ── Drag-to-reorder ──────────────────────────────────────────────────
 
@@ -364,9 +424,14 @@ class RegionPickerSheet : DialogFragment() {
                 val from = viewHolder.bindingAdapterPosition
                 val to = target.bindingAdapterPosition
                 if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
+                if (from == to) return false
+                if (from !in workingList.indices || to !in workingList.indices) return false
                 val item = workingList.removeAt(from)
                 workingList.add(to, item)
                 adapter.notifyItemMoved(from, to)
+                // Persist immediately: a reorder must survive leaving edit mode,
+                // backgrounding the sheet, or opening a row's editor next.
+                prefs.setRegionList(workingList)
                 return true
             }
 
@@ -379,26 +444,39 @@ class RegionPickerSheet : DialogFragment() {
 
     // ── Actions ────────────────────────────────────────────────────────────
 
-    private fun deleteItem(index: Int) {
+    private fun deleteItemById(id: String) {
+        val index = workingList.indexOfFirst { it.id == id }
+        if (index < 0) return
         workingList.removeAt(index)
-        if (workingList.isEmpty()) {
-            workingList.addAll(Prefs.DEFAULT_REGION_LIST)
-        }
+        // Deleting the last region leaves an empty list rather than silently
+        // repopulating defaults; capture falls back to full screen meanwhile.
+        persistWorkingList()
         adapter.submitList()
+        syncSelectionAfterMutation()
+        showSelectedOverlay()
     }
 
     // ── Sheets ──────────────────────────────────────────────────────────
 
-    private fun openEditSheet(index: Int) {
+    private fun openEditSheet(regionId: String) {
         if (childFragmentManager.findFragmentByTag(AddCustomRegionSheet.TAG) != null) return
-        val entry = workingList.getOrNull(index) ?: return
+        // Resolve by stable id against the persisted list so a reorder or
+        // deletion can never make this edit hit the wrong saved region.
+        reloadFromPrefs()
+        val index = workingList.indexOfFirst { it.id == regionId }
+        if (index < 0) {
+            adapter.submitList()
+            showSelectedOverlay()
+            return
+        }
+        val entry = workingList[index]
         CaptureBackendResolver.activeOverlayUi?.hideRegionOverlay()
         AddCustomRegionSheet().also { sheet ->
             sheet.gameDisplay = gameDisplay
             sheet.initRegion(entry, index)
-            sheet.onRegionEdited = { edited ->
-                workingList = prefs.getRegionList().toMutableList()
-                selectedId = edited.id
+            sheet.onRegionEdited = { _ ->
+                reloadFromPrefs()
+                selectedId = resolveSelectionForActiveDisplay()
                 adapter.submitList()
                 showSelectedOverlay()
             }
@@ -409,9 +487,8 @@ class RegionPickerSheet : DialogFragment() {
             }
             sheet.onDismissed = {
                 if (isAdded && !isDetached) {
-                    workingList = prefs.getRegionList().toMutableList()
-                    selectedId = prefs.selectedRegionIdForDisplay(activeDisplayId)
-                        .ifEmpty { workingList.firstOrNull()?.id ?: "" }
+                    reloadFromPrefs()
+                    selectedId = resolveSelectionForActiveDisplay()
                     adapter.submitList()
                     showSelectedOverlay()
                 }
@@ -432,9 +509,8 @@ class RegionPickerSheet : DialogFragment() {
             }
             sheet.onDismissed = {
                 if (isAdded && !isDetached) {
-                    workingList = prefs.getRegionList().toMutableList()
-                    selectedId = prefs.selectedRegionIdForDisplay(activeDisplayId)
-                        .ifEmpty { workingList.firstOrNull()?.id ?: "" }
+                    reloadFromPrefs()
+                    selectedId = resolveSelectionForActiveDisplay()
                     adapter.submitList()
                     showSelectedOverlay()
                 }
@@ -450,9 +526,8 @@ class RegionPickerSheet : DialogFragment() {
     /** Reload the region list from prefs and refresh the UI. */
     fun refreshFromPrefs() {
         if (!isAdded || isDetached) return
-        workingList = prefs.getRegionList().toMutableList()
-        selectedId = prefs.selectedRegionIdForDisplay(activeDisplayId)
-            .ifEmpty { workingList.firstOrNull()?.id ?: "" }
+        reloadFromPrefs()
+        selectedId = resolveSelectionForActiveDisplay()
         adapter.submitList()
         showSelectedOverlay()
     }
@@ -477,7 +552,11 @@ class RegionPickerSheet : DialogFragment() {
         // Don't re-show the picker overlay while the region drag editor is active
         if (CaptureBackendResolver.activeOverlayUi?.isRegionEditorActive == true) return
         val display = gameDisplay ?: return
-        val e = workingList.find { it.id == selectedId } ?: workingList.firstOrNull() ?: return
+        val e = workingList.find { it.id == selectedId } ?: workingList.firstOrNull()
+        if (e == null) {
+            CaptureBackendResolver.activeOverlayUi?.hideRegionOverlay()
+            return
+        }
         CaptureBackendResolver.activeOverlayUi?.showRegionOverlay(display, e)
     }
 
@@ -503,7 +582,20 @@ class RegionPickerSheet : DialogFragment() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_region_row, parent, false)
-            return VH(view)
+            val vh = VH(view)
+            // The row XML sizes the drag handle and delete icon below a
+            // comfortable touch target; enlarge them to 44dp while leaving
+            // the drawn glyphs centered.
+            val minTouch = (44 * parent.context.resources.displayMetrics.density).toInt()
+            vh.dragHandle.layoutParams = vh.dragHandle.layoutParams.apply {
+                width = maxOf(width, minTouch)
+                height = maxOf(height, minTouch)
+            }
+            vh.btnDelete.layoutParams = vh.btnDelete.layoutParams.apply {
+                width = maxOf(width, minTouch)
+                height = maxOf(height, minTouch)
+            }
+            return vh
         }
 
         @SuppressLint("ClickableViewAccessibility")
@@ -515,7 +607,7 @@ class RegionPickerSheet : DialogFragment() {
             val count = workingList.size
 
             holder.label.text = entry.displayName(ctx)
-            val isSelected = workingList.getOrNull(position)?.id == selectedId
+            val isSelected = entry.id == selectedId
             holder.radio.isChecked = isSelected
             val accentC = ctx.themeColor(R.attr.ptAccent)
             val dividerColor = ctx.themeColor(R.attr.ptDivider)
@@ -581,23 +673,22 @@ class RegionPickerSheet : DialogFragment() {
                 }
 
                 holder.btnDelete.setOnClickListener {
-                    val pos = holder.bindingAdapterPosition
-                    if (pos != RecyclerView.NO_POSITION) deleteItem(pos)
+                    deleteItemById(entry.id)
                 }
 
                 holder.itemView.setOnClickListener {
-                    val pos = holder.bindingAdapterPosition
-                    if (pos != RecyclerView.NO_POSITION) openEditSheet(pos)
+                    openEditSheet(entry.id)
                 }
             } else {
                 holder.radio.visibility = View.VISIBLE
                 holder.dragHandle.visibility = View.GONE
                 holder.btnDelete.visibility = View.GONE
+                holder.dragHandle.setOnTouchListener(null)
+                holder.btnDelete.setOnClickListener(null)
 
                 holder.itemView.setOnClickListener {
-                    val pos = holder.bindingAdapterPosition
-                    if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
-                    val e = workingList.getOrElse(pos) { return@setOnClickListener }
+                    val e = workingList.firstOrNull { it.id == entry.id }
+                        ?: return@setOnClickListener
                     selectedId = e.id
                     prefs.setSelectedRegionIdForDisplay(activeDisplayId, e.id)
                     if (!isLive) {

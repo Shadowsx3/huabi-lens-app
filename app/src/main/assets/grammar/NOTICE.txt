@@ -4,8 +4,9 @@ Japanese grammar database bundled with Huabi Lens
 The files grammar_n5.json through grammar_n1.json contain 588 grammar points
 (N5 84, N4 108, N3 107, N2 135, N1 154). Of these, 526 form the original
 OpenJLPT import from https://github.com/evanclan/OpenJLPT (data/json/grammar/),
-and 62 additional core points were merged from the Huabi Lens project's own
-grammar dataset. The combined files are redistributed here under
+and 62 additional core points were merged from the Huabi Guide for JLPT
+project grammar dataset (books/data/grammar-n*.json in the project source),
+the user's own project data. The combined files are redistributed here under
 CC BY-SA 4.0 as a derivative work.
 
 License: Creative Commons Attribution-ShareAlike 4.0 International

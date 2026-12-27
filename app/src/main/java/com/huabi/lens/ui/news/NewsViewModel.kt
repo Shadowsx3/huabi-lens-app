@@ -171,14 +171,18 @@ data class ReaderUiState(
 class NewsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val appContext: Context = app.applicationContext
-    private val repo: NewsRepository = NewsRepository.open(app)
     private val prefs = Prefs(app)
+    /** Korean learners start with Korean feeds; everyone else keeps Japanese. */
+    private val builtInSources: List<NewsSource> = NewsSources.defaultsFor(prefs.sourceLangId)
+    private val repo: NewsRepository = NewsRepository.open(app, builtInSources = builtInSources)
     private val readerSettings = NewsReaderSettings(app)
     private val translator: NewsTranslator = OfflineNewsTranslator(chineseVariant = { prefs.targetChineseVariant })
     private val tts = NewsTtsPlayer(app)
     private val grammarMatcher: (String, Int) -> List<GrammarPoint> = NewsTextAnalyzer.grammarMatcher(appContext)
 
-    private val _state = MutableStateFlow(NewsUiState())
+    // Seed the first frame with the language-aware built-ins so a Korean
+    // learner never sees the Japanese feeds flash before restore completes.
+    private val _state = MutableStateFlow(NewsUiState(sources = builtInSources))
     val state: StateFlow<NewsUiState> = _state.asStateFlow()
 
     private val _reader = MutableStateFlow<ReaderUiState?>(null)
@@ -529,6 +533,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
             article = article.copy(read = true),
             loadingArticle = !article.hasBody,
             analysisLoading = true,
+            fontSizeStep = readerSettings.fontSizeStep,
             showReadings = readerSettings.showReadings,
             wordSpacing = readerSettings.wordSpacing,
             offlineReady = article.saved && article.hasBody,
@@ -627,7 +632,10 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     // -------------------------------------------------------- reader controls
 
     fun changeFontSize(delta: Int) {
-        _reader.update { it?.copy(fontSizeStep = (it.fontSizeStep + delta).coerceIn(0, 4)) }
+        val current = _reader.value ?: return
+        val next = (current.fontSizeStep + delta).coerceIn(0, 4)
+        readerSettings.fontSizeStep = next
+        _reader.update { it?.copy(fontSizeStep = next) }
     }
 
     /** Toggle furigana/pinyin; the choice is remembered for later articles and restarts. */

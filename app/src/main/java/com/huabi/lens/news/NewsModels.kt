@@ -79,8 +79,60 @@ object NewsSources {
         builtIn = true,
     )
 
+    const val KO_NOCUT_ID = "ko_nocut"
+    const val KO_BBC_ID = "ko_bbc"
+    const val KO_NOCUT_RSS_URL = "https://rss.nocutnews.co.kr/nocutnews.xml"
+    const val KO_NOCUT_HOME_URL = "https://www.nocutnews.co.kr"
+    const val KO_BBC_RSS_URL = "https://feeds.bbci.co.uk/korean/rss.xml"
+    const val KO_BBC_HOME_URL = "https://www.bbc.com/korean"
+
+    // Korean feeds are rated on the CEFR band (A1-C2), not JLPT: the Korean
+    // source-language engine has no JLPT grammar matching and Hangul carries
+    // none of the kanji-density signal the Japanese estimate relies on.
+    // Nocut News carries the full article text in its RSS description; BBC
+    // News Korea is summary-only, so both sit in the intermediate band.
+    val KO_NOCUT = NewsSource(
+        id = KO_NOCUT_ID,
+        name = "노컷뉴스",
+        url = KO_NOCUT_RSS_URL,
+        language = "ko",
+        level = "B1",
+        levelNote = "B1-B2 intermediate",
+        kind = NewsSourceKind.RSS,
+        homepageUrl = KO_NOCUT_HOME_URL,
+        attribution = "노컷뉴스",
+        builtIn = true,
+    )
+
+    val KO_BBC = NewsSource(
+        id = KO_BBC_ID,
+        name = "BBC News 코리아",
+        url = KO_BBC_RSS_URL,
+        language = "ko",
+        level = "B1",
+        levelNote = "B1-B2 intermediate",
+        kind = NewsSourceKind.RSS,
+        homepageUrl = KO_BBC_HOME_URL,
+        attribution = "BBC News 코리아",
+        builtIn = true,
+    )
+
     /** Default feeds shown on a fresh install, in display order. */
     val defaults: List<NewsSource> = listOf(NHK_EASY, NHK_NEWS)
+
+    /** Built-in feeds for Korean learners, in display order. */
+    val koreanDefaults: List<NewsSource> = listOf(KO_NOCUT, KO_BBC)
+
+    /**
+     * Built-in feeds for the learner's current source language. Korean
+     * learners get the Korean feeds; every other language keeps [defaults].
+     */
+    fun defaultsFor(sourceLang: SourceLangId?): List<NewsSource> =
+        if (sourceLang == SourceLangId.KO) koreanDefaults else defaults
+
+    /** String-tag overload ("ko", "ko-KR", "ja", ...) of [defaultsFor]. */
+    fun defaultsFor(sourceLang: String): List<NewsSource> =
+        if (NewsLanguages.sourceLangId(sourceLang) == SourceLangId.KO) koreanDefaults else defaults
 
     /**
      * URL of an NHK News Web Easy article page from its news id
@@ -98,18 +150,23 @@ object NewsSources {
         url: String,
         language: String = "ja",
         level: String = "N3",
-    ): NewsSource = NewsSource(
-        id = id,
-        name = name.trim().ifBlank { "RSS feed" },
-        url = url.trim(),
-        language = language,
-        level = level,
-        levelNote = "Custom feed",
-        kind = NewsSourceKind.RSS,
-        homepageUrl = url.trim(),
-        attribution = name.trim(),
-        builtIn = false,
-    )
+    ): NewsSource {
+        // Korean is rated on the CEFR band: the JLPT default ("N3") would
+        // show a Japanese test label on a Korean feed card.
+        val resolvedLevel = if (level == "N3" && NewsLanguages.isKorean(language)) "B1" else level
+        return NewsSource(
+            id = id,
+            name = name.trim().ifBlank { "RSS feed" },
+            url = url.trim(),
+            language = language,
+            level = resolvedLevel,
+            levelNote = "Custom feed",
+            kind = NewsSourceKind.RSS,
+            homepageUrl = url.trim(),
+            attribution = name.trim(),
+            builtIn = false,
+        )
+    }
 }
 
 /**
@@ -266,14 +323,14 @@ data class OfflineDownloadReport(
  * Language-code handling shared by the news feed, reader, lookup and TTS.
  *
  * Sources store free-form language tags ("ja", "zh", "zh-Hant", "zh-TW",
- * "zh_HK", "en", ...). Resolution goes through [SourceLangId.fromCode] after
+ * "zh_HK", "ko", "ko-KR", "en", ...). Resolution goes through [SourceLangId.fromCode] after
  * normalising underscores, so Traditional Chinese regions (TW/HK/MO) and the
  * Hant script both select [SourceLangId.ZH_HANT] while Simplified Chinese
  * variants select [SourceLangId.ZH].
  */
 object NewsLanguages {
     /** Canonical language choices offered when adding a custom feed. */
-    val customFeedChoices: List<String> = listOf("ja", "zh", "zh-Hant", "en")
+    val customFeedChoices: List<String> = listOf("ja", "zh", "zh-Hant", "ko", "en")
 
     fun sourceLangId(language: String?): SourceLangId? {
         val raw = language?.trim().orEmpty()
@@ -285,6 +342,8 @@ object NewsLanguages {
         val id = sourceLangId(language) ?: return false
         return id == SourceLangId.ZH || id == SourceLangId.ZH_HANT
     }
+
+    fun isKorean(language: String?): Boolean = sourceLangId(language) == SourceLangId.KO
 
     fun isTraditionalChinese(language: String?): Boolean =
         sourceLangId(language) == SourceLangId.ZH_HANT

@@ -171,6 +171,31 @@ class GrammarMatcherPrecisionTest {
     }
 
     @Test
+    fun commonLexicalWordsAndCopulaFormsDoNotFireGrammar() {
+        assertAvoids("冷たい水を飲む。", "たい")
+        assertAvoids("ありがたい話です。", "がたい")
+        assertAvoids("ごはんができた。", "てくる")
+        assertAvoids("日本語ができます。", "てくる")
+        assertAvoids("それは本でない。", "ている")
+        assertAvoids("彼は学生でなかった。", "ている")
+        assertAvoids("新聞でみた。", "てみる")
+        assertAvoids("弟といた。", "ておく")
+        assertAvoids("ここがちがう。", "がち")
+        assertAvoids("おなかがちくちくする。", "がち")
+        assertAvoids("縄をほどく。", "ほど")
+        assertAvoids("くだらない話だ。", "たら")
+        assertAvoids("帽子をかぶりました。", "ぶり")
+        assertFinds("冷たい水が飲みたいです。", "みたい")
+    }
+
+    @Test
+    fun souPoliteFormsAreRecognized() {
+        assertFinds("明日は雨が降るそうです。", "hearsay")
+        assertFinds("雨が降りそうです。", "appearance")
+        assertFinds("辛そうです。", "appearance")
+    }
+
+    @Test
     fun souAppearanceAndHearsayAreDisambiguated() {
         assertFinds("雨が降りそうだ。", "appearance")
         assertAvoids("雨が降りそうだ。", "hearsay")

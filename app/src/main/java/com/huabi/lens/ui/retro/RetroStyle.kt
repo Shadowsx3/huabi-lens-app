@@ -3,6 +3,7 @@ package com.huabi.lens.ui.retro
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 
 /**
@@ -67,6 +68,13 @@ data class RetroStyle(
 val LocalRetroStyle = staticCompositionLocalOf<RetroStyle> {
     error("RetroStyle not provided")
 }
+
+/**
+ * Readable ink on a filled accent/danger chip or button: dark ink for bright
+ * fills (mint, amber, coral, lime), near-white for deep fills.
+ */
+fun onFillInk(fill: Color): Color =
+    if (fill.luminance() >= 0.18f) Color(0xFF17211A) else Color(0xFFFFFDF7)
 
 /**
  * Accent used for text, icons and focus rings sitting on panels/paper.

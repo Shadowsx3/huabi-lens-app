@@ -1,5 +1,11 @@
 package com.huabi.lens.ui.reader
 
+import com.huabi.lens.Prefs
+
+import com.huabi.lens.ui.ankiOneTapSendScope
+import com.huabi.lens.ui.isAnkiAvailable
+import com.huabi.lens.ui.sendLookupWordToAnki
+
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.huabi.lens.language.SourceLangId
 import com.huabi.lens.reader.study.KnowledgeStatus
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * Hoisted transient-overlay state for the text reader (word lookup card,
@@ -109,6 +116,7 @@ internal fun ReaderLookupOverlay(
     val cardKey = model.word + "\u0001" + model.reading.orEmpty()
     var savedKey by remember { mutableStateOf<String?>(null) }
     val saved = cardKey == savedKey || ReaderWordSaver.isSaved(appCtx, model)
+    val currentStatus = ReaderStudySpans.statusFor(wordStates, model.word)
     ReaderLookupCard(
         state = state,
         onClose = onClose,
@@ -116,9 +124,55 @@ internal fun ReaderLookupOverlay(
         onSave = {
             ReaderWordSaver.save(appCtx, model, sourceLangId)
             savedKey = cardKey
+            // Saving a new word promotes it to Learning in storage; reflect
+            // that immediately in the open card and on the page.
+            if (currentStatus == KnowledgeStatus.NEW) {
+                onSetWordStatus(model.word, model.reading, KnowledgeStatus.LEARNING)
+            }
         },
-        wordStatus = ReaderStudySpans.statusFor(wordStates, model.word),
-        onSetStatus = { status -> onSetWordStatus(model.word, model.reading, status) },
+        wordStatus = currentStatus,
+        onSetStatus = { status ->
+            // Keep the sentence this word was looked up in, so the Word log
+            // and lookup history can show it even when the learner grades
+            // from the chips without pressing Save first.
+            val sentence = model.sentence.orEmpty().trim()
+            if (sentence.isNotEmpty()) {
+                runCatching {
+                    val effective = ReaderBookLanguage.lookupLanguageFor(
+                        text = model.word,
+                        bookLanguage = sourceLangId,
+                        appFallback = Prefs(appCtx).sourceLangId,
+                    )
+                    com.huabi.lens.reader.study.ReaderLookupLog.record(
+                        ctx = appCtx,
+                        word = model.word,
+                        reading = model.reading.orEmpty(),
+                        context = sentence.take(200),
+                        lang = com.huabi.lens.sluka.SlukaStore.langFor(effective),
+                    )
+                }
+            }
+            onSetWordStatus(model.word, model.reading, status)
+        },
+        onAddToAnki = if (isAnkiAvailable(appCtx)) {
+            {
+                val sentence = model.sentence
+                val translation = model.sentenceTranslation
+                val fallback = model.senses.joinToString("\n") { it.definition }
+                val effectiveSource = sourceLangId ?: Prefs(appCtx).sourceLangId
+                ankiOneTapSendScope.launch {
+                    sendLookupWordToAnki(
+                        ctx = appCtx,
+                        word = model.word,
+                        reading = model.reading.orEmpty(),
+                        sourceLangId = effectiveSource,
+                        sentence = sentence,
+                        sentenceTranslation = translation,
+                        fallbackDefinition = fallback,
+                    )
+                }
+            }
+        } else null,
         modifier = modifier,
     )
 }

@@ -60,6 +60,7 @@ import com.huabi.lens.news.NewsTextAnalyzer
 import com.huabi.lens.news.SavedWord
 import com.huabi.lens.ui.retro.LocalRetroStyle
 import com.huabi.lens.ui.retro.PixelRule
+import com.huabi.lens.ui.retro.RetroAlertDialog
 import com.huabi.lens.ui.retro.RetroDialogWindow
 import com.huabi.lens.ui.retro.RetroInputField
 import com.huabi.lens.ui.retro.RetroLed
@@ -193,10 +194,22 @@ fun NewsHomeScreen(
     }
 
     if (showAddSource) {
-        AddSourceDialog(onDismiss = { showAddSource = false }, onAdd = { name, url, language ->
-            showAddSource = false
-            onAddSource(name, url, language)
-        })
+        // Start the language chips on the selected feed's language (the first
+        // built-in when "All sources" is active) so a Korean reader adding a
+        // Korean feed does not have to switch away from the Japanese default.
+        val initialLanguage = (state.sources.firstOrNull { it.id == state.selectedSourceId } ?: state.sources.firstOrNull())
+            ?.language
+            ?.let { NewsLanguages.canonical(it) }
+            ?.takeIf { it in NewsLanguages.customFeedChoices }
+            ?: "ja"
+        AddSourceDialog(
+            onDismiss = { showAddSource = false },
+            initialLanguage = initialLanguage,
+            onAdd = { name, url, language ->
+                showAddSource = false
+                onAddSource(name, url, language)
+            },
+        )
     }
 }
 
@@ -343,6 +356,7 @@ private fun SourceChips(
 ) {
     val retro = LocalRetroStyle.current
     val selectedSource = state.sources.firstOrNull { it.id == state.selectedSourceId }
+    var pendingRemove by remember { mutableStateOf<NewsSource?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             modifier = Modifier
@@ -374,7 +388,7 @@ private fun SourceChips(
                 RetroChip(
                     label = stringResource(R.string.news_remove_feed),
                     selected = false,
-                    onClick = { onRemoveSource(selectedSource.id) },
+                    onClick = { pendingRemove = selectedSource },
                     fill = retro.titleBerry,
                     textColor = retro.titleInk,
                 )
@@ -388,6 +402,23 @@ private fun SourceChips(
                 fontWeight = FontWeight.Bold,
             )
         }
+    }
+    val sourceToRemove = pendingRemove
+    if (sourceToRemove != null) {
+        RetroAlertDialog(
+            title = stringResource(R.string.news_remove_feed),
+            message = sourceToRemove.name,
+            confirmLabel = stringResource(R.string.news_remove_feed),
+            onConfirm = {
+                pendingRemove = null
+                onRemoveSource(sourceToRemove.id)
+            },
+            onDismiss = { pendingRemove = null },
+            dismissLabel = stringResource(R.string.news_cancel),
+            titleBarColor = retro.titleBerry,
+            confirmFill = retro.titleBerry,
+            confirmTextColor = retro.titleInk,
+        )
     }
 }
 
@@ -527,7 +558,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.todaySectionContent(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = stringResource(R.string.news_legend_estimate),
+                    text = levelLegend(state),
                     color = LocalRetroStyle.current.textMuted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -788,6 +819,16 @@ private fun DayHeader(label: String) {
     }
 }
 
+/** JLPT wording only when every visible feed is Japanese; other languages get the neutral note. */
+@Composable
+private fun levelLegend(state: NewsUiState): String = stringResource(
+    if (state.sources.all { it.language.trim().lowercase().startsWith("ja") }) {
+        R.string.news_legend_estimate
+    } else {
+        R.string.news_legend_estimate_plain
+    },
+)
+
 @Composable
 private fun DailyBriefingCard(state: NewsUiState) {
     val retro = LocalRetroStyle.current
@@ -820,7 +861,7 @@ private fun DailyBriefingCard(state: NewsUiState) {
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = stringResource(R.string.news_legend_estimate),
+                    text = levelLegend(state),
                     color = retro.textHint,
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
@@ -1041,7 +1082,10 @@ private fun ArticleCard(
                             stringResource(R.string.news_level_source, article.level)
                         }
                         RetroPill(text = levelText, fill = levelFill(article.level, retro), textColor = retro.titleInk)
-                        val minutes = NewsTextAnalyzer.estimateReadingMinutes(article.summary.ifBlank { article.title })
+                        val minutes = NewsTextAnalyzer.estimateReadingMinutes(
+                            text = article.bodyText.ifBlank { article.summary }.ifBlank { article.title },
+                            language = article.language,
+                        )
                         if (minutes > 0) {
                             RetroPill(
                                 text = stringResource(R.string.news_read_min, minutes),
@@ -1298,6 +1342,9 @@ private fun SavedWordCard(word: SavedWord, onRemove: () -> Unit) {
 
 // -------------------------------------------------------------- offline tab
 
+/** Destructive offline-library actions that ask for confirmation first. */
+private enum class OfflineClearAction { TEMP_CACHE, DOWNLOADED_ARTICLES, FEED_CACHE }
+
 private fun androidx.compose.foundation.lazy.LazyListScope.offlineSectionContent(
     state: NewsUiState,
     onDownloadAllSaved: () -> Unit,
@@ -1355,6 +1402,7 @@ private fun OfflineSummaryCard(
 ) {
     val retro = LocalRetroStyle.current
     val info = state.offlineInfo
+    var pendingClear by remember { mutableStateOf<OfflineClearAction?>(null) }
     RetroWindow(
         titleBarColor = retro.titleTeal,
         modifier = Modifier.fillMaxWidth(),
@@ -1429,21 +1477,21 @@ private fun OfflineSummaryCard(
                     )
                     NewsActionButton(
                         label = stringResource(R.string.news_offline_clear_temp),
-                        onClick = { onClearArticleCache(true) },
+                        onClick = { pendingClear = OfflineClearAction.TEMP_CACHE },
                         fill = retro.panelSoft,
                         textColor = retro.text,
                         enabled = info.cachedArticles > 0,
                     )
                     NewsActionButton(
                         label = stringResource(R.string.news_offline_clear_downloads),
-                        onClick = { onClearArticleCache(false) },
+                        onClick = { pendingClear = OfflineClearAction.DOWNLOADED_ARTICLES },
                         fill = retro.titleBerry,
                         textColor = retro.titleInk,
                         enabled = info.cachedArticles > 0 || info.savedArticlesWithBody > 0,
                     )
                     NewsActionButton(
                         label = stringResource(R.string.news_offline_clear_feeds),
-                        onClick = onClearFeedCache,
+                        onClick = { pendingClear = OfflineClearAction.FEED_CACHE },
                         fill = retro.panelSoft,
                         textColor = retro.text,
                         enabled = info.cachedFeeds > 0,
@@ -1452,6 +1500,34 @@ private fun OfflineSummaryCard(
             }
         },
     )
+    val clearAction = pendingClear
+    if (clearAction != null) {
+        val clearLabel = stringResource(
+            when (clearAction) {
+                OfflineClearAction.TEMP_CACHE -> R.string.news_offline_clear_temp
+                OfflineClearAction.DOWNLOADED_ARTICLES -> R.string.news_offline_clear_downloads
+                OfflineClearAction.FEED_CACHE -> R.string.news_offline_clear_feeds
+            },
+        )
+        RetroAlertDialog(
+            title = clearLabel,
+            message = stringResource(R.string.news_offline_intro),
+            confirmLabel = clearLabel,
+            onConfirm = {
+                pendingClear = null
+                when (clearAction) {
+                    OfflineClearAction.TEMP_CACHE -> onClearArticleCache(true)
+                    OfflineClearAction.DOWNLOADED_ARTICLES -> onClearArticleCache(false)
+                    OfflineClearAction.FEED_CACHE -> onClearFeedCache()
+                }
+            },
+            onDismiss = { pendingClear = null },
+            dismissLabel = stringResource(R.string.news_cancel),
+            titleBarColor = retro.titleOrange,
+            confirmFill = retro.titleBerry,
+            confirmTextColor = retro.titleInk,
+        )
+    }
 }
 
 @Composable
@@ -1527,9 +1603,11 @@ private fun OfflineSavedRow(
                         )
                     }
                     RetroChip(
-                        label = stringResource(R.string.news_vocab_remove),
+                        label = stringResource(R.string.news_toolbar_unsave),
                         selected = false,
                         onClick = onToggleSaved,
+                        fill = retro.panelSoft,
+                        textColor = retro.text,
                     )
                     RetroChip(
                         label = stringResource(R.string.news_read_more),
@@ -1585,11 +1663,17 @@ private fun EmptyStateCard(title: String, body: String) {
 }
 
 @Composable
-private fun AddSourceDialog(onDismiss: () -> Unit, onAdd: (String, String, String) -> Unit) {
+private fun AddSourceDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String, String, String) -> Unit,
+    initialLanguage: String = "ja",
+) {
     val retro = LocalRetroStyle.current
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
-    var language by remember { mutableStateOf("ja") }
+    var language by remember {
+        mutableStateOf(initialLanguage.takeIf { it in NewsLanguages.customFeedChoices } ?: "ja")
+    }
     var invalid by remember { mutableStateOf<NewsFeedUrlRules.UrlProblem?>(null) }
     var missingName by remember { mutableStateOf(false) }
     fun submit() {
@@ -1641,7 +1725,7 @@ private fun AddSourceDialog(onDismiss: () -> Unit, onAdd: (String, String, Strin
             onImeAction = { submit() },
         )
         // Feed language drives tokenizer/pinyin hints, lookup and read-aloud;
-        // custom Chinese and English feeds need to select their language here.
+        // custom Chinese, Korean and English feeds need to select their language here.
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1652,6 +1736,7 @@ private fun AddSourceDialog(onDismiss: () -> Unit, onAdd: (String, String, Strin
                     "ja" -> stringResource(R.string.reader_language_ja)
                     "zh" -> stringResource(R.string.reader_language_zh)
                     "zh-Hant" -> stringResource(R.string.reader_language_zh_hant)
+                    "ko" -> stringResource(R.string.reader_language_ko)
                     "en" -> stringResource(R.string.reader_language_en)
                     else -> code
                 }

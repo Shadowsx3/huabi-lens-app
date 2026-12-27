@@ -459,7 +459,7 @@ class RootSettingsViewModelTest {
     @Test fun `appearance digest is theme mode + accent name`() {
         val s = RootSettingsViewModel(app).state.value.appearanceSummary
         assertTrue(s.startsWith("System")) // default theme mode
-        assertTrue(s.endsWith("Aqua"))     // default accent
+        assertTrue(s.endsWith("Mint"))     // default accent
     }
 
     private companion object {

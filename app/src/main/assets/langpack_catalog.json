@@ -1,6 +1,51 @@
 {
   "catalogVersion": 1,
   "packs": {
+    "mida-vocr6": {
+      "display": "mida + VOCR6 (Japanese, fast local OCR)",
+      "type": "ocr",
+      "script": "",
+      "bundled": true,
+      "packVersion": 1,
+      "size": 5114055,
+      "files": [
+        {
+          "path": "mida_det.onnx",
+          "url": "https://huggingface.co/rtr46/mida/resolve/main/mida_l_alpha_v0.0.2.onnx",
+          "size": 1751881,
+          "sha256": "7a09988b2596ef3fda2e5dfa815bfebbba6d3dcc385cc905cbb329cd8c95a4fa"
+        },
+        {
+          "path": "vocr_h.onnx",
+          "url": "https://huggingface.co/rtr46/vocr6/resolve/main/VOCR6.2_L_fast.onnx",
+          "size": 2525242,
+          "sha256": "3084fb3bd1332832c872009d869d267d5acd1bd69d26c80f742aa2f31a80c938"
+        },
+        {
+          "path": "vocr_v.onnx",
+          "url": "https://huggingface.co/rtr46/vocr6/resolve/main/VOCR6_V_fast.onnx",
+          "size": 836932,
+          "sha256": "080f0651fe2f23e87befea16995c21089e02da85be96b6189c26c2ab413ac5eb"
+        }
+      ],
+      "licenses": [
+        {
+          "component": "mida text-line detector (mida_l_alpha_v0.0.2)",
+          "license": "Non-commercial only",
+          "attribution": "rtr46/mida on Hugging Face. Experimental Japanese line detector; non-commercial use only."
+        },
+        {
+          "component": "VOCR6 recognizers (VOCR6.2-L fast horizontal, VOCR6-V fast vertical)",
+          "license": "GPL-3.0-or-later weights, non-commercial use only",
+          "attribution": "Autumn (bee-san), vita-vn-ocr — https://github.com/bee-san/vita-vn-ocr. ONNX conversions by rtr46. Weights carry non-commercial-only terms because of their training inputs."
+        },
+        {
+          "component": "ONNX Runtime",
+          "license": "MIT",
+          "attribution": "© Microsoft Corporation. MIT — https://github.com/microsoft/onnxruntime."
+        }
+      ]
+    },
     "meiki-ja": {
       "display": "Meiki (Japanese OCR)",
       "type": "ocr",

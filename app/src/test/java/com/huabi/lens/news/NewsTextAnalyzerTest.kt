@@ -224,7 +224,8 @@ class NewsTextAnalyzerTest {
         assertTrue(vocab[0].hasKanji)
         assertEquals("電車", vocab[1].surface)
         assertEquals("来ました", vocab[2].surface)
-        assertEquals("きました", vocab[2].reading)
+        // An inflected surface never lends its conjugated reading to the lemma.
+        assertEquals("", vocab[2].reading)
         assertFalse(vocab[3].hasKanji)
         assertTrue(vocab.none { it.lemma == "が" || it.lemma == "する" || it.lemma == "。" || it.lemma == "123" })
     }

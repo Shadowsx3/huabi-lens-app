@@ -137,7 +137,7 @@ class OverlayProgress private constructor(
         private var title = ""
         private var initialMessage = ""
         private var initialProgress = 0
-        private var cancelLabel = "Cancel"
+        private var cancelLabel = context.getString(android.R.string.cancel)
         private var onDismiss: (DismissReason) -> Unit = {}
 
         fun setTitle(title: String) = apply { this.title = title }
