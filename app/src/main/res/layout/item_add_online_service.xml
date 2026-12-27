@@ -69,7 +69,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:fontFamily="@font/zen_maru_gothic_regular"
+            android:fontFamily="sans-serif"
             android:visibility="gone"
             style="@style/Text.PT.RowTitle"
             tools:text="DeepSeek, Mistral, Groq, OpenRouter, Custom"

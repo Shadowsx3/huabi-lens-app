@@ -100,6 +100,33 @@ class GbaDialogueLogStoreTest {
     }
 
     @Test
+    fun sentenceUnitsRoundTripWithPiecesAndTokens() {
+        val sentences = listOf(
+            GbaSentenceUnit(
+                id = 0,
+                text = "元気ですか。",
+                pieces = listOf(
+                    GbaTextAnalyzer.SourcePiece("元気", "げんき", 1),
+                    GbaTextAnalyzer.SourcePiece("ですか。"),
+                ),
+                tokenIds = setOf(1, 2),
+                translation = "How are you?",
+            ),
+            GbaSentenceUnit(
+                id = 1,
+                text = "ありがとう。",
+                tokenIds = setOf(3),
+                translationFailed = true,
+            ),
+        )
+        val entry = sampleEntry().copy(sentences = sentences)
+        val restored = GbaDialogueLogStore.parse(
+            GbaDialogueLogStore.buildJson(listOf(entry)),
+        ).single()
+        assertEquals(sentences, restored.sentences)
+    }
+
+    @Test
     fun nullTranslationSurvivesRoundTrip() {
         val entry = sampleEntry().copy(translation = null, words = emptyList(), grammarNotes = emptyList(), sourcePieces = emptyList())
         val restored = GbaDialogueLogStore.parse(GbaDialogueLogStore.buildJson(listOf(entry))).single()

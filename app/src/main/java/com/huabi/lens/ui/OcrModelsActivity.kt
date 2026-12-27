@@ -45,6 +45,7 @@ import com.huabi.lens.OcrQualityProfile
 import com.huabi.lens.Prefs
 import com.huabi.lens.R
 import com.huabi.lens.language.OcrBackend
+import com.huabi.lens.language.Recommendation
 import com.huabi.lens.language.SourceLangId
 import com.huabi.lens.ocr.OcrProfile
 import com.huabi.lens.ocr.OcrProfileApplier
@@ -113,6 +114,8 @@ data class OcrModelsUi(
     val tokens: List<String> = emptyList(),
     val tokenLabels: Map<String, String> = emptyMap(),
     val standardToken: String? = null,
+    /** Ranked "Recommended for you" OCR readers from ModelAdvisor. */
+    val advisor: List<Recommendation> = emptyList(),
 )
 
 data class OcrBusyState(val title: String, val detail: String? = null, val progress: Float? = null)
@@ -270,6 +273,11 @@ class OcrModelsActivity : SettingsSubPageActivity() {
                     active = p.id == activeProfile?.id,
                 )
             }
+        val advisor = runCatching {
+            com.huabi.lens.language.ModelAdvisor
+                .recommend(collectAdvisorInput(ctx, prefs))
+                .ocr
+        }.getOrDefault(emptyList())
         return OcrModelsUi(
             loaded = true,
             language = language,
@@ -283,7 +291,18 @@ class OcrModelsActivity : SettingsSubPageActivity() {
             tokens = tokens,
             tokenLabels = labels,
             standardToken = selectedToken ?: defaultToken,
+            advisor = advisor,
         )
+    }
+
+    /** Run a recommendation through the existing useModel flow: an installed
+     *  engine switches immediately, a missing pack downloads only after this
+     *  explicit tap and is then selected. */
+    private fun useAdvisorRecommendation(rec: Recommendation) {
+        val token = rec.ocrToken ?: return
+        val item = ui.models.firstOrNull { it.token == token } ?: return
+        if (item.selected) return
+        useModel(item)
     }
 
     private fun profileSummary(
@@ -478,6 +497,7 @@ class OcrModelsActivity : SettingsSubPageActivity() {
             editor = editor,
             pendingDelete = pendingDelete,
             onBack = { finish() },
+            onAdvisorAction = ::useAdvisorRecommendation,
             onUseModel = ::useModel,
             onApplyTemplate = ::applyTemplate,
             onApplyProfile = ::applyProfile,
@@ -559,6 +579,7 @@ private fun OcrModelsScreen(
     editor: OcrEditorState?,
     pendingDelete: OcrProfile?,
     onBack: () -> Unit,
+    onAdvisorAction: (Recommendation) -> Unit,
     onUseModel: (OcrModelItem) -> Unit,
     onApplyTemplate: (OcrTemplateItem) -> Unit,
     onApplyProfile: (OcrProfileItem) -> Unit,
@@ -617,6 +638,13 @@ private fun OcrModelsScreen(
                 )
             }
         }
+
+        OcrAdvisorWindow(
+            recommendations = ui.advisor,
+            subtitle = stringResource(R.string.advisor_subtitle_ocr, ui.languageName),
+            enabled = busy == null,
+            onAction = onAdvisorAction,
+        )
 
         RetroSupportWindow(
             title = stringResource(R.string.ocr_catalog_models_title),

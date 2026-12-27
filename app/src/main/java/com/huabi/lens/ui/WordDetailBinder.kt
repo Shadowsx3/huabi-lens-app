@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.UnderlineSpan
@@ -1398,7 +1399,8 @@ class WordDetailBinder(
         // Wiktionary-derived packs that POS-split into separate entries).
         val primary = entries.first()
         // ── Header block: headword + reading + badges ─────────────────────
-        addHeaderBlock(content, primary, sourceLangId, display, inflectedForms)
+        // Added just below, once the sense list that feeds the compact
+        // context gloss has been resolved.
 
         // ── Definitions group ─────────────────────────────────────────────
         // Target-driven render path: for non-English targets with a Native
@@ -1457,6 +1459,45 @@ class WordDetailBinder(
                 ctx.getString(R.string.word_detail_mt_banner)
             else -> null
         }
+
+        // Compact context line under the header: the first usable sense in
+        // the language the page actually displays, plus any level labels
+        // the entry carries. Omitted cleanly when the pref is off or the
+        // entry has no usable gloss / level.
+        val showContextGloss = runCatching {
+            Prefs(ctx.applicationContext).showContextGloss
+        }.getOrDefault(true)
+        val contextGloss = if (showContextGloss) {
+            val contextSenses: List<ContextGloss.Sense> = if (isTargetDriven) {
+                nativeTargetSenses.orEmpty().map { target ->
+                    ContextGloss.Sense(target.pos, target.glosses.joinToString("; "))
+                }
+            } else {
+                flatSenses.mapIndexedNotNull { idx, sense ->
+                    if (sense.targetDefinitions.isEmpty()) return@mapIndexedNotNull null
+                    val target = targetByOrd?.get(idx)
+                    val glosses = target?.glosses
+                        ?: translatedDefs?.getOrNull(idx)?.let { listOf(it) }
+                        ?: sense.targetDefinitions
+                    ContextGloss.Sense(target?.pos ?: sense.partsOfSpeech, glosses.joinToString("; "))
+                }
+            }
+            ContextGloss.pickGloss(contextSenses)
+        } else {
+            null
+        }
+        val contextLevelLabels = if (showContextGloss) {
+            ContextGloss.jlptLevels(primary.jlpt).map {
+                ctx.getString(R.string.word_context_gloss_jlpt, it)
+            }
+        } else {
+            emptyList()
+        }
+        addHeaderBlock(
+            content, primary, sourceLangId, display, inflectedForms,
+            contextGloss = contextGloss,
+            contextLevelLabels = contextLevelLabels,
+        )
         if (mtBannerText != null) addMachineTranslatedBanner(content, mtBannerText)
 
         val definitionsSuffix = if (numSenses > 1)
@@ -1968,6 +2009,8 @@ class WordDetailBinder(
         sourceLangId: SourceLangId,
         display: HeadwordDisplay,
         inflectedForms: List<InflectedForm>,
+        contextGloss: String? = null,
+        contextLevelLabels: List<String> = emptyList(),
     ) {
         val written = display.written
         val readingRows = entry.orderedReadingRows(readingHint)
@@ -2065,10 +2108,35 @@ class WordDetailBinder(
             block.addView(readingsFlow)
         }
 
-        // Badges: Common pill, star rating, and — resolved asynchronously —
-        // the "already in Anki" deck pill. Built unconditionally as a wrapping
-        // FlowLayout so a word that is ONLY in a deck still has a row to attach
-        // to, and a long deck name wraps to a second line instead of clipping.
+        // Compact "meaning in this line" line under the word/reading, above
+        // the full entries. One line, ellipsized if a narrow card still runs
+        // out of room; omitted cleanly when the entry has no usable gloss.
+        if (!contextGloss.isNullOrBlank()) {
+            block.addView(TextView(ctx).apply {
+                text = contextGloss
+                setTextColor(ctx.themeColor(R.attr.ptText))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                includeFontPadding = false
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                contentDescription = ctx.getString(R.string.word_context_gloss_label) +
+                    ": " + contextGloss
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).also {
+                    it.topMargin = dp(6)
+                    it.bottomMargin = dp(2)
+                }
+            })
+        }
+
+        // Badges: level chips, Common pill, star rating, frequency chips and
+        // — resolved asynchronously — the "already in Anki" deck pill. Built
+        // unconditionally as a wrapping FlowLayout so a word that is ONLY in
+        // a deck still has a row to attach to, and a long deck name wraps to
+        // a second line instead of clipping.
         val badgeRow = FlowLayout(ctx).apply {
             lineSpacingPx = dp(4)
             layoutParams = LinearLayout.LayoutParams(
@@ -2076,6 +2144,7 @@ class WordDetailBinder(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).also { it.topMargin = dp(8) }
         }
+        for (levelLabel in contextLevelLabels) badgeRow.addView(buildLevelChip(levelLabel))
         if (isCommon) badgeRow.addView(buildCommonPill())
         if (freqStars > 0) badgeRow.addView(buildStarRow(freqStars))
         // Imported-dictionary frequency chips take their colours from the
@@ -2631,6 +2700,27 @@ class WordDetailBinder(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).also { it.marginEnd = dp(6) }
         }
+
+    /** Compact JLPT level chip beside the other header badges: a passive
+     *  label (never a tap target), same 4dp corners as a neutral frequency
+     *  chip, accent ink so level reads first in the badge row. */
+    private fun buildLevelChip(label: String): TextView = TextView(ctx).apply {
+        text = label
+        setTextColor(ctx.themeColor(R.attr.ptAccent))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(10), dp(3), dp(10), dp(3))
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(ctx.themeColor(R.attr.ptSurface))
+            cornerRadius = dp(4).toFloat()
+        }
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).also { it.marginEnd = dp(6) }
+    }
 
     /**
      * Five-star row. Filled stars (U+2605) are tinted with [R.attr.ptAccent];

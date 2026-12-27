@@ -274,6 +274,15 @@
             android:theme="@style/Theme.Huabi"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Session recap (game sessions F3/F4): opened from the word log's
+             "Last session" card, and later from the quick menu. -->
+        <activity
+            android:name=".ui.recap.SessionRecapActivity"
+            android:exported="false"
+            android:label="@string/recap_title"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.Huabi" />
+
         <!-- Camera tool, launched from Settings → Tools. Follows auto-rotate
              via the standard recreation flow (no configChanges): rotation
              rebuilds the camera + session so OCR always sees gravity-upright

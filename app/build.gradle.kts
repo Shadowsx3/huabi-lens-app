@@ -105,8 +105,8 @@ android {
         applicationId = "com.huabi.lens"
         minSdk = 29
         targetSdk = 36
-        versionCode = 29
-        versionName = "4.4.0-huabi.1"
+        versionCode = 30
+        versionName = "4.5.0-huabi.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

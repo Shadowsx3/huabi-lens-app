@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sesiones de juego y resumen de la sesión (Huabi Lens). -->
+    <string name="recap_title">Resumen de la sesión</string>
+    <string name="recap_card_title">Última sesión</string>
+    <string name="recap_card_open">Abrir resumen</string>
+    <string name="recap_card_summary">%1$s · Capturas %2$d · Palabras %3$d · Consultas %4$d</string>
+    <string name="recap_card_empty">Aún no hay sesiones. Consulta una palabra o captura una línea y aparecerá aquí.</string>
+    <string name="recap_header_title">Esta sesión</string>
+    <string name="recap_session_active">En curso</string>
+    <string name="recap_session_finished">Finalizada</string>
+    <string name="recap_stat_duration">Duración</string>
+    <string name="recap_stat_captures">Capturas</string>
+    <string name="recap_stat_words">Palabras únicas</string>
+    <string name="recap_stat_lookups">Consultas totales</string>
+    <string name="recap_words_title">Palabras para guardar</string>
+    <string name="recap_empty_no_lookups">Aún no hay consultas. Las palabras que consultes mientras juegas aparecerán aquí.</string>
+    <string name="recap_empty_no_session">Aún no hay sesiones. Consulta una palabra o captura una línea y tu resumen aparecerá aquí.</string>
+    <string name="recap_word_lookups">×%1$d</string>
+    <string name="recap_state_new">Nueva</string>
+    <string name="recap_state_learning">Aprendiendo</string>
+    <string name="recap_state_reviewing">Repasando</string>
+    <string name="recap_state_known">Conocida</string>
+    <string name="recap_state_ignored">Ignorada</string>
+    <string name="recap_action_learning">Aprendiendo</string>
+    <string name="recap_action_known">Conocida</string>
+    <string name="recap_action_ignore">Ignorar</string>
+    <string name="recap_action_done">Listo</string>
+    <string name="recap_action_show_all">Mostrar las %1$d palabras</string>
+    <string name="recap_saved_notice">Guardada como %1$s: %2$s</string>
+    <string name="recap_duration_hm">%1$d h %2$d min</string>
+    <string name="recap_duration_m">%1$d min</string>
+    <string name="recap_duration_under_minute">&lt;1 min</string>
+</resources>

@@ -61,7 +61,7 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:textColor">?attr/ptText</item>
-        <item name="android:fontFamily">@font/zen_maru_gothic_regular</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="materialSwitchStyle">@style/Widget.Huabi.MaterialSwitch</item>
     </style>
 
@@ -104,7 +104,7 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:textColor">?attr/ptText</item>
-        <item name="android:fontFamily">@font/zen_maru_gothic_regular</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="materialSwitchStyle">@style/Widget.Huabi.MaterialSwitch</item>
     </style>
 
@@ -231,7 +231,7 @@
         <item name="backgroundTint">?attr/ptAccent</item>
         <item name="android:textColor">?attr/ptAccentOn</item>
         <item name="android:textSize">16sp</item>
-        <item name="android:fontFamily">@font/zen_maru_gothic_bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">0.01</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
@@ -264,7 +264,7 @@
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">?attr/ptText</item>
         <item name="android:textStyle">normal</item>
-        <item name="android:fontFamily">@font/zen_maru_gothic_bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
     <!-- The label above a text field (Widget.Huabi.TextField): a
@@ -285,7 +285,7 @@
         <item name="android:textColor">?attr/ptTextMuted</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:letterSpacing">0.09</item>
-        <item name="android:fontFamily">@font/zen_maru_gothic_bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
     <style name="Text.PT.RowValue" parent="">
@@ -304,7 +304,7 @@
     <style name="Text.PT.MetaLabel" parent="">
         <item name="android:textSize">11.5sp</item>
         <item name="android:textColor">?attr/ptTextMuted</item>
-        <item name="android:fontFamily">@font/zen_maru_gothic_bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:background">@drawable/bg_meta_chip</item>
         <item name="android:paddingHorizontal">8dp</item>
         <item name="android:paddingVertical">2dp</item>
@@ -315,7 +315,7 @@
     <style name="Text.PT.FeatureTitle" parent="">
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">?attr/ptText</item>
-        <item name="android:fontFamily">@font/zen_maru_gothic_bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:lineSpacingMultiplier">1.3</item>
     </style>
 

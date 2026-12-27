@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 緊湊查詞卡片中單行釋義的無障礙標籤。 -->
+    <string name="word_context_gloss_label">此句中的意思</string>
+    <!-- JLPT 等級標籤，%1$d 為等級數字（1 = N1 ... 5 = N5）。 -->
+    <string name="word_context_gloss_jlpt">JLPT N%1$d</string>
+</resources>

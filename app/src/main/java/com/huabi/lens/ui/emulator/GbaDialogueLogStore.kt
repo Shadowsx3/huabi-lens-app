@@ -95,8 +95,19 @@ object GbaDialogueLogStore {
         obj.put("words", JSONArray().apply { entry.words.forEach { put(wordJson(it)) } })
         obj.put("grammarNotes", JSONArray().apply { entry.grammarNotes.forEach { put(grammarJson(it)) } })
         obj.put("sourcePieces", JSONArray().apply { entry.sourcePieces.forEach { put(pieceJson(it)) } })
+        if (entry.sentences.isNotEmpty()) {
+            obj.put("sentences", JSONArray().apply { entry.sentences.forEach { put(sentenceJson(it)) } })
+        }
         return obj
     }
+
+    private fun sentenceJson(sentence: GbaSentenceUnit): JSONObject = JSONObject()
+        .put("id", sentence.id)
+        .put("text", clamp(sentence.text))
+        .put("tokenIds", JSONArray().apply { sentence.tokenIds.sorted().forEach { put(it) } })
+        .put("translationFailed", sentence.translationFailed)
+        .put("pieces", JSONArray().apply { sentence.pieces.forEach { put(pieceJson(it)) } })
+        .apply { sentence.translation?.let { put("translation", clamp(it)) } }
 
     private fun entryFromJson(obj: JSONObject): GbaDialogLogEntry {
         val words = ArrayList<GbaWordChip>()
@@ -120,6 +131,39 @@ object GbaDialogueLogStore {
                 )
             }
         }
+        val sentences = ArrayList<GbaSentenceUnit>()
+        obj.optJSONArray("sentences")?.let { array ->
+            for (i in 0 until array.length()) {
+                val s = array.optJSONObject(i) ?: continue
+                val ids = LinkedHashSet<Int>()
+                s.optJSONArray("tokenIds")?.let { idArray ->
+                    for (j in 0 until idArray.length()) ids.add(idArray.optInt(j))
+                }
+                val sentencePieces = ArrayList<GbaTextAnalyzer.SourcePiece>()
+                s.optJSONArray("pieces")?.let { pieceArray ->
+                    for (j in 0 until pieceArray.length()) {
+                        val piece = pieceArray.optJSONObject(j) ?: continue
+                        sentencePieces.add(
+                            GbaTextAnalyzer.SourcePiece(
+                                text = piece.optString("text"),
+                                reading = piece.optString("reading").ifEmpty { null },
+                                tokenId = if (piece.has("tokenId") && !piece.isNull("tokenId")) piece.optInt("tokenId") else null,
+                            ),
+                        )
+                    }
+                }
+                sentences.add(
+                    GbaSentenceUnit(
+                        id = s.optInt("id", i),
+                        text = s.optString("text"),
+                        pieces = sentencePieces,
+                        tokenIds = ids,
+                        translation = if (s.has("translation") && !s.isNull("translation")) s.optString("translation") else null,
+                        translationFailed = s.optBoolean("translationFailed"),
+                    ),
+                )
+            }
+        }
         return GbaDialogLogEntry(
             id = obj.optInt("id"),
             sourceText = obj.optString("sourceText"),
@@ -132,6 +176,7 @@ object GbaDialogueLogStore {
             words = words,
             grammarNotes = grammar,
             sourcePieces = pieces,
+            sentences = sentences,
         )
     }
 

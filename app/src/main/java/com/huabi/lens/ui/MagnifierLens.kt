@@ -2017,6 +2017,134 @@ class MagnifierLens(
         /** Where the definitions document's view lives. */
         private val documentSlot = FrameLayout(ctx)
 
+        // ── Compact context strip (F9) ───────────────────────────────────
+        // One-line "meaning in this line" gloss with compact level /
+        // frequency chips, sitting above the full word rows. It is GONE
+        // whenever the word has neither a usable gloss nor chip data (and
+        // whenever the user turns the pref off), so existing layouts and
+        // tests with empty senses are untouched.
+        private val contextChipRow = FlowLayout(context).apply {
+            lineSpacingPx = dp(3f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+        }
+        private val contextGlossView = TextView(context).apply {
+            setTextColor(panelPrimaryText)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            includeFontPadding = false
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).also { it.topMargin = dp(4f) }
+        }
+        private val contextStrip = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14f), dp(8f), dp(14f), dp(6f))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(RetroPopupUi.argb(retroStyle.panelSoft))
+            }
+            addView(contextChipRow)
+            addView(contextGlossView)
+            addView(View(context).apply {
+                setBackgroundColor(ctx.themeColor(R.attr.ptDivider))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(1f).coerceAtLeast(1),
+                ).also { it.topMargin = dp(6f) }
+            })
+            visibility = GONE
+        }
+
+        /** True while the strip carries the primary row's Common / stars /
+         *  frequency chips: the row's own repeated meta line is suppressed
+         *  for that bind so the compact card never shows them twice. */
+        private var stripOwnsMeta = false
+
+        private fun buildContextChip(chip: ContextGloss.Chip): TextView {
+            val textColor = when (chip.kind) {
+                ContextGloss.ChipKind.LEVEL, ContextGloss.ChipKind.STARS ->
+                    context.themeColor(R.attr.ptAccent)
+                else -> panelPrimaryText
+            }
+            return TextView(context).apply {
+                text = chip.text
+                setTextColor(textColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                typeface = Typeface.DEFAULT_BOLD
+                includeFontPadding = false
+                gravity = Gravity.CENTER_VERTICAL
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(dp(7f), dp(3f), dp(7f), dp(3f))
+                background = RetroPopupUi.outlined(
+                    context,
+                    fill = RetroPopupUi.argb(retroStyle.panel),
+                    ink = RetroPopupUi.argb(retroStyle.ink),
+                    radiusDp = 6f,
+                    strokeDp = 1.25f,
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).also {
+                    it.marginEnd = dp(5f)
+                    it.bottomMargin = dp(2f)
+                }
+            }
+        }
+
+        /** Rebuild the context strip from [section]'s word data. Pure
+         *  formatting: [ContextGloss] decides the gloss and chip labels;
+         *  nothing here touches the network or the dictionary. */
+        private fun syncContextStrip(section: LensSection) {
+            val enabled = runCatching {
+                Prefs(context.applicationContext).showContextGloss
+            }.getOrDefault(true)
+            if (!enabled) {
+                stripOwnsMeta = false
+                contextStrip.visibility = GONE
+                return
+            }
+            val data = section.data
+            val gloss = ContextGloss.pickGlossFromDisplays(data.senses)
+            val levelLabels = ContextGloss.kanjiLevel(data.characters)
+                ?.let { listOf(context.getString(R.string.word_context_gloss_jlpt, it)) }
+                .orEmpty()
+            val commonLabel = if (data.isCommon) {
+                context.getString(R.string.word_detail_common)
+            } else {
+                null
+            }
+            val chips = ContextGloss.chips(
+                levelLabels = levelLabels,
+                commonLabel = commonLabel,
+                freqScore = data.freqScore,
+                frequencies = data.frequencies,
+                maxFrequencyChips = 2,
+            )
+            contextChipRow.removeAllViews()
+            for (chip in chips) contextChipRow.addView(buildContextChip(chip))
+            contextChipRow.visibility = if (chips.isEmpty()) GONE else VISIBLE
+            contextGlossView.text = gloss
+            contextGlossView.visibility = if (gloss == null) GONE else VISIBLE
+            contextGlossView.contentDescription = gloss?.let {
+                context.getString(R.string.word_context_gloss_label) + ": " + it
+            }
+            stripOwnsMeta = chips.isNotEmpty()
+            contextStrip.visibility = if (chips.isNotEmpty() || gloss != null) VISIBLE else GONE
+        }
+
+        /** Height the context strip adds above the document slot, in scroll
+         *  content coordinates. Zero while the strip is hidden. */
+        private fun contextTopOffset(): Int =
+            if (contextStrip.visibility == VISIBLE) contextStrip.height else 0
+
         /** One row of the lens: a section, and where it stands among them
          *  (null for the tapped unit, else its index among the secondaries,
          *  which is what the owners' callbacks take). */
@@ -2160,8 +2288,17 @@ class MagnifierLens(
                 }
             },
             describe = { item ->
-                val data = withTranslation(item.section.data, sectionSentence(item.section))
+                val translatedData = withTranslation(item.section.data, sectionSentence(item.section))
                 val owner = item.secondary == null
+                // The compact context strip above the rows already shows the
+                // primary word's Common / stars / frequency chips; suppress
+                // the row's duplicate meta line for that bind only. Every
+                // other field (senses, tabs, characters, ...) is untouched.
+                val data = if (owner && stripOwnsMeta) {
+                    translatedData.copy(isCommon = false, freqScore = 0, frequencies = emptyList())
+                } else {
+                    translatedData
+                }
                 val isJapanese = Prefs(context.applicationContext).sourceLangId ==
                     com.huabi.lens.language.SourceLangId.JA
                 val posLabels = data.senses.flatMap { it.pos }.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
@@ -2298,13 +2435,34 @@ class MagnifierLens(
          *  ([LensScroll.Reveal]); null for none. */
         private var pendingReveal: String? = null
 
+        /** The definitions body: the compact context strip above the
+         *  document's slot, stacked so the strip takes its own height only
+         *  while visible. */
+        private val bodyColumn = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(
+                contextStrip,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+            addView(
+                documentSlot,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+
         /** The scroll's single child: the loading body and the document's
-         *  slot. Keeping the ScrollView as the ONE scroller preserves the
+         *  column. Keeping the ScrollView as the ONE scroller preserves the
          *  stick-scroll repeater and the clip/translation grow animation. */
         private val bodyContainer = FrameLayout(ctx).apply {
             addView(loadingContent)
             addView(
-                documentSlot,
+                bodyColumn,
                 LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT),
             )
         }
@@ -2376,7 +2534,8 @@ class MagnifierLens(
                 applyBodyPadding()
             }
             pendingReveal?.let { id ->
-                list.rowTop(id)?.let { top ->
+                list.rowTop(id)?.let { rowTop ->
+                    val top = rowTop + contextTopOffset()
                     pendingReveal = null
                     // The report has just resized the document; the scroll
                     // clamps to the content it has laid out, so the offset
@@ -2413,6 +2572,10 @@ class MagnifierLens(
             pendingReveal = null
             docCursor = null
             grammarTabOpen = false
+            stripOwnsMeta = false
+            contextStrip.visibility = GONE
+            contextChipRow.removeAllViews()
+            contextGlossView.text = ""
             list.clear()
         }
 
@@ -2693,9 +2856,10 @@ class MagnifierLens(
             // The definitions: a page can't be measured synchronously, so
             // this is its own reported height (the report re-runs
             // [MagnifierLens.fitHeightToContent], so the card converges
-            // though the number arrives late). Measured through the slot,
-            // which also holds the notice when no page can draw.
-            val body = if (mode == Mode.DEFINITIONS && loadingContent.visibility == GONE) documentSlot else loadingContent
+            // though the number arrives late). Measured through the body
+            // column, which layers the compact context strip over the slot
+            // (the notice stands in the slot when no page can draw).
+            val body = if (mode == Mode.DEFINITIONS && loadingContent.visibility == GONE) bodyColumn else loadingContent
             body.measure(
                 MeasureSpec.makeMeasureSpec(cardW - 2 * bodyEdgeBufferPx, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
@@ -3221,6 +3385,10 @@ class MagnifierLens(
                 next.secondaries.forEachIndexed { i, sec -> items += LensItem(sec, i) }
             }
 
+            // The compact "meaning in this line" strip sits above the rows.
+            // It is GONE whenever the primary section has no usable gloss
+            // or chip data, leaving the rows' layout unchanged.
+            syncContextStrip(next.primary)
             // The loading body stands until the rows have pixels
             // ([onDocumentLayout]); from the magnifier there is none to hold.
             if (!fromLoading) loadingContent.visibility = GONE
@@ -3599,15 +3767,20 @@ class MagnifierLens(
                 SheetNavGeometry.Dir.RIGHT -> DocNav.Dir.RIGHT
             }
             val next = DocNav.next(list.targets, cur, docDir, navRtl) ?: return
+            val stripOffset = contextTopOffset()
             if (next.rowId != cur.rowId) {
-                list.rowTop(next.rowId)?.let { definitionsScroll.smoothScrollTo(0, it) }
+                list.rowTop(next.rowId)?.let {
+                    definitionsScroll.smoothScrollTo(0, it + stripOffset)
+                }
             } else {
                 val span = list.revealSpan(next)
                 val top = definitionsScroll.scrollY
-                if (span.first < top) {
-                    definitionsScroll.smoothScrollTo(0, span.first)
-                } else if (span.last > top + definitionsScroll.height) {
-                    definitionsScroll.smoothScrollTo(0, span.last - definitionsScroll.height)
+                val first = span.first + stripOffset
+                val last = span.last + stripOffset
+                if (first < top) {
+                    definitionsScroll.smoothScrollTo(0, first)
+                } else if (last > top + definitionsScroll.height) {
+                    definitionsScroll.smoothScrollTo(0, last - definitionsScroll.height)
                 }
             }
             setCursor(pill = false, doc = next.rowId to next.act)

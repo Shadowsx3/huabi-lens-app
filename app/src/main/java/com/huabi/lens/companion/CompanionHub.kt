@@ -4,7 +4,9 @@ import android.content.Context
 import android.util.Log
 import com.huabi.lens.Prefs
 import com.huabi.lens.model.TranslationResult
+import com.huabi.lens.session.GameSessionStore
 import com.huabi.lens.sluka.SlukaStore
+import com.huabi.lens.vocab.states.WordStateActions
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -133,6 +135,14 @@ object CompanionHub {
         if (logChanged) {
             updatedAt = System.currentTimeMillis()
             scheduleSave(app)
+        }
+        // Game session bookkeeping (roadmap F3): a capture with readable text
+        // counts toward the current game session. Separate from the companion
+        // log and best-effort, so a session write never disrupts a capture.
+        if (result.originalText.isNotBlank()) {
+            runCatching {
+                GameSessionStore.recordCapture(app, sourceLang = src, targetLang = tgt, nowMs = now)
+            }.onFailure { Log.w(TAG, "could not record game session capture: ${it.message}") }
         }
         val path = result.screenshotPath
         if (!path.isNullOrBlank()) {
@@ -434,6 +444,22 @@ object CompanionHub {
         }
         updatedAt = now
         scheduleSave(app)
+        // Game session bookkeeping (roadmap F3): every logged word lookup
+        // counts once toward the current game session, separate from the
+        // companion log and best-effort so a session write never breaks it.
+        runCatching {
+            val sessionWord = lookupForm.ifBlank { word }
+            val localStatus = WordStateActions.entryOf(app, sourceLang, sessionWord)?.status?.name
+                ?: com.huabi.lens.reader.study.KnowledgeStatus.NEW.name
+            GameSessionStore.recordLookup(
+                context = app,
+                word = sessionWord,
+                reading = reading,
+                status = localStatus,
+                sourceLang = sourceLang,
+                targetLang = targetLang,
+            )
+        }.onFailure { Log.w(TAG, "could not record game session lookup: ${it.message}") }
     }
 
     /** Reflect a status grade made on the companion page in the word log

@@ -147,6 +147,8 @@ object GbaTextAnalyzer {
         val lines: List<GamePieceLine> = emptyList(),
         /** Index of the screen panel (dual-screen top/bottom or left/right) this piece belongs to. */
         val panel: Int = 0,
+        /** OCR confidence 0..1 for this line, or 0 when unavailable. */
+        val confidence: Float = 0f,
     )
 
     private data class ItemResult(
@@ -830,18 +832,58 @@ object GbaTextAnalyzer {
         }
         val lineConfidences = result.groups.flatMap { it.lines }.map { it.confidence }.filter { it > 0f }
         val avgConfidence = if (lineConfidences.isEmpty()) -1f else lineConfidences.average().toFloat()
+        val dominantLineHeight = result.groups.flatMap { it.lines }
+            .maxOfOrNull { it.bounds.height() } ?: 0
         val pieces = ArrayList<GamePiece>()
         for (group in result.groups) {
-            val linePieces = dedupeGroupLines(group.lines)
-            if (linePieces.isEmpty()) {
-                cleanGameItem(group.text).takeIf { it.isNotBlank() }?.let { text ->
-                    val rect = android.graphics.Rect(group.bounds)
-                    pieces.add(GamePiece(text, rect, listOf(GamePieceLine(text, rect))))
+            if (BuildConfig.DEBUG) {
+                group.lines.forEach { line ->
+                    android.util.Log.d(
+                        "GbaOcrLine",
+                        "conf=${"%.2f".format(line.confidence)} h=${line.bounds.height()} " +
+                            "text=${line.text.take(40)}",
+                    )
                 }
+            }
+            val rawPieces = dedupeGroupLines(group.lines)
+            val frameHeight = bitmap.height.coerceAtLeast(1)
+            val linePieces = rawPieces.filterNot { piece ->
+                isDecorativeOcrNoise(piece.text) ||
+                    isLowConfidenceNoise(piece, dominantLineHeight) ||
+                    isTinyEdgeFragment(piece, dominantLineHeight, frameHeight)
+            }
+            if (rawPieces.isEmpty()) {
+                cleanGameItem(group.text)
+                    .takeIf { it.isNotBlank() && !isDecorativeOcrNoise(it) }
+                    ?.let { text ->
+                        val rect = android.graphics.Rect(group.bounds)
+                        pieces.add(GamePiece(text, rect, listOf(GamePieceLine(text, rect))))
+                    }
                 continue
             }
+            if (linePieces.isEmpty()) continue
             if (linePieces.size == 1) {
                 pieces.add(linePieces[0])
+                continue
+            }
+            if (shouldMergeWrappedGroup(linePieces)) {
+                val mergedText = linePieces.joinToString("\n") { it.text.trim() }
+                val bounds = android.graphics.Rect(
+                    linePieces.minOf { it.bounds.left },
+                    linePieces.minOf { it.bounds.top },
+                    linePieces.maxOf { it.bounds.right },
+                    linePieces.maxOf { it.bounds.bottom },
+                )
+                val confidences = linePieces.map { it.confidence }.filter { it > 0f }
+                val mergedConfidence = if (confidences.isEmpty()) 0f else confidences.average().toFloat()
+                pieces.add(
+                    GamePiece(
+                        text = mergedText,
+                        bounds = bounds,
+                        lines = linePieces.flatMap { it.lines },
+                        confidence = mergedConfidence,
+                    ),
+                )
                 continue
             }
             val pendingProse = ArrayList<GamePiece>()
@@ -998,6 +1040,92 @@ object GbaTextAnalyzer {
     }
 
     /**
+     * True when the lines of one OCR group are a wrapped dialogue paragraph
+     * (e.g. "誰か……誰かが" + "やったことにするんだ") rather than separate
+     * stacked menu choices ("はじめから" + "ホームページごっこ"). A long line
+     * or a line ending mid-sentence/on an ellipsis marks prose; a closing
+     * sentence only on the final line does too. Keeping those lines in one
+     * item makes the sentence tab translate the whole utterance instead of
+     * two fragments.
+     */
+    private fun shouldMergeWrappedGroup(lines: List<GamePiece>): Boolean =
+        shouldMergeWrappedTexts(lines.map { it.text })
+
+    internal fun shouldMergeWrappedTextsForTest(lines: List<String>): Boolean =
+        shouldMergeWrappedTexts(lines)
+
+    private fun shouldMergeWrappedTexts(rawLines: List<String>): Boolean {
+        if (rawLines.size < 2) return false
+        val texts = rawLines.map { it.trim() }.filter { it.isNotEmpty() }
+        if (texts.size < 2) return false
+        val anyLong = texts.any { line ->
+            line.count { !it.isWhitespace() } > SHORT_LINE_MAX_CHARS
+        }
+        val continues = texts.dropLast(1).any { line ->
+            !endsSentenceLine(line) && endsMidSentenceOcr(line)
+        }
+        val onlyFinalClosed = endsSentenceLine(texts.last()) &&
+            texts.dropLast(1).none { endsSentenceLine(it) }
+        return anyLong || continues || onlyFinalClosed
+    }
+
+    private fun isTinyEdgeFragment(
+        piece: GamePiece,
+        dominantLineHeight: Int,
+        frameHeight: Int,
+    ): Boolean = isTinyEdgeFragmentText(
+        text = piece.text,
+        height = piece.bounds.height(),
+        dominantLineHeight = dominantLineHeight,
+        centerY = (piece.bounds.top + piece.bounds.bottom) / 2,
+        frameHeight = frameHeight,
+    )
+
+    internal fun isTinyEdgeFragmentForTest(
+        text: String,
+        height: Int,
+        dominantLineHeight: Int,
+        centerY: Int,
+        frameHeight: Int,
+    ): Boolean = isTinyEdgeFragmentText(text, height, dominantLineHeight, centerY, frameHeight)
+
+    /**
+     * Small kana/kanji fragments hugging the top or bottom screen edge (or
+     * tiny enough to be a fraction of real game text) are decorative border
+     * misreads. Keeping them out before rows are assembled stops a top frame
+     * from turning into a sentence of random kana. Real small labels that
+     * carry digits/Latin/punctuation, or sit in the body of the screen at
+     * normal label size, are preserved.
+     */
+    private fun isTinyEdgeFragmentText(
+        text: String,
+        height: Int,
+        dominantLineHeight: Int,
+        centerY: Int,
+        frameHeight: Int,
+    ): Boolean {
+        if (dominantLineHeight <= 0 || frameHeight <= 0 || height <= 0) return false
+        val compact = text.filterNot { it.isWhitespace() }
+        if (compact.isEmpty()) return true
+        if (height >= dominantLineHeight * 0.55f) return false
+        if (compact.length > 4) return false
+        if (compact.any { it !in '\u3040'..'\u30ff' && it !in '\u4e00'..'\u9fff' && it !in '\u3400'..'\u4dbf' }) {
+            return false
+        }
+        val nearEdge = centerY < frameHeight * 0.18f || centerY > frameHeight * 0.82f
+        return nearEdge || height < dominantLineHeight * 0.35f
+    }
+
+    private fun endsMidSentenceOcr(text: String): Boolean {
+        val t = text.trimEnd()
+        if (t.isEmpty()) return false
+        if (t.endsWith("…") || t.endsWith("...") || t.endsWith("‥")) return true
+        val last = t.last()
+        if (last in "、，,：:;；「『（(【[〈《“") return true
+        return last in "のをにはがでとおへやてばしも"
+    }
+
+    /**
      * Dedupe overlapping OCR fragments of the same visual box (outlined or
      * glowing game text often yields a full line plus a shorter fragment box
      * on the same row) and strip menu-bullet misreads. Genuinely separate
@@ -1015,6 +1143,7 @@ object GbaTextAnalyzer {
                     text,
                     rect,
                     listOf(GamePieceLine(text, rect, chars)),
+                    confidence = line.confidence,
                 ) to line.confidence
             }
         }
@@ -1091,12 +1220,196 @@ object GbaTextAnalyzer {
         return if (out.any { it != null }) out.toList() else emptyList()
     }
 
-    /** Strip OCR misreads of small menu bullets/checkboxes at the edges. */
+    private const val EDGE_BULLETS = "□■▪▫●○◎◇◆▶►▸▹▻◀◁◂◃✓✔》〉›»→⇒➤➢"
+    private const val LEADING_ARROWS = "▶►▸▹▻◀◁◂◃》〉›»→⇒➤➢>≫"
+
+    private fun isCjkChar(c: Char): Boolean =
+        c in '\u3040'..'\u30ff' || c in '\u4e00'..'\u9fff' ||
+            c in '\u3400'..'\u4dbf' || c in '\uac00'..'\ud7a3'
+
+    private fun isHiraganaOrHan(c: Char): Boolean =
+        c in '\u3040'..'\u309f' || c in '\u4e00'..'\u9fff' || c in '\u3400'..'\u4dbf'
+
+    /**
+     * Strip OCR misreads of small menu bullets, checkboxes and the selection
+     * cursor at the edges. Game menus draw a small triangle or arrow before
+     * the selected row; OCR reads it as a punctuation arrow ("》"), "D", "b"
+     * or a stray checkbox, which then breaks tokenization and translation
+     * ("》はじめから" translated as "> from the beginning."). A leading D is
+     * only treated as the cursor when it sits before Japanese text (space or
+     * punctuation separated, or directly before hiragana/kanji), so English
+     * lines like "Do it" or "Dr. Mario" stay intact.
+     */
     private fun cleanGameItem(raw: String): String {
-        val cleaned = cleanOcrText(raw)
+        var cleaned = cleanOcrText(raw)
         if (cleaned.isEmpty()) return cleaned
-        val edge = "□■▪▫●○◎◇◆▶►▸▹✓✔"
-        return cleaned.trim { it in edge || it.isWhitespace() }
+        cleaned = cleaned.trim { it in EDGE_BULLETS || it.isWhitespace() }
+        var changed = true
+        while (changed && cleaned.isNotEmpty()) {
+            changed = false
+            val first = cleaned.first()
+            if (first in LEADING_ARROWS) {
+                cleaned = cleaned.drop(1).trimStart()
+                changed = true
+                continue
+            }
+            if (first == 'レ' || first == 'ト') {
+                val next = cleaned.getOrNull(1)
+                if (next != null && isHiraganaOrHan(next)) {
+                    cleaned = cleaned.drop(1).trimStart()
+                    changed = true
+                    continue
+                }
+            }
+            if (first == 'D' || first == 'd') {
+                val rest = cleaned.drop(1)
+                val after = rest.trimStart()
+                val next = after.firstOrNull()
+                val separated = rest.isEmpty() || rest.first().isWhitespace() ||
+                    rest.first() in ".:)-|]"
+                val cursor = next != null && if (separated) {
+                    isCjkChar(next)
+                } else {
+                    // Directly attached D before Japanese text ("Dはじめから").
+                    // Exclude katakana so labels like "Dボタン" survive.
+                    isHiraganaOrHan(next)
+                }
+                if (cursor) {
+                    cleaned = after
+                    changed = true
+                    continue
+                }
+            }
+        }
+        cleaned = cleaned.trim { it in EDGE_BULLETS || it.isWhitespace() }
+        return repairOcrJapanese(cleaned)
+    }
+
+    /**
+     * Small, conservative repairs for high-frequency OCR slips seen on pixel
+     * fonts: a menu cursor misread as a leading kana (じ/し/レ) before a known
+     * word, and dakuten moved/added on こ in common words (おとごのこ ->
+     * おとこのこ, おんなのご -> おんなのこ). Without this, "おんなのご!" has no
+     * dictionary entry and machine translation invents nonsense ("shhhh").
+     */
+    private fun repairOcrJapanese(text: String): String {
+        if (text.isEmpty()) return text
+        var out = text
+        val known = listOf(
+            "おとこのこ", "おんなのこ", "おとごのこ", "おとこのご", "おんなのご",
+            "はじめから", "つづきから", "おわる", "つづける",
+        )
+        for (word in known) {
+            for (prefix in listOf("じ", "し", "レ", "ト")) {
+                val bad = prefix + word
+                if (out.startsWith(bad)) {
+                    val next = out.getOrNull(bad.length)
+                    if (next == null || next in "！!…。？?") {
+                        out = out.removePrefix(prefix)
+                        break
+                    }
+                }
+            }
+        }
+        return out
+            .replace("おとごのこ", "おとこのこ")
+            .replace("おとこのご", "おとこのこ")
+            .replace("おんなのご", "おんなのこ")
+            .replace("おなまえをどうそ", "おなまえをどうぞ")
+            .replace("ホームページだっこ", "ホームページごっこ")
+            .replace("ほーむぺーじだっこ", "ほーむぺーじごっこ")
+    }
+
+    internal fun cleanGameItemForTest(raw: String): String = cleanGameItem(raw)
+
+    /**
+     * Decorative game frames and background tiles occasionally OCR as a
+     * short run of kana/kanji (border patterns like "いきき記き記き記" or
+     * "学学恋"). These are not dialogue: drop lines with repeated bigrams, a
+     * single kana dominating an unpunctuated run, or short kanji-only
+     * fragments containing an adjacent duplicate (Japanese writes
+     * reduplication with 々, not doubled kanji). Real sentences have
+     * punctuation, common particles and varied glyphs, so they survive.
+     */
+    internal fun isDecorativeOcrNoise(text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty()) return true
+        val compact = t.filterNot { it.isWhitespace() }
+        if (compact.isEmpty()) return true
+        if (compact.none { it.isLetterOrDigit() }) return true
+        // A lone lowercase Latin letter ("r", "t") is almost always an OCR
+        // speck from artwork, not a game label. Filtering it keeps a textless
+        // cutscene from flipping a Japanese game to "English" with "r".
+        if (compact.length == 1 && compact[0] in 'a'..'z') return true
+        val hasPunctuation = compact.any { it in "。、！？!?.,:;「」『』（）()…" }
+        val kana = compact.count { it in '\u3040'..'\u30ff' }
+        val han = compact.count { it in '\u4e00'..'\u9fff' || it in '\u3400'..'\u4dbf' }
+        val latin = compact.count { it in 'A'..'Z' || it in 'a'..'z' }
+        if (!hasPunctuation && latin == 0 && kana == 0 && han in 1..4) {
+            val cjk = compact.filter { it in '\u4e00'..'\u9fff' || it in '\u3400'..'\u4dbf' }
+            if (cjk.zipWithNext().any { (a, b) -> a == b }) return true
+        }
+        if (!hasPunctuation && compact.length >= 5) {
+            val cjkRun = compact.filter {
+                it in '\u3040'..'\u30ff' || it in '\u4e00'..'\u9fff' || it in '\u3400'..'\u4dbf'
+            }
+            if (cjkRun.length >= 5) {
+                val counts = cjkRun.groupingBy { it }.eachCount()
+                val maxFreq = counts.values.maxOrNull() ?: 0
+                val bigrams = LinkedHashMap<String, Int>()
+                for (i in 0 until cjkRun.length - 1) {
+                    val bg = cjkRun.substring(i, i + 2)
+                    bigrams[bg] = (bigrams[bg] ?: 0) + 1
+                }
+                val maxBigram = bigrams.values.maxOrNull() ?: 0
+                if (maxBigram >= 3) return true
+                if (cjkRun.length >= 8 && maxFreq.toFloat() / cjkRun.length >= 0.34f &&
+                    counts.size <= 5
+                ) return true
+                if (kana > 0 && maxFreq * 4 >= cjkRun.length * 3) return true
+                // Decorative pixel borders often OCR as alternating hiragana
+                // and isolated katakana fragments ("アたセまルをキわを...")
+                // with no real word runs. Natural mixed-kana sentences keep
+                // katakana together in loanword runs and have varied glyphs.
+                if (cjkRun.length >= 7) {
+                    var isolatedKatakana = 0
+                    var runLen = 0
+                    for (ch in cjkRun) {
+                        if (ch in '\u30a1'..'\u30ff') {
+                            runLen++
+                        } else {
+                            if (runLen == 1) isolatedKatakana++
+                            runLen = 0
+                        }
+                    }
+                    if (runLen == 1) isolatedKatakana++
+                    val hira = cjkRun.count { it in '\u3041'..'\u3096' }
+                    val kata = cjkRun.count { it in '\u30a1'..'\u30fa' }
+                    if (isolatedKatakana >= 3) return true
+                    if (cjkRun.length >= 9 && hira >= 4 && kata >= 2 &&
+                        maxFreq.toFloat() / cjkRun.length >= 0.25f && counts.size <= 12
+                    ) return true
+                }
+            }
+        }
+        return false
+    }
+
+    internal fun isDecorativeOcrNoiseForTest(text: String): Boolean = isDecorativeOcrNoise(text)
+
+    /**
+     * Low-confidence border/background specks that OCR still turns into a
+     * short kana/kanji string (e.g. a lone 学 at confidence 0.45 inside a
+     * bubble frame, less than half the height of real game text). Real short
+     * menu labels share the game's main text height, so they survive.
+     */
+    private fun isLowConfidenceNoise(piece: GamePiece, dominantLineHeight: Int): Boolean {
+        val c = piece.confidence
+        if (c <= 0f) return false
+        if (c < 0.35f) return true
+        val h = piece.bounds.height()
+        val small = dominantLineHeight > 0 && h > 0 && h < dominantLineHeight * 0.70f
+        return c < 0.65f && small
     }
 
     /**
@@ -1339,13 +1652,52 @@ object GbaTextAnalyzer {
             }
             return Translation(null, failed = false)
         }
+        // Common menu prompts whose literal phrase confuses the small offline
+        // NMT model (name entry screens appear at the start of many RPGs).
+        if (target == "en") {
+            val key = clean.trimEnd { it in "！!？?…。、.," }.trim()
+            val override = COMMON_EN_LINE_OVERRIDES[key]
+            if (override != null) return Translation(formatDictionaryGloss(override, clean), failed = false)
+        }
+        // Short standalone menu/dialogue labels ("おとこのこ！", "おんなのこ！",
+        // "セーブ", "はじめまして！") translate far better from the installed
+        // dictionary than from a tiny phrase NMT model, which tends to
+        // romanize or hallucinate single words ("Otoko!", "nyako!"). Only a
+        // short punctuation-trimmed word with no spaces takes this route; real
+        // sentences still go to the sentence translator.
+        val shortWord = clean.trimEnd { it in "！!？?…。、.," }.trim()
+        if (shortWord.isNotEmpty() && shortWord.length <= 8 && shortWord.none { it.isWhitespace() } &&
+            (source == SourceLangId.JA || source == SourceLangId.ZH ||
+                source == SourceLangId.ZH_HANT || source == SourceLangId.KO)
+        ) {
+            val gloss = try {
+                dictionaryTranslation(ctx, shortWord, source)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            }
+            if (!gloss.isNullOrBlank() &&
+                !com.huabi.lens.language.OfflineFallbackTranslators.isDegenerateTranslation(gloss)
+            ) {
+                val formatted = formatDictionaryGloss(gloss, clean)
+                val localized = if (target == "zh") {
+                    localizeNewsTranslation(formatted, target, prefs.targetChineseVariant)
+                } else {
+                    formatted
+                }
+                return Translation(localized, failed = false)
+            }
+        }
         return try {
             val translated = withContext(Dispatchers.IO) {
                 val engine = OfflineFallbackTranslators.forSentencePair(sourceCode, target)
                     ?: return@withContext null
                 engine.translate(clean)
             }?.trim()
-            if (translated.isNullOrEmpty()) {
+            if (translated.isNullOrEmpty() ||
+                com.huabi.lens.language.OfflineFallbackTranslators.isDegenerateTranslation(translated)
+            ) {
                 Translation(null, failed = true)
             } else {
                 val localized = if (target == "zh") {
@@ -1360,6 +1712,66 @@ object GbaTextAnalyzer {
         } catch (_: Throwable) {
             Translation(null, failed = true)
         }
+    }
+
+    /** Frequent standalone game prompts with a checked English rendering. */
+    private val COMMON_EN_LINE_OVERRIDES = mapOf(
+        "おなまえをどうぞ" to "Please enter your name",
+        "おなまえをどうぞ!" to "Please enter your name!",
+        "おなまえをどうぞ！" to "Please enter your name!",
+        "きみのなまえ" to "Your name",
+        "キミのなまえ" to "Your name",
+        "なまえをいれてください" to "Please enter a name",
+    )
+
+    /** Sentence-style presentation for a dictionary gloss used as a line
+     *  translation: capital first letter, keep !/? from the source line. */
+    private fun formatDictionaryGloss(gloss: String, sourceLine: String): String {
+        var out = gloss.trim()
+        if (out.isEmpty()) return out
+        if (out.first().isLowerCase()) out = out.replaceFirstChar { it.uppercaseChar() }
+        while (out.isNotEmpty() && out.last() in ".;；。") out = out.dropLast(1).trimEnd()
+        val suffix = when (sourceLine.trimEnd().lastOrNull()) {
+            '！', '!' -> "!"
+            '？', '?' -> "?"
+            else -> ""
+        }
+        if (suffix.isNotEmpty() && !out.endsWith(suffix)) out += suffix
+        return out
+    }
+
+    /** First concise dictionary gloss for a short single word, or null. */
+    private suspend fun dictionaryTranslation(
+        ctx: Context,
+        word: String,
+        source: SourceLangId,
+    ): String? {
+        if ((source == SourceLangId.ZH || source == SourceLangId.ZH_HANT) &&
+            !LanguagePackStore.isInstalled(ctx.applicationContext, SourceLangId.ZH)
+        ) return null
+        val engine = try {
+            SourceLanguageEngines.get(ctx.applicationContext, source)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        } ?: return null
+        val response = try {
+            withContext(Dispatchers.IO) { engine.lookup(word, null) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        } ?: return null
+        val gloss = response.entries.asSequence()
+            .flatMap { it.senses.asSequence() }
+            .flatMap { it.targetDefinitions.asSequence() }
+            .map { it.trim().trimEnd(';', '；', '.', '。') }
+            .firstOrNull { it.isNotEmpty() }
+            ?: return null
+        // Reject an unexpected source-script definition.
+        if (gloss.any { it in '\u3040'..'\u30ff' }) return null
+        return gloss
     }
 
     private fun com.huabi.lens.language.ChineseScriptVariant.Companion.isTraditionalTarget(

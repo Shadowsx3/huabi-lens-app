@@ -3848,6 +3848,9 @@
     <string name="gba_peek_tab_sentence">句子</string>
     <string name="gba_peek_tab_kanji">汉字</string>
     <string name="gba_peek_tab_grammar">语法</string>
+    <string name="gba_peek_sentence_position">第 %1$d 句，共 %2$d 句</string>
+    <string name="gba_peek_prev_sentence">上一句</string>
+    <string name="gba_peek_next_sentence">下一句</string>
     <string name="gba_peek_no_kanji">此词没有汉字详解。</string>
     <string name="gba_peek_no_grammar">此句没有语法笔记。</string>
     <string name="gba_log_short">记录</string>
@@ -4085,4 +4088,22 @@
     <string name="backup_counts_reader_prefs">阅读器设置</string>
     <string name="backup_close">关闭</string>
     <string name="backup_restart_note">如果某些页面仍显示旧数据，请重新打开 Huabi Lens。</string>
+    <string name="settings_fonts_title">字体</string>
+    <string name="settings_fonts_subtitle">默认使用系统字体，也可以为每种语言导入 TrueType/OpenType 字体文件。</string>
+    <string name="settings_fonts_system">系统字体</string>
+    <string name="settings_fonts_import">导入</string>
+    <string name="settings_fonts_replace">替换</string>
+    <string name="settings_fonts_remove">移除</string>
+    <string name="settings_fonts_ready">字体已就绪：%1$s</string>
+    <string name="settings_fonts_removed">已移除自定义字体，恢复使用系统字体。</string>
+    <string name="settings_fonts_error_unreadable">无法读取该文件。</string>
+    <string name="settings_fonts_error_too_large">该字体文件太大，上限为 40 MB。</string>
+    <string name="settings_fonts_error_not_font">该文件不是 TrueType 或 OpenType 字体。</string>
+    <string name="settings_fonts_error_invalid">无法加载该字体文件。</string>
+    <string name="settings_font_language_en">English</string>
+    <string name="settings_font_language_es">Español</string>
+    <string name="settings_font_language_ja">日本語</string>
+    <string name="settings_font_language_zh_hans">简体中文</string>
+    <string name="settings_font_language_zh_hant">繁體中文</string>
+    <string name="settings_font_language_ko">한국어</string>
 </resources>

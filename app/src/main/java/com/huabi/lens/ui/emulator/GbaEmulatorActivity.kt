@@ -202,9 +202,6 @@ class GbaEmulatorActivity : AppCompatActivity() {
     private var lastCompanionJpeg: ByteArray? = null
     private var companionFrameRegistered = false
     private var currentLogEntryId: Int? = null
-    /** On-screen chunks of the last scan, reused by translation retries so a
-     *  retry never re-runs OCR. */
-    private var lastLookupItems: List<String> = emptyList()
     private var nextLogEntryId = 1
     /** Serializes dialogue-log writes so quick updates never race on disk. */
     private val dialogueLogIo = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -526,6 +523,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
             onSelectWord = { id -> selectWord(id) },
             onTapScreenWord = { id -> focusScreenWord(id) },
             onClearScreenWord = { clearScreenWordSelection() },
+            onSelectSentence = { id -> selectSentence(id) },
             onSpeakLine = { speakCapturedLine() },
             onOpenWordEntry = { id -> openFullEntry(id) },
             onOpenSaves = { openSavesSheet() },
@@ -973,74 +971,137 @@ class GbaEmulatorActivity : AppCompatActivity() {
             startLookup()
             return
         }
-        // A translation failure retries ONLY the translation of the frozen
-        // line: re-running OCR would hit the same cached failure and also
-        // discard the word chips and notes the user is reading.
-        if (panel.error == null && panel.sourceText.isNotBlank() &&
-            !panel.sameLanguage && !panel.translationLoading &&
-            (panel.translationFailed || panel.translation.isNullOrBlank())
-        ) {
-            retryTranslation()
-        } else {
-            startLookup()
-        }
-    }
-
-    /** Translates the on-screen chunks, caching only successful results so a
-     *  failed service call is never replayed forever on Retry. */
-    private suspend fun translateParts(items: List<String>, language: SourceLangId): GbaTextAnalyzer.Translation {
-        val parts = items.filter { it.isNotBlank() }.map { item ->
-            // Wrapped prose keeps its visual newline for display, but
-            // translators get one continuous sentence.
-            val request = if (language == SourceLangId.EN) item.replace('\n', ' ') else item.replace("\n", "")
-            val key = request to language
-            val cached = synchronized(translationCache) { translationCache[key] }
-            cached ?: translateText(request, language).also { result ->
-                if (!result.failed) synchronized(translationCache) { translationCache[key] = result }
-            }
-        }
-        val translated = parts.mapNotNull { part -> part.text?.takeIf { it.isNotBlank() } }
-        return GbaTextAnalyzer.Translation(
-            text = if (translated.isEmpty()) null else translated.joinToString("\n"),
-            failed = translated.isEmpty() && parts.any { it.failed },
-        )
-    }
-
-    /** Retry a failed or cancelled translation for the current panel/log entry
-     *  without touching OCR, word chips or the paused frame. */
-    private fun retryTranslation() {
-        val panel = ui.panel
-        if (!panel.visible || panel.sourceText.isBlank() || panel.sameLanguage) return
-        lookupJob?.cancel()
-        val gen = ++lookupGeneration
-        val entryId = currentLogEntryId
-        val language = resolvedLanguage
-        val items = lastLookupItems.ifEmpty { panel.sourceText.lines().filter { it.isNotBlank() } }
-        ui = ui.copy(
-            panel = panel.copy(
-                translationLoading = true,
-                translationFailed = false,
-                error = null,
-            ),
-        )
-        lookupJob = lifecycleScope.launch {
-            val translation = translateParts(items, language)
-            if (gen != lookupGeneration) return@launch
-            if (ui.panel.visible && currentLogEntryId == entryId) {
-                ui = ui.copy(
-                    panel = ui.panel.copy(
-                        translation = translation.text,
-                        translationFailed = translation.failed,
-                        translationLoading = false,
-                    ),
-                )
-            }
-            if (entryId != null) {
-                updateLogEntry(entryId) {
-                    it.copy(translation = translation.text, translationFailed = translation.failed)
+        // Retry translates ONLY the active sentence of the frozen frame:
+        // re-running OCR would discard the words/notes being read, and
+        // re-translating every row of the screen diluted the result.
+        if (panel.error == null && panel.sourceText.isNotBlank() && !panel.sameLanguage) {
+            val active = GbaSentenceSplitter.activeSentence(panel)
+            if (active != null) {
+                if (active.translationLoading) return
+                if (active.translationFailed || active.translation.isNullOrBlank()) {
+                    ensureSentenceTranslation(active.id, force = true)
+                    return
                 }
             }
         }
+        startLookup()
+    }
+
+    /**
+     * Translates one sentence and caches only successful results so a failed
+     * service call is never replayed forever on Retry. Sentences are requested
+     * lazily: the first row on scan, then whichever sentence the reader picks
+     * or focuses a word in, instead of translating the whole screen upfront.
+     */
+    private fun ensureSentenceTranslation(id: Int, force: Boolean = false) {
+        val panel = ui.panel
+        val sentence = panel.sentences.firstOrNull { it.id == id } ?: return
+        if (panel.sameLanguage || sentence.text.isBlank()) return
+        if (!force && (sentence.translationLoading || sentence.translationFailed ||
+                !sentence.translation.isNullOrBlank())
+        ) return
+        val language = resolvedLanguage
+        val request = GbaSentenceSplitter.translationRequest(sentence.text, language)
+        if (request.isBlank()) return
+        val key = request to language
+        val cached = synchronized(translationCache) { translationCache[key] }
+        if (cached != null) {
+            applySentenceTranslation(id, sentence.text, cached)
+            return
+        }
+        setSentenceTranslationState(id) { it.copy(translationLoading = true, translationFailed = false) }
+        val gen = lookupGeneration
+        val entryId = currentLogEntryId
+        lifecycleScope.launch {
+            val result = translateText(request, language)
+            if (!result.failed && !result.text.isNullOrBlank()) {
+                synchronized(translationCache) { translationCache[key] = result }
+            }
+            if (gen != lookupGeneration) return@launch
+            if (currentLogEntryId != entryId) return@launch
+            applySentenceTranslation(id, sentence.text, result)
+        }
+    }
+
+    /** Focus the sentence that owns [wordId] and fetch its translation. */
+    private fun ensureSentenceForWord(wordId: Int) {
+        val unit = GbaSentenceSplitter.sentenceForToken(ui.panel, wordId) ?: return
+        ensureSentenceTranslation(unit.id)
+    }
+
+    private fun setSentenceTranslationState(id: Int, transform: (GbaSentenceUnit) -> GbaSentenceUnit) {
+        val panel = ui.panel
+        if (panel.sentences.none { it.id == id }) return
+        val updated = panel.sentences.map { if (it.id == id) transform(it) else it }
+        ui = ui.copy(
+            panel = panel.copy(
+                sentences = updated,
+                translation = GbaSentenceSplitter.aggregateTranslation(updated),
+                translationLoading = updated.any { it.translationLoading },
+                translationFailed = updated.any { it.translationFailed } &&
+                    updated.none { !it.translation.isNullOrBlank() },
+            ),
+        )
+        currentLogEntryId?.let { updateLogEntrySentences(it, updated) }
+    }
+
+    private fun applySentenceTranslation(id: Int, text: String, result: GbaTextAnalyzer.Translation) {
+        val panel = ui.panel
+        if (!panel.visible) return
+        if (panel.sentences.none { it.id == id || it.text == text }) return
+        val updated = panel.sentences.map { unit ->
+            if (unit.text == text || unit.id == id) {
+                unit.copy(
+                    translation = result.text?.takeIf { it.isNotBlank() },
+                    translationLoading = false,
+                    translationFailed = result.failed,
+                )
+            } else unit
+        }
+        ui = ui.copy(
+            panel = panel.copy(
+                sentences = updated,
+                translation = GbaSentenceSplitter.aggregateTranslation(updated),
+                translationLoading = updated.any { it.translationLoading },
+                translationFailed = updated.any { it.translationFailed } &&
+                    updated.none { !it.translation.isNullOrBlank() },
+            ),
+        )
+        currentLogEntryId?.let { updateLogEntrySentences(it, updated) }
+    }
+
+    private fun updateLogEntrySentences(entryId: Int, sentences: List<GbaSentenceUnit>) {
+        updateLogEntry(entryId) { entry ->
+            entry.copy(
+                sentences = sentences,
+                translation = GbaSentenceSplitter.aggregateTranslation(sentences),
+                translationFailed = sentences.any { it.translationFailed } &&
+                    sentences.none { !it.translation.isNullOrBlank() },
+            )
+        }
+    }
+
+    private fun selectSentence(id: Int) {
+        val panel = ui.panel
+        if (panel.sentences.none { it.id == id }) return
+        val selectedId = panel.selectedWordId
+        val settledWords = if (selectedId == null) {
+            panel.words
+        } else {
+            panel.words.map { w ->
+                if (w.id == selectedId && w.loading && w.definition == null) w.copy(loading = false) else w
+            }
+        }
+        if (panel.focusedSentenceId != id || panel.selectedWordId != null) {
+            ui = ui.copy(
+                panel = panel.copy(
+                    selectedWordId = null,
+                    focusedSentenceId = id,
+                    words = settledWords,
+                ),
+            )
+        }
+        ensureSentenceTranslation(id)
     }
 
     private fun startLookup() {
@@ -1059,7 +1120,6 @@ class GbaEmulatorActivity : AppCompatActivity() {
         lookupJob?.cancel()
         wordJob?.cancel()
         val gen = ++lookupGeneration
-        lastLookupItems = emptyList()
         lookupPaused = true
         // Pause the game immediately on the tap; the coroutine below then
         // awaits the paused core before copying the frame for OCR.
@@ -1142,7 +1202,15 @@ class GbaEmulatorActivity : AppCompatActivity() {
             }
             val translatable = ocr.items.filterIndexed { i, _ -> i !in furnitureItems }
             val studyText = translatable.joinToString("\n").ifBlank { ocr.text }
-            val translationItems = translatable.ifEmpty { ocr.items }.ifEmpty { listOf(ocr.text) }
+            // Split the screen into independently translatable sentences/rows
+            // immediately, before tokenization annotates them, so the first
+            // row starts translating right away instead of waiting for the
+            // whole screen.
+            val baseSentences = GbaSentenceSplitter.build(
+                items = ocr.items,
+                fullText = ocr.text,
+                furnitureItems = furnitureItems,
+            )
             // Reuse the existing log row when the same line and language are
             // scanned again, otherwise add the new line at the top.
             val entryId = ui.dialogLog.firstOrNull {
@@ -1153,6 +1221,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 id = entryId,
                 sourceText = ocr.text,
                 studyText = studyText,
+                sentences = baseSentences,
                 languageLabel = newLabel,
                 languageCode = langCode,
                 sameLanguage = sameLanguage,
@@ -1164,7 +1233,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                     loading = false,
                     sourceText = ocr.text,
                     studyText = studyText,
-                    translationLoading = !sameLanguage,
+                    sentences = baseSentences,
                     sameLanguage = sameLanguage,
                     languageLabel = newLabel,
                     languageCode = langCode,
@@ -1173,7 +1242,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 dialogLog = listOf(freshEntry) + ui.dialogLog.filter { it.id != entryId },
             )
             persistDialogueLog()
-            lastLookupItems = translationItems
+            baseSentences.firstOrNull()?.let { ensureSentenceTranslation(it.id) }
             coroutineScope {
                 val tokensDef = async {
                     GbaTextAnalyzer.tokenize(
@@ -1181,13 +1250,6 @@ class GbaEmulatorActivity : AppCompatActivity() {
                     ).filter { it.itemIndex !in furnitureItems }
                 }
                 val grammarDef = async { GbaTextAnalyzer.grammarNotes(this@GbaEmulatorActivity, ocr.text, ocr.language) }
-                val transDef = async {
-                    if (sameLanguage) return@async GbaTextAnalyzer.Translation(null, failed = false)
-                    // Translate each on-screen item separately so menu labels
-                    // and status values each get their own line instead of
-                    // turning into one run-on sentence.
-                    translateParts(translationItems, ocr.language)
-                }
                 val tokens = tokensDef.await()
                 if (gen != lookupGeneration) return@coroutineScope
                 val boxesAligned = ocr.itemBoxes.size == ocr.items.size
@@ -1263,33 +1325,40 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 val pieces = GbaTextAnalyzer.annotateSource(
                     this@GbaEmulatorActivity, ocr.text, ocr.language, tokens, ocr.items,
                 )
+                val builtSentences = GbaSentenceSplitter.build(
+                    items = ocr.items,
+                    fullText = ocr.text,
+                    tokens = tokens,
+                    pieces = pieces,
+                    furnitureItems = furnitureItems,
+                )
                 if (currentLogEntryId == entryId) {
-                    ui = ui.copy(panel = ui.panel.copy(words = chips, sourcePieces = pieces))
+                    val mergedSentences = GbaSentenceSplitter.withStateFrom(
+                        builtSentences, ui.panel.sentences,
+                    )
+                    ui = ui.copy(
+                        panel = ui.panel.copy(
+                            words = chips,
+                            sourcePieces = pieces,
+                            sentences = mergedSentences,
+                        ),
+                    )
+                    updateLogEntry(entryId) {
+                        it.copy(
+                            words = chips,
+                            sourcePieces = pieces,
+                            sentences = mergedSentences,
+                        )
+                    }
+                } else {
+                    updateLogEntry(entryId) { it.copy(words = chips, sourcePieces = pieces) }
                 }
-                updateLogEntry(entryId) { it.copy(words = chips, sourcePieces = pieces) }
                 val grammar = grammarDef.await()
                 if (gen != lookupGeneration) return@coroutineScope
                 if (currentLogEntryId == entryId) {
                     ui = ui.copy(panel = ui.panel.copy(grammarNotes = grammar))
                 }
                 updateLogEntry(entryId) { it.copy(grammarNotes = grammar) }
-                val translation = transDef.await()
-                if (gen != lookupGeneration) return@coroutineScope
-                if (currentLogEntryId == entryId && ui.panel.visible) {
-                    ui = ui.copy(
-                        panel = ui.panel.copy(
-                            translation = translation.text,
-                            translationFailed = translation.failed,
-                            translationLoading = false,
-                        ),
-                    )
-                }
-                updateLogEntry(entryId) {
-                    it.copy(
-                        translation = translation.text,
-                        translationFailed = translation.failed,
-                    )
-                }
             }
         }
     }
@@ -1364,7 +1433,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
 
     private fun openLogEntry(entryId: Int) {
         val entry = ui.dialogLog.firstOrNull { it.id == entryId } ?: return
-        val gen = ++lookupGeneration
+        ++lookupGeneration
         lookupJob?.cancel()
         wordJob?.cancel()
         lookupJob = null
@@ -1372,13 +1441,15 @@ class GbaEmulatorActivity : AppCompatActivity() {
         resolvedLanguage = SourceLangId.fromCode(entry.languageCode)
             ?.takeIf { it in SUPPORTED_OCR_LANGS } ?: resolvedLanguage
         currentLogEntryId = entry.id
-        lastLookupItems = entry.sourceText.lines().filter { it.isNotBlank() }
-        // A log row saved while its translation was still in flight stays
-        // blank; pick the translation back up instead of showing "No
-        // translation yet" forever.
-        val resumeTranslation = !entry.sameLanguage &&
-            entry.translation.isNullOrBlank() && !entry.translationFailed &&
-            entry.sourceText.isNotBlank()
+        val restoredSentences = entry.sentences.ifEmpty {
+            GbaSentenceSplitter.restoreLegacy(entry)
+        }
+        val studyText = entry.studyText.ifBlank {
+            entry.sourceText.lines()
+                .filterNot { GbaTextAnalyzer.isLatinFurnitureLine(it) }
+                .joinToString("\n")
+                .ifBlank { entry.sourceText }
+        }
         lookupPaused = true
         ui = ui.copy(
             panel = GbaLookupPanelState(
@@ -1386,17 +1457,14 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 expanded = true,
                 loading = false,
                 sourceText = entry.sourceText,
-                studyText = entry.studyText.ifBlank {
-                    entry.sourceText.lines()
-                        .filterNot { GbaTextAnalyzer.isLatinFurnitureLine(it) }
-                        .joinToString("\n")
-                        .ifBlank { entry.sourceText }
-                },
+                studyText = studyText,
                 translation = entry.translation,
                 translationFailed = entry.translationFailed,
-                translationLoading = resumeTranslation,
                 sameLanguage = entry.sameLanguage,
                 words = entry.words,
+                selectedWordId = null,
+                focusedSentenceId = restoredSentences.firstOrNull()?.id,
+                sentences = restoredSentences,
                 grammarNotes = entry.grammarNotes,
                 sourcePieces = entry.sourcePieces,
                 languageLabel = entry.languageLabel.ifBlank {
@@ -1409,32 +1477,21 @@ class GbaEmulatorActivity : AppCompatActivity() {
             controlsLocked = sheetOpen,
         )
         syncLogicalPause()
-        if (resumeTranslation) {
-            val language = resolvedLanguage
-            val items = lastLookupItems.ifEmpty { listOf(entry.sourceText) }
-            lookupJob = lifecycleScope.launch {
-                val translation = translateParts(items, language)
-                if (gen != lookupGeneration) return@launch
-                if (ui.panel.visible && currentLogEntryId == entry.id) {
-                    ui = ui.copy(
-                        panel = ui.panel.copy(
-                            translation = translation.text,
-                            translationFailed = translation.failed,
-                            translationLoading = false,
-                        ),
-                    )
-                }
-                updateLogEntry(entry.id) {
-                    it.copy(translation = translation.text, translationFailed = translation.failed)
-                }
-            }
+        // A log row saved before sentences were stored (or whose active
+        // sentence never got translated) picks only that sentence back up.
+        val active = GbaSentenceSplitter.activeSentence(ui.panel)
+        if (active != null && !entry.sameLanguage &&
+            active.translation.isNullOrBlank() && !active.translationFailed
+        ) {
+            ensureSentenceTranslation(active.id)
         }
     }
 
     /** Reads the captured line aloud with the device voice, offline. */
     private fun speakCapturedLine() {
         val panel = ui.panel
-        val text = panel.studyText.ifBlank { panel.sourceText }.trim()
+        val active = GbaSentenceSplitter.activeSentence(panel)
+        val text = (active?.text ?: panel.studyText.ifBlank { panel.sourceText }).trim()
         if (text.isEmpty()) return
         val lang = resolvedLanguage
         lifecycleScope.launch {
@@ -1468,7 +1525,6 @@ class GbaEmulatorActivity : AppCompatActivity() {
         wordJob = null
         lookupPaused = false
         currentLogEntryId = null
-        lastLookupItems = emptyList()
         ui = ui.copy(
             panel = GbaLookupPanelState(
                 visible = false,
@@ -1493,14 +1549,23 @@ class GbaEmulatorActivity : AppCompatActivity() {
 
     /** Dismiss the on-screen word focus (outside tap on the LCD). */
     private fun clearScreenWordSelection() {
-        val selectedId = ui.panel.selectedWordId ?: return
+        val panel = ui.panel
+        val selectedId = panel.selectedWordId ?: return
         wordJob?.cancel()
         // Drop the cancelled lookup's spinner so a deselected word never
         // looks stuck loading in the readout chips/tabs.
-        val words = ui.panel.words.map { w ->
+        val words = panel.words.map { w ->
             if (w.id == selectedId && w.loading && w.definition == null) w.copy(loading = false) else w
         }
-        ui = ui.copy(panel = ui.panel.copy(selectedWordId = null, words = words))
+        // Keep the sentence that owned the word in view after deselecting.
+        val sentence = GbaSentenceSplitter.sentenceForToken(panel, selectedId)
+        ui = ui.copy(
+            panel = panel.copy(
+                selectedWordId = null,
+                focusedSentenceId = sentence?.id ?: panel.focusedSentenceId,
+                words = words,
+            ),
+        )
     }
 
     private fun selectWord(id: Int, showDialog: Boolean = true) {
@@ -1531,6 +1596,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
             // tapped in the expanded reader returns to that reader after the
             // popup closes instead of collapsing unexpectedly.
             ui = ui.copy(panel = panel.copy(selectedWordId = id, words = settledWords))
+            ensureSentenceForWord(id)
             return
         }
         if (panel.selectedWordId == id && word.loading) return
@@ -1549,6 +1615,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 words = settledWords.map { if (it.id == id) it.copy(loading = true) else it },
             ),
         )
+        ensureSentenceForWord(id)
         wordJob = lifecycleScope.launch {
             val key = Triple(lang, token.lookupForm, token.surface)
             val info = synchronized(wordCache) { wordCache[key] }
@@ -1657,6 +1724,10 @@ class GbaEmulatorActivity : AppCompatActivity() {
         val results = panel.words.associate { w ->
             w.surface to Triple(w.reading, w.definition.orEmpty(), 0)
         }.takeIf { it.isNotEmpty() }
+        // The word dialog reads the word's own sentence, not every unrelated
+        // menu row OCR picked up on the same frame.
+        val activeSentence = GbaSentenceSplitter.sentenceForToken(panel, word.id)
+            ?: GbaSentenceSplitter.activeSentence(panel)
         WordDetailBottomSheet.newInstance(
             word = word.lookupForm.ifBlank { word.surface },
             reading = word.reading.ifBlank { null },
@@ -1664,8 +1735,10 @@ class GbaEmulatorActivity : AppCompatActivity() {
             screenshotPath = null,
             // The dialog's sentence/grammar panel should see the study line
             // (without OCR copyright/logo furniture), not the raw scan.
-            sentenceOriginal = panel.studyText.ifBlank { panel.sourceText }.takeIf { it.isNotBlank() },
-            sentenceTranslation = panel.translation,
+            sentenceOriginal = (activeSentence?.text ?: panel.studyText.ifBlank { panel.sourceText })
+                .takeIf { it.isNotBlank() },
+            sentenceTranslation = activeSentence?.translation?.takeIf { it.isNotBlank() }
+                ?: panel.translation,
             sentenceWordResults = results,
             lookupForm = word.lookupForm.ifBlank { word.surface },
             lookupReading = word.reading.ifBlank { null },
@@ -1679,13 +1752,18 @@ class GbaEmulatorActivity : AppCompatActivity() {
         // Only the translation itself: the copy pill appears beside the
         // translation card, and the "Copied" state on the pill is the
         // feedback (a second Toast here just double-confirms).
-        val text = ui.panel.translation.orEmpty()
+        val panel = ui.panel
+        val text = (GbaSentenceSplitter.activeSentence(panel)?.translation
+            ?: panel.translation).orEmpty()
         if (text.isBlank()) return
         copyTextToClipboard(text, toast = false)
     }
 
     private fun copySourceText() {
-        copyTextToClipboard(ui.panel.sourceText, toast = false)
+        val panel = ui.panel
+        val text = GbaSentenceSplitter.activeSentence(panel)?.text?.takeIf { it.isNotBlank() }
+            ?: panel.sourceText
+        copyTextToClipboard(text, toast = false)
     }
 
     private fun copyTextToClipboard(text: String, toast: Boolean = true) {

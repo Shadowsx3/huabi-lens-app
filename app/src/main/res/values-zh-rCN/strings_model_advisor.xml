@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ModelAdvisor: 应用内智能模型推荐（翻译与 OCR）。 -->
+
+    <!-- 区域标题 -->
+    <string name="advisor_title">为你推荐</string>
+    <string name="advisor_subtitle_translation">适用于本设备的%1$s → %2$s。</string>
+    <string name="advisor_subtitle_ocr">本设备上最适合%1$s的 OCR 识别引擎。</string>
+
+    <!-- 模型名称（专有名称，不翻译） -->
+    <string name="advisor_model_bergamot" translatable="false">Bergamot</string>
+    <string name="advisor_model_mlkit_translation" translatable="false">ML Kit</string>
+    <string name="advisor_model_gemma_e2b" translatable="false">Gemma 4 E2B</string>
+    <string name="advisor_model_hymt3" translatable="false">Hy-MT3 1.8B</string>
+    <string name="advisor_model_qwen35" translatable="false">Qwen 3.5 2B</string>
+    <string name="advisor_model_meiki" translatable="false">Meiki</string>
+    <string name="advisor_model_paddle" translatable="false">PaddleOCR</string>
+    <string name="advisor_model_mida_vocr6" translatable="false">mida + VOCR6</string>
+    <string name="advisor_model_mlkit_ocr" translatable="false">ML Kit</string>
+
+    <!-- 翻译推荐理由 -->
+    <string name="advisor_reason_bergamot_active">已安装并已开启。离线翻译快速，占用内存少。</string>
+    <string name="advisor_reason_bergamot_installed_off">已下载。开启后可比 ML Kit 更快地离线翻译。</string>
+    <string name="advisor_reason_bergamot_missing">快速的离线翻译。只需一次小体积下载，占用内存少。</string>
+    <string name="advisor_reason_bergamot_missing_pivot">此语言对没有直接模型：会下载两个小模型并通过英语中转翻译。速度快，占用内存少。</string>
+    <string name="advisor_reason_llm_gemma">设备端处理困难或长文本时质量最佳。占用资源多且速度较慢。</string>
+    <string name="advisor_reason_llm_hymt3">设备端翻译专家，擅长处理难句。占用资源多，且比 Bergamot 慢。</string>
+    <string name="advisor_reason_llm_qwen35">设备端最快的 LLM 档位。但仍然较重，且比 Bergamot 慢。</string>
+    <string name="advisor_reason_llm_active">已安装并已开启。内存足够时会优先于较小的离线引擎使用。</string>
+    <string name="advisor_reason_llm_installed_off">已下载。需要更强的难句翻译时再开启。</string>
+    <string name="advisor_reason_mlkit_current_fallback">你正在使用 ML Kit。它已内置，但在离线选项中质量最低。</string>
+    <string name="advisor_reason_mlkit_fallback">内置离线后备方案。始终可用，但质量低于上面的模型。</string>
+    <string name="advisor_reason_mlkit_only">内置离线后备方案。没有更适合此语言对和本设备的离线模型。</string>
+
+    <!-- OCR 推荐理由 -->
+    <string name="advisor_reason_meiki_active">使用中。擅长竖排文字、漫画和注音较多的页面。</string>
+    <string name="advisor_reason_meiki_installed">已下载。切换到它来阅读日文：对竖排文字和漫画排版效果很好。</string>
+    <string name="advisor_reason_meiki_missing">推荐用于日文阅读：对竖排文字和漫画排版效果很好。</string>
+    <string name="advisor_reason_mida_active">使用中。本地快速 OCR，也能识别竖排列。</string>
+    <string name="advisor_reason_mida_bundled">适合日文的本地快速 OCR，也能识别竖排列。已内置于应用中。</string>
+    <string name="advisor_reason_paddle_active">使用中。擅长印刷体中文、韩文和拉丁文字。</string>
+    <string name="advisor_reason_paddle_installed">已下载。切换到它来获得出色的印刷体识别效果。</string>
+    <string name="advisor_reason_paddle_missing">擅长印刷体中文、韩文和拉丁文字。</string>
+    <string name="advisor_reason_paddle_required_missing">内置 OCR 无法识别这种文字。请下载此识别模型来读取文字。</string>
+    <string name="advisor_reason_mlkit_ocr_active">使用中。内置 OCR 后备方案，无需下载。</string>
+    <string name="advisor_reason_mlkit_ocr_preferred">此语言的默认选项：它比 PaddleOCR 更可靠地识别其特殊字母。</string>
+    <string name="advisor_reason_mlkit_ocr_fallback">内置离线后备方案。对密集或竖排文字的准确度较低。</string>
+
+    <!-- 状态标签（不是按钮） -->
+    <string name="advisor_tag_in_use">使用中</string>
+    <string name="advisor_tag_builtin">内置</string>
+
+    <!-- 操作按钮 -->
+    <string name="advisor_action_download">下载</string>
+    <string name="advisor_action_download_use">下载并使用</string>
+    <string name="advisor_action_turn_on">开启</string>
+    <string name="advisor_action_use">使用</string>
+
+    <!-- 大小与内存提示 -->
+    <string name="advisor_caution_ram_download">需要约 %1$d GB 内存和 %2$s 下载。比 Bergamot 慢。</string>
+    <string name="advisor_caution_ram">需要约 %1$d GB 内存。</string>
+    <string name="advisor_caution_pivot">通过英语中转的两个小模型：共 %1$s。占用内存少。</string>
+    <string name="advisor_caution_download_lowmem">下载 %1$s。占用内存少。</string>
+    <string name="advisor_caution_download">下载 %1$s。</string>
+    <string name="advisor_caution_builtin">已内置，无需下载。</string>
+</resources>

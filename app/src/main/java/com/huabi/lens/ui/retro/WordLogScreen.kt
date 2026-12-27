@@ -215,6 +215,9 @@ fun WordLogScreen(
     onShare: () -> Unit,
     onBack: () -> Unit,
     scrollState: ScrollState = rememberScrollState(),
+    /** Optional card rendered right under the stats window (for example the
+     *  "Last session" game-session card supplied by the Activity). */
+    sessionCard: (@Composable () -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
     // The filter/search pass runs on a worker thread so a large log never
@@ -277,6 +280,8 @@ fun WordLogScreen(
                 }
             }
         }
+
+        sessionCard?.invoke()
 
         if (state.loaded && state.rows.isNotEmpty()) {
             RetroSupportButton(

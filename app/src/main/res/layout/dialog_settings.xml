@@ -58,7 +58,7 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:paddingHorizontal="8dp"
-                        android:fontFamily="@font/zen_maru_gothic_regular"
+                        android:fontFamily="sans-serif"
                         android:textColor="?attr/ptTextMuted"
                         style="@style/Text.PT.RowTitle" />
                 </com.google.android.material.card.MaterialCardView>
@@ -89,7 +89,7 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:paddingHorizontal="8dp"
-                        android:fontFamily="@font/zen_maru_gothic_regular"
+                        android:fontFamily="sans-serif"
                         android:textColor="?attr/ptTextMuted"
                         style="@style/Text.PT.RowTitle" />
                 </com.google.android.material.card.MaterialCardView>

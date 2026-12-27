@@ -23,7 +23,7 @@
         android:layout_marginStart="8dp"
         android:textSize="9sp"
         android:textColor="?attr/ptTextHint"
-        android:fontFamily="@font/zen_maru_gothic_bold"
+        android:fontFamily="sans-serif-medium"
         android:visibility="gone" />
 
 </LinearLayout>

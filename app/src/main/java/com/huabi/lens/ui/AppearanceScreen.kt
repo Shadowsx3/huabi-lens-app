@@ -33,20 +33,30 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huabi.lens.R
 import com.huabi.lens.ui.retro.LocalRetroStyle
 import com.huabi.lens.ui.retro.PixelRule
+import com.huabi.lens.ui.retro.RetroSupportButton
 import com.huabi.lens.ui.retro.RetroSupportScaffold
 import com.huabi.lens.ui.retro.RetroSupportSwitchRow
 import com.huabi.lens.ui.retro.RetroSupportWindow
 
+/** One language row in the Fonts card: label plus its imported file name, if any. */
+data class AppearanceFontSlot(
+    val key: String,
+    val label: String,
+    val customName: String? = null,
+)
+
 /**
  * Retro Appearance settings page: theme-mode tiles (System / Dark / Light),
- * the accent colour swatches and the "Readings in hover magnifier" switch.
- * Same state source ([AppearanceViewModel]) and same write-then-recreate
- * behavior as before; only the presentation moved to Compose.
+ * the accent colour swatches, the "Readings in hover magnifier" switch and
+ * per-language font import (system font by default). Same state source
+ * ([AppearanceViewModel]) and same write-then-recreate behavior as before;
+ * only the presentation moved to Compose.
  */
 @Composable
 fun AppearanceScreen(
@@ -56,6 +66,10 @@ fun AppearanceScreen(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onAccentSelected: (AccentColor) -> Unit,
     onHoverReadingsChange: (Boolean) -> Unit,
+    fontSlots: List<AppearanceFontSlot> = emptyList(),
+    fontMessage: String? = null,
+    onImportFont: (String) -> Unit = {},
+    onRemoveFont: (String) -> Unit = {},
 ) {
     val retro = LocalRetroStyle.current
     RetroSupportScaffold(
@@ -100,6 +114,98 @@ fun AppearanceScreen(
                 subtitle = stringResource(R.string.settings_hover_readings_subtitle),
                 checked = hoverReadings,
                 onCheckedChange = onHoverReadingsChange,
+            )
+        }
+        if (fontSlots.isNotEmpty()) {
+            RetroSupportWindow(
+                title = stringResource(R.string.settings_fonts_title),
+                titleBarColor = retro.titleTeal,
+                iconRes = R.drawable.ic_edit,
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.settings_fonts_subtitle),
+                        color = retro.textMuted,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
+                    )
+                    if (!fontMessage.isNullOrBlank()) {
+                        Text(
+                            text = fontMessage,
+                            color = retro.text,
+                            fontSize = 12.5.sp,
+                            lineHeight = 17.sp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(retro.panelInset)
+                                .border(1.5.dp, retro.ink.copy(alpha = 0.55f), RoundedCornerShape(9.dp))
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                        )
+                        PixelRule(color = retro.divider)
+                    }
+                    fontSlots.forEachIndexed { index, slot ->
+                        if (index > 0) PixelRule(color = retro.divider)
+                        FontSlotRow(
+                            slot = slot,
+                            onImport = { onImportFont(slot.key) },
+                            onRemove = { onRemoveFont(slot.key) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FontSlotRow(
+    slot: AppearanceFontSlot,
+    onImport: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val retro = LocalRetroStyle.current
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(
+            text = slot.label,
+            color = retro.text,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
+        Text(
+            text = slot.customName ?: stringResource(R.string.settings_fonts_system),
+            color = if (slot.customName != null) retro.text else retro.textMuted,
+            fontSize = 11.5.sp,
+            lineHeight = 15.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (slot.customName != null) {
+                RetroSupportButton(
+                    text = stringResource(R.string.settings_fonts_remove),
+                    onClick = onRemove,
+                    modifier = Modifier.weight(1f),
+                    iconRes = R.drawable.ic_delete,
+                )
+            }
+            RetroSupportButton(
+                text = stringResource(
+                    if (slot.customName != null) R.string.settings_fonts_replace
+                    else R.string.settings_fonts_import,
+                ),
+                onClick = onImport,
+                modifier = Modifier.weight(1f),
+                primary = slot.customName == null,
+                iconRes = R.drawable.ic_folder,
             )
         }
     }

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ModelAdvisor: sugerencias inteligentes de modelos (traducción y OCR). -->
+
+    <!-- Encabezado de la sección -->
+    <string name="advisor_title">Recomendados para ti</string>
+    <string name="advisor_subtitle_translation">Para %1$s → %2$s en este dispositivo.</string>
+    <string name="advisor_subtitle_ocr">Mejores lectores OCR para %1$s en este dispositivo.</string>
+
+    <!-- Nombres de modelos (nombres propios, sin traducir) -->
+    <string name="advisor_model_bergamot" translatable="false">Bergamot</string>
+    <string name="advisor_model_mlkit_translation" translatable="false">ML Kit</string>
+    <string name="advisor_model_gemma_e2b" translatable="false">Gemma 4 E2B</string>
+    <string name="advisor_model_hymt3" translatable="false">Hy-MT3 1.8B</string>
+    <string name="advisor_model_qwen35" translatable="false">Qwen 3.5 2B</string>
+    <string name="advisor_model_meiki" translatable="false">Meiki</string>
+    <string name="advisor_model_paddle" translatable="false">PaddleOCR</string>
+    <string name="advisor_model_mida_vocr6" translatable="false">mida + VOCR6</string>
+    <string name="advisor_model_mlkit_ocr" translatable="false">ML Kit</string>
+
+    <!-- Motivos de traducción -->
+    <string name="advisor_reason_bergamot_active">Instalado y activado. Traducción sin conexión rápida y con poco uso de memoria.</string>
+    <string name="advisor_reason_bergamot_installed_off">Ya está descargado. Actívalo para traducir sin conexión más rápido que con ML Kit.</string>
+    <string name="advisor_reason_bergamot_missing">Traducción sin conexión rápida. Una descarga pequeña y poco uso de memoria.</string>
+    <string name="advisor_reason_bergamot_missing_pivot">No hay un modelo directo para este par: descarga dos modelos pequeños y traduce a través del inglés. Rápido y con poco uso de memoria.</string>
+    <string name="advisor_reason_llm_gemma">La mejor calidad en el dispositivo para textos difíciles o largos. Pesado y lento.</string>
+    <string name="advisor_reason_llm_hymt3">Especialista en traducción en el dispositivo para oraciones difíciles. Pesado y más lento que Bergamot.</string>
+    <string name="advisor_reason_llm_qwen35">El nivel de LLM más rápido en el dispositivo. Aun así es pesado y más lento que Bergamot.</string>
+    <string name="advisor_reason_llm_active">Instalado y activado. Se usa antes que los motores sin conexión más pequeños cuando cabe en la memoria.</string>
+    <string name="advisor_reason_llm_installed_off">Ya está descargado. Actívalo cuando necesites una traducción más precisa para textos difíciles.</string>
+    <string name="advisor_reason_mlkit_current_fallback">Ahora estás usando ML Kit. Viene integrado, pero su calidad es la más baja de las opciones sin conexión.</string>
+    <string name="advisor_reason_mlkit_fallback">Respaldo sin conexión integrado. Siempre disponible, con menor calidad que los modelos de arriba.</string>
+    <string name="advisor_reason_mlkit_only">Respaldo sin conexión integrado. Ningún modelo sin conexión mejor encaja con este par de idiomas y este dispositivo.</string>
+
+    <!-- Motivos de OCR -->
+    <string name="advisor_reason_meiki_active">En uso. Muy bueno con texto vertical, manga y páginas con mucha furigana.</string>
+    <string name="advisor_reason_meiki_installed">Ya está descargado. Cámbialo para leer japonés: maneja bien el texto vertical y los diseños de manga.</string>
+    <string name="advisor_reason_meiki_missing">Recomendado para leer japonés: maneja bien el texto vertical y los diseños de manga.</string>
+    <string name="advisor_reason_mida_active">En uso. OCR local rápido que también lee columnas verticales.</string>
+    <string name="advisor_reason_mida_bundled">OCR local rápido para japonés que también lee columnas verticales. Viene integrado en la app.</string>
+    <string name="advisor_reason_paddle_active">En uso. Muy bueno con texto impreso en chino, coreano y alfabetos latinos.</string>
+    <string name="advisor_reason_paddle_installed">Ya está descargado. Cámbialo para un buen reconocimiento de texto impreso.</string>
+    <string name="advisor_reason_paddle_missing">Muy bueno con texto impreso en chino, coreano y alfabetos latinos.</string>
+    <string name="advisor_reason_paddle_required_missing">Ningún OCR integrado puede leer este alfabeto. Descarga este reconocedor para leer texto.</string>
+    <string name="advisor_reason_mlkit_ocr_active">En uso. Respaldo de OCR integrado, sin descargas.</string>
+    <string name="advisor_reason_mlkit_ocr_preferred">Predeterminado para este idioma: lee mejor sus letras especiales que PaddleOCR.</string>
+    <string name="advisor_reason_mlkit_ocr_fallback">Respaldo sin conexión integrado. Menor precisión en texto denso o vertical.</string>
+
+    <!-- Etiquetas de estado (no son botones) -->
+    <string name="advisor_tag_in_use">En uso</string>
+    <string name="advisor_tag_builtin">Integrado</string>
+
+    <!-- Botones de acción -->
+    <string name="advisor_action_download">Descargar</string>
+    <string name="advisor_action_download_use">Descargar y usar</string>
+    <string name="advisor_action_turn_on">Activar</string>
+    <string name="advisor_action_use">Usar</string>
+
+    <!-- Avisos de tamaño y RAM -->
+    <string name="advisor_caution_ram_download">Necesita alrededor de %1$d GB de RAM y una descarga de %2$s. Más lento que Bergamot.</string>
+    <string name="advisor_caution_ram">Necesita alrededor de %1$d GB de RAM.</string>
+    <string name="advisor_caution_pivot">Dos modelos pequeños mediante inglés: %1$s en total. Poco uso de memoria.</string>
+    <string name="advisor_caution_download_lowmem">Descarga de %1$s. Poco uso de memoria.</string>
+    <string name="advisor_caution_download">Descarga de %1$s.</string>
+    <string name="advisor_caution_builtin">Integrado. No requiere descarga.</string>
+</resources>

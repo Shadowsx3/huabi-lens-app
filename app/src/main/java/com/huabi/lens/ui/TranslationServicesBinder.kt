@@ -134,6 +134,26 @@ class TranslationServicesBinder(
         refreshAllBackendStatuses()
     }
 
+    /** "Recommended for you" card hosted above the offline card. Buttons reuse
+     *  the existing install/enable callbacks; nothing downloads by itself. */
+    private val advisorCard: TranslationAdvisorCard by lazy {
+        TranslationAdvisorCard(
+            ctx = ctx,
+            root = root,
+            prefs = prefs,
+            actions = object : TranslationAdvisorCard.Actions {
+                override fun installBergamot() = callbacks.startBergamotDownload()
+                override fun enableBergamot() = callbacks.enableInstalledBergamot()
+                override fun installGemmaE2b() = callbacks.startGemmaE2bMnnDownload()
+                override fun enableGemmaE2b() = callbacks.enableInstalledGemmaE2bMnn()
+                override fun installHyMt3() = callbacks.startHyMt3Download()
+                override fun enableHyMt3() = callbacks.enableInstalledHyMt3()
+                override fun installQwen35() = callbacks.startQwen35Mnn2bDownload()
+                override fun enableQwen35() = callbacks.enableInstalledQwen35Mnn2b()
+            },
+        )
+    }
+
     private val rowBackendGemmaE2bMnn: View = root.findViewById(R.id.rowBackendGemmaE2bMnn)
     private val dividerBackendQwenMnn: View = root.findViewById(R.id.dividerBackendQwenMnn)
     private val rowBackendQwenMnn: View = root.findViewById(R.id.rowBackendQwenMnn)
@@ -256,6 +276,9 @@ class TranslationServicesBinder(
                 renderOfflineBackendRow(row, backend)
             }
         }
+        // Keep the recommendation card in step with installs/enables made on
+        // this page or while it was paused (resume + pref listener funnel here).
+        advisorCard.refresh()
     }
 
     private fun backendRowById(id: BackendId): View? = when (id) {

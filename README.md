@@ -38,7 +38,7 @@ Huabi Lens is distributed as an APK from GitHub Releases. No store account or su
 3. Open the downloaded APK and tap **Install**.
 4. On first launch, choose your languages and the packs you want, and grant only the optional permissions you need.
 
-The current build is `4.4.0-huabi.1` (version code 29). Updates are manual: install the newer APK over the existing app. If Android reports a signing mismatch, uninstall the old app first (this clears its local data).
+The current build is `4.5.0-huabi.1` (version code 30). Updates are manual: install the newer APK over the existing app. If Android reports a signing mismatch, uninstall the old app first (this clears its local data).
 
 ## Requirements
 

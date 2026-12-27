@@ -19,6 +19,10 @@ import com.huabi.lens.language.SourceLangId
 import com.huabi.lens.reader.study.KnowledgeStatus
 import com.huabi.lens.reader.study.KnowledgeSummary
 import com.huabi.lens.reader.study.WordKnowledgeStore
+import com.huabi.lens.session.GameSession
+import com.huabi.lens.session.GameSessionStore
+import com.huabi.lens.ui.recap.LastSessionCard
+import com.huabi.lens.ui.recap.SessionRecapActivity
 import com.huabi.lens.ui.retro.WordLogLogic
 import com.huabi.lens.ui.retro.WordLogScreen
 import com.huabi.lens.ui.retro.WordLogUiState
@@ -61,6 +65,8 @@ class WordLogActivity : SettingsSubPageActivity() {
     private var localSummary: KnowledgeSummary = KnowledgeSummary()
     private var localReading: com.huabi.lens.reader.study.ReadingStatsSummary? = null
     private var localLookedUpToday: Int = 0
+    private var lastSession by mutableStateOf<GameSession?>(null)
+    private var sessionLoaded by mutableStateOf(false)
     private var restoredScroll = 0
     private var scrollState: ScrollState? = null
 
@@ -84,6 +90,17 @@ class WordLogActivity : SettingsSubPageActivity() {
             onOpenWord = ::openWord,
             onShare = ::shareWordList,
             onBack = { finish() },
+            sessionCard = if (sessionLoaded) {
+                {
+                    LastSessionCard(
+                        session = lastSession,
+                        nowMs = System.currentTimeMillis(),
+                        onOpenRecap = ::openRecap,
+                    )
+                }
+            } else {
+                null
+            },
         )
     }
 
@@ -132,7 +149,8 @@ class WordLogActivity : SettingsSubPageActivity() {
                         appCtx, com.huabi.lens.reader.study.ReaderLookupLog.MAX_ENTRIES,
                     ).count { it.timestamp >= startOfDay }
                 }.getOrDefault(0)
-                LoadedLocal(data, entries, summary, meta, reading, lookedToday)
+                val session = runCatching { GameSessionStore.activeOrLastSession(appCtx) }.getOrNull()
+                LoadedLocal(data, entries, summary, meta, reading, lookedToday, session)
             }
             snapshot = loaded.snapshot
             localEntries = loaded.entries
@@ -142,6 +160,8 @@ class WordLogActivity : SettingsSubPageActivity() {
             localSummary = loaded.summary
             localReading = loaded.reading
             localLookedUpToday = loaded.lookedUpToday
+            lastSession = loaded.session
+            sessionLoaded = true
             render()
         }
     }
@@ -249,6 +269,7 @@ class WordLogActivity : SettingsSubPageActivity() {
         val meta: LocalMeta,
         val reading: com.huabi.lens.reader.study.ReadingStatsSummary? = null,
         val lookedUpToday: Int = 0,
+        val session: GameSession? = null,
     )
 
     private data class LocalMeta(
@@ -392,6 +413,11 @@ class WordLogActivity : SettingsSubPageActivity() {
             Intent(this, DictionaryLookupActivity::class.java)
                 .putExtra(DictionaryLookupActivity.EXTRA_QUERY, word)
         )
+    }
+
+    /** Opens the session recap for the active or most recent game session. */
+    private fun openRecap() {
+        runCatching { startActivity(SessionRecapActivity.intent(this)) }
     }
 
     companion object {

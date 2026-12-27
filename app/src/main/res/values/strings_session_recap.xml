@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Game sessions and session recap (Huabi Lens). -->
+    <string name="recap_title">Session recap</string>
+    <string name="recap_card_title">Last session</string>
+    <string name="recap_card_open">Open recap</string>
+    <string name="recap_card_summary">%1$s · Captures %2$d · Words %3$d · Lookups %4$d</string>
+    <string name="recap_card_empty">No session yet. Look up a word or capture a line and it will show up here.</string>
+    <string name="recap_header_title">This session</string>
+    <string name="recap_session_active">In progress</string>
+    <string name="recap_session_finished">Finished</string>
+    <string name="recap_stat_duration">Duration</string>
+    <string name="recap_stat_captures">Captures</string>
+    <string name="recap_stat_words">Unique words</string>
+    <string name="recap_stat_lookups">Total lookups</string>
+    <string name="recap_words_title">Words to keep</string>
+    <string name="recap_empty_no_lookups">No lookups yet. Words you look up while playing will appear here.</string>
+    <string name="recap_empty_no_session">No session yet. Look up a word or capture a line and your recap will appear here.</string>
+    <string name="recap_word_lookups">×%1$d</string>
+    <string name="recap_state_new">New</string>
+    <string name="recap_state_learning">Learning</string>
+    <string name="recap_state_reviewing">Reviewing</string>
+    <string name="recap_state_known">Known</string>
+    <string name="recap_state_ignored">Ignored</string>
+    <string name="recap_action_learning">Learning</string>
+    <string name="recap_action_known">Known</string>
+    <string name="recap_action_ignore">Ignore</string>
+    <string name="recap_action_done">Done</string>
+    <string name="recap_action_show_all">Show all %1$d words</string>
+    <string name="recap_saved_notice">Saved as %1$s: %2$s</string>
+    <string name="recap_duration_hm">%1$d h %2$d min</string>
+    <string name="recap_duration_m">%1$d min</string>
+    <string name="recap_duration_under_minute">&lt;1 min</string>
+</resources>

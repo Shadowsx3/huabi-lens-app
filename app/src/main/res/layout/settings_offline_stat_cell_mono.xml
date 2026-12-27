@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:textSize="9sp"
         android:textColor="?attr/ptTextHint"
-        android:fontFamily="@font/zen_maru_gothic_bold"
+        android:fontFamily="sans-serif-medium"
         android:textStyle="bold"
         android:letterSpacing="0.12"
         android:textAllCaps="true"

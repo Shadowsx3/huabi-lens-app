@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ModelAdvisor: smart in-app model suggestions (translation + OCR). -->
+
+    <!-- Section chrome -->
+    <string name="advisor_title">Recommended for you</string>
+    <string name="advisor_subtitle_translation">For %1$s → %2$s on this device.</string>
+    <string name="advisor_subtitle_ocr">Best OCR readers for %1$s on this device.</string>
+
+    <!-- Model names (proper names, not translated) -->
+    <string name="advisor_model_bergamot" translatable="false">Bergamot</string>
+    <string name="advisor_model_mlkit_translation" translatable="false">ML Kit</string>
+    <string name="advisor_model_gemma_e2b" translatable="false">Gemma 4 E2B</string>
+    <string name="advisor_model_hymt3" translatable="false">Hy-MT3 1.8B</string>
+    <string name="advisor_model_qwen35" translatable="false">Qwen 3.5 2B</string>
+    <string name="advisor_model_meiki" translatable="false">Meiki</string>
+    <string name="advisor_model_paddle" translatable="false">PaddleOCR</string>
+    <string name="advisor_model_mida_vocr6" translatable="false">mida + VOCR6</string>
+    <string name="advisor_model_mlkit_ocr" translatable="false">ML Kit</string>
+
+    <!-- Translation reasons -->
+    <string name="advisor_reason_bergamot_active">Installed and on. Fast offline translation with low memory use.</string>
+    <string name="advisor_reason_bergamot_installed_off">Already downloaded. Turn it on for faster offline translation than ML Kit.</string>
+    <string name="advisor_reason_bergamot_missing">Fast offline translation. One small download and low memory use.</string>
+    <string name="advisor_reason_bergamot_missing_pivot">No direct model for this pair: downloads two small models and translates through English. Fast and low on memory.</string>
+    <string name="advisor_reason_llm_gemma">Top on-device quality for hard or long text. Heavy and slow.</string>
+    <string name="advisor_reason_llm_hymt3">On-device translation specialist for difficult sentences. Heavy and slower than Bergamot.</string>
+    <string name="advisor_reason_llm_qwen35">Fastest on-device LLM tier. Still heavy and slower than Bergamot.</string>
+    <string name="advisor_reason_llm_active">Installed and on. Used before the smaller offline engines when it fits in memory.</string>
+    <string name="advisor_reason_llm_installed_off">Already downloaded. Turn it on when you need stronger translation for hard text.</string>
+    <string name="advisor_reason_mlkit_current_fallback">You are using ML Kit now. It is built in, but its quality is the lowest of the offline options.</string>
+    <string name="advisor_reason_mlkit_fallback">Built-in offline fallback. Always available, with lower quality than the models above.</string>
+    <string name="advisor_reason_mlkit_only">Built-in offline fallback. No better offline model fits this language pair and device.</string>
+
+    <!-- OCR reasons -->
+    <string name="advisor_reason_meiki_active">In use. Strong on vertical text, manga and furigana-heavy pages.</string>
+    <string name="advisor_reason_meiki_installed">Already downloaded. Switch to it for Japanese reading: it handles vertical text and manga layouts well.</string>
+    <string name="advisor_reason_meiki_missing">Recommended for Japanese reading: handles vertical text and manga layouts well.</string>
+    <string name="advisor_reason_mida_active">In use. Fast local OCR that also reads vertical columns.</string>
+    <string name="advisor_reason_mida_bundled">Fast local OCR for Japanese that also reads vertical columns. Built into the app.</string>
+    <string name="advisor_reason_paddle_active">In use. Strong on printed Chinese, Korean and Latin text.</string>
+    <string name="advisor_reason_paddle_installed">Already downloaded. Switch to it for strong printed-text recognition.</string>
+    <string name="advisor_reason_paddle_missing">Strong on printed Chinese, Korean and Latin text.</string>
+    <string name="advisor_reason_paddle_required_missing">No built-in OCR can read this script. Download this recognizer to read text.</string>
+    <string name="advisor_reason_mlkit_ocr_active">In use. Built-in OCR fallback with no download.</string>
+    <string name="advisor_reason_mlkit_ocr_preferred">Default for this language: it reads its special letters more reliably than PaddleOCR.</string>
+    <string name="advisor_reason_mlkit_ocr_fallback">Built-in offline fallback. Lower accuracy on dense or vertical text.</string>
+
+    <!-- Status tags (not buttons) -->
+    <string name="advisor_tag_in_use">In use</string>
+    <string name="advisor_tag_builtin">Built in</string>
+
+    <!-- Action buttons -->
+    <string name="advisor_action_download">Download</string>
+    <string name="advisor_action_download_use">Download &amp; use</string>
+    <string name="advisor_action_turn_on">Turn on</string>
+    <string name="advisor_action_use">Use</string>
+
+    <!-- Size / RAM cautions -->
+    <string name="advisor_caution_ram_download">Needs about %1$d GB RAM and %2$s download. Slower than Bergamot.</string>
+    <string name="advisor_caution_ram">Needs about %1$d GB RAM.</string>
+    <string name="advisor_caution_pivot">Two small models through English: %1$s total. Low memory use.</string>
+    <string name="advisor_caution_download_lowmem">%1$s download. Low memory use.</string>
+    <string name="advisor_caution_download">%1$s download.</string>
+    <string name="advisor_caution_builtin">Built in. No download needed.</string>
+</resources>

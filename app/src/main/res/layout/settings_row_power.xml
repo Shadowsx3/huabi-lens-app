@@ -82,7 +82,7 @@
                 android:id="@+id/powerStateLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/zen_maru_gothic_bold"
+                android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.12"
                 android:textAllCaps="true"
                 android:textSize="11sp" />
@@ -97,7 +97,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="2dp"
-            android:fontFamily="@font/zen_maru_gothic_bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="?attr/ptText"
             android:textSize="17sp"
             android:textStyle="bold"

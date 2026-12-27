@@ -303,6 +303,98 @@ class GbaTextAnalyzerTest {
     }
 
     @Test
+    fun `menu cursor arrows and D misreads are stripped without touching English words`() {
+        assertEquals("はじめから", GbaTextAnalyzer.cleanGameItemForTest("》はじめから"))
+        assertEquals("おとこのこ！", GbaTextAnalyzer.cleanGameItemForTest("▶ おとこのこ！"))
+        assertEquals("はじめから", GbaTextAnalyzer.cleanGameItemForTest("D はじめから"))
+        assertEquals("はじめから", GbaTextAnalyzer.cleanGameItemForTest("Dはじめから"))
+        assertEquals("セーブ", GbaTextAnalyzer.cleanGameItemForTest("□ セーブ"))
+        assertEquals("Do it", GbaTextAnalyzer.cleanGameItemForTest("Do it"))
+        assertEquals("Dr. Mario", GbaTextAnalyzer.cleanGameItemForTest("Dr. Mario"))
+        assertEquals("Dボタン", GbaTextAnalyzer.cleanGameItemForTest("Dボタン"))
+        assertEquals("おとこのこ！", GbaTextAnalyzer.cleanGameItemForTest("レおとこのこ！"))
+        assertEquals("レアアイテム", GbaTextAnalyzer.cleanGameItemForTest("レアアイテム"))
+        assertEquals("おとこのこ!", GbaTextAnalyzer.cleanGameItemForTest("じおとごのこ!"))
+        assertEquals("おんなのこ!", GbaTextAnalyzer.cleanGameItemForTest("おんなのご!"))
+        assertEquals("ホームページごっこ", GbaTextAnalyzer.cleanGameItemForTest("ホームページだっこ"))
+        assertEquals("はじめから", GbaTextAnalyzer.cleanGameItemForTest("トはじめから"))
+        assertEquals("はじめから", GbaTextAnalyzer.cleanGameItemForTest("じはじめから"))
+        assertEquals("おなまえをどうぞ!", GbaTextAnalyzer.cleanGameItemForTest("おなまえをどうそ!"))
+    }
+
+    @Test
+    fun `decorative frame OCR noise is dropped while real dialogue survives`() {
+        assertTrue(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("いきき記き記き記"))
+        assertTrue(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("フわセフルまキたをまセナルまたをまをまたな"))
+        assertTrue(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("学学恋"))
+        assertTrue(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("店学学"))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("はじめまして！あなたは…？"))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("おんなのこ！"))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("ホームページごっこ"))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("わくわくどきどき"))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("ありがとうございます"))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("セーブ"))
+        assertTrue(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("r"))
+        assertTrue(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("アたセまルをキわをすたままルキわをまたままたな"))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("コンピューターをつかってゲームをする"))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("わくわくどきどきする"))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("A"))
+    }
+
+    @Test
+    fun `tiny kana fragments on screen edges are dropped but real labels survive`() {
+        assertTrue(
+            GbaTextAnalyzer.isTinyEdgeFragmentForTest(
+                text = "ア", height = 20, dominantLineHeight = 77, centerY = 100, frameHeight = 1200,
+            ),
+        )
+        assertTrue(
+            GbaTextAnalyzer.isTinyEdgeFragmentForTest(
+                text = "セま", height = 18, dominantLineHeight = 80, centerY = 300, frameHeight = 1200,
+            ),
+        )
+        assertFalse(
+            GbaTextAnalyzer.isTinyEdgeFragmentForTest(
+                text = "はい", height = 40, dominantLineHeight = 77, centerY = 600, frameHeight = 1200,
+            ),
+        )
+        assertFalse(
+            GbaTextAnalyzer.isTinyEdgeFragmentForTest(
+                text = "Lv 5", height = 20, dominantLineHeight = 77, centerY = 100, frameHeight = 1200,
+            ),
+        )
+        assertFalse(
+            GbaTextAnalyzer.isTinyEdgeFragmentForTest(
+                text = "はじめまして！", height = 20, dominantLineHeight = 77, centerY = 100, frameHeight = 1200,
+            ),
+        )
+    }
+
+    @Test
+    fun `wrapped dialogue lines merge but stacked menu choices do not`() {
+        assertTrue(
+            GbaTextAnalyzer.shouldMergeWrappedTextsForTest(
+                listOf("誰か……誰かが", "「やったことにするんだ"),
+            ),
+        )
+        assertTrue(
+            GbaTextAnalyzer.shouldMergeWrappedTextsForTest(
+                listOf("今日はいい天気", "ですね。"),
+            ),
+        )
+        assertFalse(
+            GbaTextAnalyzer.shouldMergeWrappedTextsForTest(
+                listOf("おとこのこ!", "おんなのこ!"),
+            ),
+        )
+        assertFalse(
+            GbaTextAnalyzer.shouldMergeWrappedTextsForTest(
+                listOf("はじめから", "ホームページごっこ"),
+            ),
+        )
+    }
+
+    @Test
     fun `prose line breaks split a new sentence but keep wrapped lines and ellipses together`() {
         assertTrue(GbaTextAnalyzer.endsSentenceLine("これは長い文章の終わりです。"))
         assertTrue(GbaTextAnalyzer.endsSentenceLine("Wait, really?!"))

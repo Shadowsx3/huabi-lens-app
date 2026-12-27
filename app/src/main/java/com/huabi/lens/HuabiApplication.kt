@@ -44,6 +44,7 @@ class HuabiApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.huabi.lens.ui.HuabiFonts.init(this)
         // The kept window contexts belong to the Application that made them.
         // A no-op in production (nothing reads a display before this); under
         // Robolectric a fork's later tests would read through an earlier

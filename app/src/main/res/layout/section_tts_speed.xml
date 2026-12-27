@@ -69,7 +69,7 @@
                 android:text="@string/tts_speed_slow_label"
                 android:textSize="11sp"
                 android:textColor="?attr/ptTextHint"
-                android:fontFamily="@font/zen_maru_gothic_bold"
+                android:fontFamily="sans-serif-medium"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
@@ -80,7 +80,7 @@
                 android:text="@string/tts_speed_detent_dot"
                 android:textSize="11sp"
                 android:textColor="?attr/ptTextHint"
-                android:fontFamily="@font/zen_maru_gothic_bold"
+                android:fontFamily="sans-serif-medium"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintHorizontal_bias="0.2075"
@@ -93,7 +93,7 @@
                 android:text="@string/tts_speed_detent_dot"
                 android:textSize="11sp"
                 android:textColor="?attr/ptTextHint"
-                android:fontFamily="@font/zen_maru_gothic_bold"
+                android:fontFamily="sans-serif-medium"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -105,7 +105,7 @@
                 android:text="@string/tts_speed_detent_dot"
                 android:textSize="11sp"
                 android:textColor="?attr/ptTextHint"
-                android:fontFamily="@font/zen_maru_gothic_bold"
+                android:fontFamily="sans-serif-medium"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintHorizontal_bias="0.7925"
@@ -118,7 +118,7 @@
                 android:text="@string/tts_speed_fast_label"
                 android:textSize="11sp"
                 android:textColor="?attr/ptTextHint"
-                android:fontFamily="@font/zen_maru_gothic_bold"
+                android:fontFamily="sans-serif-medium"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 

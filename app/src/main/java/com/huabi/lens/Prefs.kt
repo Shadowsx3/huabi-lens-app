@@ -1495,6 +1495,13 @@ class Prefs internal constructor(
         get() = sp.getBoolean(KEY_SHOW_PINYIN_INLINE, false)
         set(v) = sp.edit { putBoolean(KEY_SHOW_PINYIN_INLINE, v) }
 
+    /** Compact game lookup cards: one-line "meaning in this line" gloss and
+     *  level/frequency chips above the full entries. On by default and
+     *  read live; a card with no usable gloss or chip data omits them. */
+    var showContextGloss: Boolean
+        get() = sp.getBoolean(KEY_SHOW_CONTEXT_GLOSS, true)
+        set(v) = sp.edit { putBoolean(KEY_SHOW_CONTEXT_GLOSS, v) }
+
     // ── Results text size (both sections, every surface) ───────────────────
     // The sections don't render at ONE size: each text is auto-fitted to the
     // space it has, and these are the bounds that fit is allowed to pick from
@@ -2743,6 +2750,7 @@ class Prefs internal constructor(
         private const val KEY_SHOW_FURIGANA_INLINE          = "show_furigana_inline"
         private const val KEY_SHOW_PINYIN_IN_DEFINITIONS    = "show_pinyin_in_definitions"
         private const val KEY_SHOW_PINYIN_INLINE            = "show_pinyin_inline"
+        private const val KEY_SHOW_CONTEXT_GLOSS             = "show_context_gloss"
         private const val KEY_RESULTS_FONT_MIN_SP           = "results_font_min_sp"
         private const val KEY_RESULTS_FONT_MAX_SP           = "results_font_max_sp"
         private const val KEY_ASK_FONT_SP                   = "ask_font_sp"

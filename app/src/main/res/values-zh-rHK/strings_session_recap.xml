@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 遊戲工作階段與回顧（Huabi Lens）。 -->
+    <string name="recap_title">工作階段回顧</string>
+    <string name="recap_card_title">上次工作階段</string>
+    <string name="recap_card_open">開啟回顧</string>
+    <string name="recap_card_summary">%1$s · 擷取 %2$d · 詞語 %3$d · 查詢 %4$d</string>
+    <string name="recap_card_empty">還沒有遊戲工作階段。查詢一個詞語或擷取一行文字後，這裡就會顯示記錄。</string>
+    <string name="recap_header_title">本次工作階段</string>
+    <string name="recap_session_active">進行中</string>
+    <string name="recap_session_finished">已結束</string>
+    <string name="recap_stat_duration">時長</string>
+    <string name="recap_stat_captures">擷取</string>
+    <string name="recap_stat_words">不重複詞語</string>
+    <string name="recap_stat_lookups">查詢總數</string>
+    <string name="recap_words_title">值得保留的詞語</string>
+    <string name="recap_empty_no_lookups">還沒有查詢。你在遊玩時查詢的詞語會顯示在這裡。</string>
+    <string name="recap_empty_no_session">還沒有遊戲工作階段。查詢一個詞語或擷取一行文字後，回顧會顯示在這裡。</string>
+    <string name="recap_word_lookups">×%1$d</string>
+    <string name="recap_state_new">新詞</string>
+    <string name="recap_state_learning">學習中</string>
+    <string name="recap_state_reviewing">溫習中</string>
+    <string name="recap_state_known">已掌握</string>
+    <string name="recap_state_ignored">已忽略</string>
+    <string name="recap_action_learning">學習中</string>
+    <string name="recap_action_known">已掌握</string>
+    <string name="recap_action_ignore">忽略</string>
+    <string name="recap_action_done">完成</string>
+    <string name="recap_action_show_all">顯示全部 %1$d 個詞語</string>
+    <string name="recap_saved_notice">已儲存為%1$s：%2$s</string>
+    <string name="recap_duration_hm">%1$d 小時 %2$d 分鐘</string>
+    <string name="recap_duration_m">%1$d 分鐘</string>
+    <string name="recap_duration_under_minute">不到 1 分鐘</string>
+</resources>

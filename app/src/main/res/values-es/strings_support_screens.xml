@@ -10,4 +10,22 @@
     <!-- Faltaban en la traducción de la pantalla de Apariencia. -->
     <string name="settings_hover_readings_title">Lecturas en la lupa</string>
     <string name="settings_hover_readings_subtitle">Muestra furigana (japonés) o pinyin (chino) sobre las palabras en la lupa mientras pasas el cursor. Desactívalo para ampliar la pantalla sin texto adicional.</string>
+    <string name="settings_fonts_title">Fuentes</string>
+    <string name="settings_fonts_subtitle">Usa la fuente del sistema por defecto o importa un archivo de fuente TrueType/OpenType para cada idioma.</string>
+    <string name="settings_fonts_system">Fuente del sistema</string>
+    <string name="settings_fonts_import">Importar</string>
+    <string name="settings_fonts_replace">Reemplazar</string>
+    <string name="settings_fonts_remove">Quitar</string>
+    <string name="settings_fonts_ready">Fuente lista: %1$s</string>
+    <string name="settings_fonts_removed">Fuente personalizada quitada. Se usa la fuente del sistema.</string>
+    <string name="settings_fonts_error_unreadable">No se pudo leer ese archivo.</string>
+    <string name="settings_fonts_error_too_large">Ese archivo de fuente es demasiado grande. El límite es de 40 MB.</string>
+    <string name="settings_fonts_error_not_font">Ese archivo no es una fuente TrueType ni OpenType.</string>
+    <string name="settings_fonts_error_invalid">No se pudo cargar ese archivo de fuente.</string>
+    <string name="settings_font_language_en">English</string>
+    <string name="settings_font_language_es">Español</string>
+    <string name="settings_font_language_ja">日本語</string>
+    <string name="settings_font_language_zh_hans">简体中文</string>
+    <string name="settings_font_language_zh_hant">繁體中文</string>
+    <string name="settings_font_language_ko">한국어</string>
 </resources>

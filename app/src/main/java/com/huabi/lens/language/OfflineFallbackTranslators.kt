@@ -86,7 +86,13 @@ object OfflineFallbackTranslators {
         var lastError: Exception? = null
         for (backend in candidates) {
             try {
-                return backend.translate(text, source, target)
+                val translated = backend.translate(text, source, target)
+                if (isDegenerateTranslation(translated)) {
+                    lastError = IllegalStateException("degenerate output from ${backend.id}")
+                    Log.d(TAG, "offline fallback ${backend.id} returned degenerate output for $source->$target; trying next")
+                    continue
+                }
+                return translated
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -95,6 +101,22 @@ object OfflineFallbackTranslators {
             }
         }
         throw lastError ?: IllegalStateException("no offline fallback backend for $source->$target")
+    }
+
+    /**
+     * Rejects hallucinated/garbled outputs such as "shhhhhhhhhhhhhhhh" from a
+     * weak offline NMT model on an unrecognized word, so the waterfall can try
+     * the next backend or surface a retry instead of showing nonsense.
+     */
+    internal fun isDegenerateTranslation(text: String): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return true
+        val letters = trimmed.lowercase().filter { it.isLetter() }
+        if (letters.length < 8) return false
+        val counts = letters.groupingBy { it }.eachCount()
+        val maxCount = counts.values.maxOrNull() ?: 0
+        if (counts.size <= 2 && maxCount >= 6) return true
+        return maxCount.toFloat() / letters.length >= 0.55f
     }
 }
 

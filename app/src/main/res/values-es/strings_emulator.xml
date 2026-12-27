@@ -275,6 +275,9 @@
     <string name="gba_peek_tab_grammar">Gramática</string>
     <string name="gba_peek_no_kanji">No hay desglose de kanji para esta palabra.</string>
     <string name="gba_peek_no_grammar">No hay notas de gramática para esta oración.</string>
+    <string name="gba_peek_sentence_position">Oración %1$d de %2$d</string>
+    <string name="gba_peek_prev_sentence">Oración anterior</string>
+    <string name="gba_peek_next_sentence">Oración siguiente</string>
     <string name="gba_log_short">Registro</string>
     <string name="cd_copy_source_text">Copiar texto de la pantalla</string>
     <string name="emulator_cheat_code_invalid">Ese no es un código de truco válido para esta consola. Revisa el formato y el ejemplo de abajo.</string>

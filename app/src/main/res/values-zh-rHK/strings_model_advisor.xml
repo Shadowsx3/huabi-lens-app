@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ModelAdvisor: 應用程式內智能模型推薦（翻譯與 OCR）。 -->
+
+    <!-- 區域標題 -->
+    <string name="advisor_title">為你推薦</string>
+    <string name="advisor_subtitle_translation">適用於此裝置的%1$s → %2$s。</string>
+    <string name="advisor_subtitle_ocr">此裝置上最適合%1$s的 OCR 辨識引擎。</string>
+
+    <!-- 模型名稱（專有名稱，不翻譯） -->
+    <string name="advisor_model_bergamot" translatable="false">Bergamot</string>
+    <string name="advisor_model_mlkit_translation" translatable="false">ML Kit</string>
+    <string name="advisor_model_gemma_e2b" translatable="false">Gemma 4 E2B</string>
+    <string name="advisor_model_hymt3" translatable="false">Hy-MT3 1.8B</string>
+    <string name="advisor_model_qwen35" translatable="false">Qwen 3.5 2B</string>
+    <string name="advisor_model_meiki" translatable="false">Meiki</string>
+    <string name="advisor_model_paddle" translatable="false">PaddleOCR</string>
+    <string name="advisor_model_mida_vocr6" translatable="false">mida + VOCR6</string>
+    <string name="advisor_model_mlkit_ocr" translatable="false">ML Kit</string>
+
+    <!-- 翻譯推薦理由 -->
+    <string name="advisor_reason_bergamot_active">已安裝並已開啟。離線翻譯快速，佔用記憶體少。</string>
+    <string name="advisor_reason_bergamot_installed_off">已下載。開啟後可比 ML Kit 更快地離線翻譯。</string>
+    <string name="advisor_reason_bergamot_missing">快速的離線翻譯。只需一次小體積下載，佔用記憶體少。</string>
+    <string name="advisor_reason_bergamot_missing_pivot">此語言組合沒有直接模型：會下載兩個小模型並透過英文中轉翻譯。速度快，佔用記憶體少。</string>
+    <string name="advisor_reason_llm_gemma">裝置上處理困難或長文字時質素最佳。佔用資源多且速度較慢。</string>
+    <string name="advisor_reason_llm_hymt3">裝置上翻譯專家，擅長處理難句。佔用資源多，且比 Bergamot 慢。</string>
+    <string name="advisor_reason_llm_qwen35">裝置上最快的 LLM 級別。但仍然較重，且比 Bergamot 慢。</string>
+    <string name="advisor_reason_llm_active">已安裝並已開啟。記憶體足夠時會優先於較小的離線引擎使用。</string>
+    <string name="advisor_reason_llm_installed_off">已下載。需要更強的難句翻譯時再開啟。</string>
+    <string name="advisor_reason_mlkit_current_fallback">你正在使用 ML Kit。它已內置，但在離線選項中質素最低。</string>
+    <string name="advisor_reason_mlkit_fallback">內置離線後備方案。時刻可用，但質素低於上面的模型。</string>
+    <string name="advisor_reason_mlkit_only">內置離線後備方案。沒有更適合此語言組合和此裝置的離線模型。</string>
+
+    <!-- OCR 推薦理由 -->
+    <string name="advisor_reason_meiki_active">使用中。擅長豎排文字、漫畫和注音較多的頁面。</string>
+    <string name="advisor_reason_meiki_installed">已下載。切換到它來閱讀日文：對豎排文字和漫畫排版效果很好。</string>
+    <string name="advisor_reason_meiki_missing">推薦用於日文閱讀：對豎排文字和漫畫排版效果很好。</string>
+    <string name="advisor_reason_mida_active">使用中。本地快速 OCR，也能辨識豎排欄。</string>
+    <string name="advisor_reason_mida_bundled">適合日文的本地快速 OCR，也能辨識豎排欄。已內置於應用程式。</string>
+    <string name="advisor_reason_paddle_active">使用中。擅長印刷體中文、韓文和拉丁文字。</string>
+    <string name="advisor_reason_paddle_installed">已下載。切換到它來獲得出色的印刷體辨識效果。</string>
+    <string name="advisor_reason_paddle_missing">擅長印刷體中文、韓文和拉丁文字。</string>
+    <string name="advisor_reason_paddle_required_missing">內置 OCR 無法辨識這種文字。請下載此辨識模型來讀取文字。</string>
+    <string name="advisor_reason_mlkit_ocr_active">使用中。內置 OCR 後備方案，無需下載。</string>
+    <string name="advisor_reason_mlkit_ocr_preferred">此語言的預設選項：它比 PaddleOCR 更可靠地辨識其特殊字母。</string>
+    <string name="advisor_reason_mlkit_ocr_fallback">內置離線後備方案。對密集或豎排文字的準確度較低。</string>
+
+    <!-- 狀態標籤（不是按鈕） -->
+    <string name="advisor_tag_in_use">使用中</string>
+    <string name="advisor_tag_builtin">內置</string>
+
+    <!-- 操作按鈕 -->
+    <string name="advisor_action_download">下載</string>
+    <string name="advisor_action_download_use">下載並使用</string>
+    <string name="advisor_action_turn_on">開啟</string>
+    <string name="advisor_action_use">使用</string>
+
+    <!-- 大小與記憶體提示 -->
+    <string name="advisor_caution_ram_download">需要約 %1$d GB 記憶體和 %2$s 下載。比 Bergamot 慢。</string>
+    <string name="advisor_caution_ram">需要約 %1$d GB 記憶體。</string>
+    <string name="advisor_caution_pivot">透過英文中轉的兩個小模型：共 %1$s。佔用記憶體少。</string>
+    <string name="advisor_caution_download_lowmem">下載 %1$s。佔用記憶體少。</string>
+    <string name="advisor_caution_download">下載 %1$s。</string>
+    <string name="advisor_caution_builtin">已內置，無需下載。</string>
+</resources>

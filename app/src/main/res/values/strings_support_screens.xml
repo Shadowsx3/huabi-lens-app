@@ -6,4 +6,22 @@
     <string name="retro_keep_running_help_title">Still having trouble?</string>
     <string name="retro_thanks_upstream_button">View the GNU GPL v3 license</string>
     <string name="retro_appearance_window_title">Theme &amp; accent</string>
+    <string name="settings_fonts_title">Fonts</string>
+    <string name="settings_fonts_subtitle">Use the device system font by default, or import a TrueType/OpenType font file for each language.</string>
+    <string name="settings_fonts_system">System font</string>
+    <string name="settings_fonts_import">Import</string>
+    <string name="settings_fonts_replace">Replace</string>
+    <string name="settings_fonts_remove">Remove</string>
+    <string name="settings_fonts_ready">Font ready: %1$s</string>
+    <string name="settings_fonts_removed">Removed custom font. Using the system font.</string>
+    <string name="settings_fonts_error_unreadable">Could not read that file.</string>
+    <string name="settings_fonts_error_too_large">That font file is too large. The limit is 40 MB.</string>
+    <string name="settings_fonts_error_not_font">That file is not a TrueType or OpenType font.</string>
+    <string name="settings_fonts_error_invalid">That font file could not be loaded.</string>
+    <string name="settings_font_language_en">English</string>
+    <string name="settings_font_language_es">Español</string>
+    <string name="settings_font_language_ja">日本語</string>
+    <string name="settings_font_language_zh_hans">简体中文</string>
+    <string name="settings_font_language_zh_hant">繁體中文</string>
+    <string name="settings_font_language_ko">한국어</string>
 </resources>

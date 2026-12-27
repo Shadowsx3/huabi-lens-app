@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Etiqueta de accesibilidad para el glosario de una línea en la
+         tarjeta compacta de consulta. -->
+    <string name="word_context_gloss_label">Significado en esta línea</string>
+    <!-- Chip compacto de nivel JLPT. %1$d es el número de nivel
+         (1 = N1 ... 5 = N5). -->
+    <string name="word_context_gloss_jlpt">JLPT N%1$d</string>
+</resources>

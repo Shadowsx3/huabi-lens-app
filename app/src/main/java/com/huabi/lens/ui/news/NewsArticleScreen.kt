@@ -923,18 +923,12 @@ private fun levelColorFor(level: String, retro: com.huabi.lens.ui.retro.RetroSty
 }
 
 /**
- * One font family for every word box in an article. Mixing fallback fonts
- * (Latin digits from the system face beside Japanese or Korean glyphs from a
- * CJK face) gave digits a different ascent, so they floated above the rest of
- * the line. The bundled families cover Latin, kana, kanji and Hangul so every
- * character shares one baseline: Zen Maru for Japanese and other scripts,
- * LXGW WenKai for Chinese and Korean.
+ * One font family for every word box in an article: the user's imported font
+ * for that article language when set, otherwise the device's normal system
+ * font (which already provides CJK fallback and a shared baseline).
  */
 private fun articleBodyFontFamily(language: String): FontFamily =
-    when (NewsLanguages.sourceLangId(language)) {
-        SourceLangId.ZH, SourceLangId.ZH_HANT, SourceLangId.KO -> HuabiFonts.chinese
-        else -> HuabiFonts.japanese
-    }
+    HuabiFonts.familyForLanguageTag(NewsLanguages.sourceLangId(language)?.code ?: language)
 
 // -------------------------------------------------------------- paragraphs
 

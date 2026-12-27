@@ -99,7 +99,7 @@
             android:text="@string/deprecated_badge_label"
             android:textColor="?attr/ptWarning"
             android:textSize="11sp"
-            android:fontFamily="@font/zen_maru_gothic_bold"
+            android:fontFamily="sans-serif-medium"
             android:textAllCaps="true"
             android:letterSpacing="0.06"
             android:gravity="center_vertical"
@@ -216,7 +216,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:textSize="12sp"
-        android:fontFamily="@font/zen_maru_gothic_bold"
+        android:fontFamily="sans-serif-medium"
         android:textColor="?attr/ptWarning"
         android:visibility="gone" />
 

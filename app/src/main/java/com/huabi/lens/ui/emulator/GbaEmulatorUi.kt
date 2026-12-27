@@ -178,6 +178,7 @@ import com.huabi.lens.ui.retro.RetroSupportButton
 import com.huabi.lens.ui.retro.RetroSupportChevron
 import com.huabi.lens.ui.retro.RetroWallpaper
 import com.huabi.lens.ui.retro.RetroWindow
+import com.huabi.lens.ui.retro.onFillInk
 import com.huabi.lens.ui.retro.retroHardCase
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -249,6 +250,18 @@ data class GbaWordChip(
     val dictionaryMissing: Boolean = false,
 )
 
+/** One detected sentence/row from the scanned screen with its own source
+ *  pieces, word tokens and translation state. */
+data class GbaSentenceUnit(
+    val id: Int,
+    val text: String,
+    val pieces: List<GbaTextAnalyzer.SourcePiece> = emptyList(),
+    val tokenIds: Set<Int> = emptySet(),
+    val translation: String? = null,
+    val translationLoading: Boolean = false,
+    val translationFailed: Boolean = false,
+)
+
 /** One scanned line kept in the in-session dialogue log. */
 data class GbaDialogLogEntry(
     val id: Int,
@@ -264,6 +277,7 @@ data class GbaDialogLogEntry(
     val words: List<GbaWordChip> = emptyList(),
     val grammarNotes: List<GbaGrammarNote> = emptyList(),
     val sourcePieces: List<GbaTextAnalyzer.SourcePiece> = emptyList(),
+    val sentences: List<GbaSentenceUnit> = emptyList(),
 )
 
 /** One example sentence inside a tappable grammar note. */
@@ -301,6 +315,9 @@ data class GbaLookupPanelState(
     val sameLanguage: Boolean = false,
     val words: List<GbaWordChip> = emptyList(),
     val selectedWordId: Int? = null,
+    /** Sentence chosen in the Sentence tab when no word is selected. */
+    val focusedSentenceId: Int? = null,
+    val sentences: List<GbaSentenceUnit> = emptyList(),
     val grammarNotes: List<GbaGrammarNote> = emptyList(),
     /** Ruby-annotated, token-linked source runs (falls back to sourceText). */
     val sourcePieces: List<GbaTextAnalyzer.SourcePiece> = emptyList(),
@@ -748,6 +765,7 @@ fun GbaEmulatorScreen(
     onTapScreenWord: (Int) -> Unit,
     onClearScreenWord: () -> Unit,
     onSpeakLine: () -> Unit = {},
+    onSelectSentence: (Int) -> Unit = {},
     onPadDown: (GbaPadButton) -> Unit,
     onPadUp: (GbaPadButton) -> Unit,
     system: ConsoleSystem = ConsoleSystem.GBA,
@@ -786,6 +804,7 @@ fun GbaEmulatorScreen(
         onTapScreenWord = onTapScreenWord,
         onClearScreenWord = onClearScreenWord,
         onSpeakLine = onSpeakLine,
+        onSelectSentence = onSelectSentence,
         onPadDown = onPadDown,
         onPadUp = onPadUp,
         onAnalog = onAnalog,
@@ -925,6 +944,7 @@ fun GbaEmulatorScreen(
                                                 onFocusWord = actions.onTapScreenWord,
                                                 onOpenWordEntry = actions.onOpenWordEntry,
                                                 onSpeak = actions.onSpeakLine,
+                                                onSelectSentence = actions.onSelectSentence,
                                                 compact = true,
                                                 modifier = Modifier.fillMaxSize(),
                                             )
@@ -1076,6 +1096,7 @@ fun GbaEmulatorScreen(
                                                     onFocusWord = actions.onTapScreenWord,
                                                     onOpenWordEntry = actions.onOpenWordEntry,
                                                     onSpeak = actions.onSpeakLine,
+                                                    onSelectSentence = actions.onSelectSentence,
                                                     compact = false,
                                                     modifier = readoutModifier,
                                                 )
@@ -1101,6 +1122,7 @@ fun GbaEmulatorScreen(
                                             onFocusWord = actions.onTapScreenWord,
                                             onOpenWordEntry = actions.onOpenWordEntry,
                                             onSpeak = actions.onSpeakLine,
+                                            onSelectSentence = actions.onSelectSentence,
                                             compact = baseCompact,
                                             modifier = readoutModifier,
                                         )
@@ -1324,6 +1346,7 @@ private class GbaEmuActions(
     val onTapScreenWord: (Int) -> Unit,
     val onClearScreenWord: () -> Unit,
     val onSpeakLine: () -> Unit,
+    val onSelectSentence: (Int) -> Unit,
     val onPadDown: (GbaPadButton) -> Unit,
     val onPadUp: (GbaPadButton) -> Unit,
     val onAnalog: (GbaAnalogStick, Float, Float) -> Unit,
@@ -2097,6 +2120,7 @@ private fun GbaEmuSwitchCenter(
                             onFocusWord = actions.onTapScreenWord,
                             onOpenWordEntry = actions.onOpenWordEntry,
                             onSpeak = actions.onSpeakLine,
+                            onSelectSentence = actions.onSelectSentence,
                             compact = false,
                             spacious = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -2913,6 +2937,7 @@ private fun GbaEmuInfoPanel(
                         onCopySource = actions.onCopySource,
                         onRetryLookup = actions.onRetryLookup,
                         onFocusWord = actions.onTapScreenWord,
+                        onSelectSentence = actions.onSelectSentence,
                         onOpenWordEntry = actions.onOpenWordEntry,
                         onOpenLog = actions.onOpenLog,
                     )
@@ -3427,13 +3452,16 @@ private suspend fun sendEmulatorWordToAnki(
     word: GbaWordChip,
     panel: GbaLookupPanelState,
 ) {
+    val activeSentence = GbaSentenceSplitter.sentenceForToken(panel, word.id)
+        ?: GbaSentenceSplitter.activeSentence(panel)
     sendLookupWordToAnki(
         ctx = ctx,
         word = word.lookupForm.ifBlank { word.surface },
         reading = word.reading,
         sourceLangId = SourceLangId.fromCode(panel.languageCode) ?: Prefs(ctx).sourceLangId,
-        sentence = panel.studyText.ifBlank { panel.sourceText },
-        sentenceTranslation = panel.translation,
+        sentence = activeSentence?.text ?: panel.studyText.ifBlank { panel.sourceText },
+        sentenceTranslation = activeSentence?.translation?.takeIf { it.isNotBlank() }
+            ?: panel.translation,
         fallbackDefinition = word.definition.orEmpty(),
     )
 }
@@ -3451,6 +3479,7 @@ private fun GbaEmuPeekDock(
     onFocusWord: ((Int) -> Unit)? = null,
     onOpenWordEntry: ((Int) -> Unit)? = null,
     onSpeak: (() -> Unit)? = null,
+    onSelectSentence: ((Int) -> Unit)? = null,
     compact: Boolean = false,
     spacious: Boolean = false,
     modifier: Modifier = Modifier,
@@ -3462,7 +3491,13 @@ private fun GbaEmuPeekDock(
     val failed = panel.error != null
     val selected = GbaEmulatorUiLogic.selectedWord(panel.words, panel.selectedWordId)
     val wordFocus = selected != null && !failed && !panel.loading
-    val busy = if (wordFocus) selected!!.loading else panel.loading || panel.translationLoading
+    val activeSentence = GbaSentenceSplitter.activeSentence(panel)
+    val sentenceIndex = activeSentence?.let { unit ->
+        panel.sentences.indexOfFirst { it.id == unit.id }
+    } ?: -1
+    val sentenceCount = panel.sentences.size
+    val activeSentenceLoading = activeSentence?.translationLoading ?: panel.translationLoading
+    val busy = if (wordFocus) selected!!.loading else panel.loading || activeSentenceLoading
     val errorTint = Color(0xFFFF8A7A)
     val muted = palette.lcdInk.copy(alpha = 0.84f)
     val faint = palette.lcdInk.copy(alpha = 0.74f)
@@ -3471,15 +3506,6 @@ private fun GbaEmuPeekDock(
         failed -> stringResource(R.string.gba_lookup_error_title)
         panel.loading -> stringResource(R.string.gba_reading_screen)
         else -> stringResource(R.string.gba_source_label)
-    }
-    val translationLine = when {
-        panel.error != null -> null
-        panel.loading -> null
-        panel.sameLanguage -> stringResource(R.string.gba_translation_same_language)
-        panel.translationLoading -> stringResource(R.string.gba_translating)
-        !panel.translation.isNullOrBlank() -> panel.translation
-        panel.translationFailed -> stringResource(R.string.gba_translation_failed)
-        else -> null
     }
     // Reset the chosen tab only when the scanned line changes or the focused
     // word changes, never when async lookup details (kanji/forms) arrive and
@@ -3633,7 +3659,7 @@ private fun GbaEmuPeekDock(
             GbaEmuPeekOpenPill(openLabel, palette, dense, onClick = onExpand)
         }
 
-        if (tabs.size > 1) {
+        if (tabs.size > 1 || (activeTab == GbaPeekTab.SENTENCE && sentenceCount > 1)) {
             Spacer(Modifier.height(2.dp))
             Row(
                 modifier = Modifier
@@ -3641,23 +3667,66 @@ private fun GbaEmuPeekDock(
                     .padding(start = 2.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val sentenceNav = activeTab == GbaPeekTab.SENTENCE && sentenceCount > 1 &&
+                    onSelectSentence != null && sentenceIndex >= 0
                 Text(
-                    text = peekTabLabel(activeTab),
+                    text = if (sentenceNav) {
+                        stringResource(
+                            R.string.gba_peek_sentence_position,
+                            sentenceIndex + 1,
+                            sentenceCount,
+                        )
+                    } else {
+                        peekTabLabel(activeTab)
+                    },
                     style = if (dense) gbaEmuTextStyle(9.sp, 12.sp, FontWeight.Bold)
                     else gbaEmuTextStyle(10.5.sp, 14.sp, FontWeight.Bold),
                     color = faint,
                     maxLines = 1,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.weight(1f))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    tabs.forEach { tab ->
-                        val on = tab == activeTab
-                        Box(
-                            modifier = Modifier
-                                .size(width = if (on) 12.dp else 5.dp, height = 4.dp)
-                                .clip(CircleShape)
-                                .background(if (on) palette.screenAccent else palette.lcdInk.copy(alpha = 0.35f)),
-                        )
+                if (sentenceNav) {
+                    GbaEmuPeekSentenceStep(
+                        back = true,
+                        enabled = sentenceIndex > 0,
+                        palette = palette,
+                        dense = dense,
+                        onClick = {
+                            panel.sentences.getOrNull(sentenceIndex - 1)?.let { onSelectSentence?.invoke(it.id) }
+                        },
+                    )
+                    GbaEmuPeekSentenceStep(
+                        back = false,
+                        enabled = sentenceIndex < sentenceCount - 1,
+                        palette = palette,
+                        dense = dense,
+                        onClick = {
+                            panel.sentences.getOrNull(sentenceIndex + 1)?.let { onSelectSentence?.invoke(it.id) }
+                        },
+                    )
+                    Spacer(Modifier.width(3.dp))
+                }
+                if (tabs.size > 1) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                        tabs.forEach { tab ->
+                            val on = tab == activeTab
+                            Box(
+                                modifier = Modifier
+                                    .size(if (dense) 22.dp else 26.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Tab) { tabOverride = tab },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = if (on) 11.dp else 5.dp, height = 4.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (on) palette.screenAccent else palette.lcdInk.copy(alpha = 0.35f),
+                                        ),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -3815,15 +3884,29 @@ private fun GbaEmuPeekDock(
                     }
                 }
                 GbaPeekTab.SENTENCE -> {
-                    val studyLine = panel.studyText.ifBlank { panel.sourceText }
-                    val hasTranslation = !translationLine.isNullOrBlank()
+                    val sentence = activeSentence
+                    val studyLine = sentence?.text ?: panel.studyText.ifBlank { panel.sourceText }
+                    val sentencePieces = if (sentence != null) sentence.pieces else panel.sourcePieces
+                    val sentenceWords = remember(panel.words, sentence?.id, sentence?.tokenIds) {
+                        val ids = sentence?.tokenIds.orEmpty()
+                        if (ids.isEmpty()) panel.words else panel.words.filter { it.id in ids }
+                    }
+                    val sentenceTranslation = sentence?.translation
+                        ?: if (sentence == null) panel.translation else null
+                    val sentenceLoading = sentence?.translationLoading ?: panel.translationLoading
+                    val sentenceFailed = sentence?.translationFailed ?: panel.translationFailed
+                    var showKnownTranslation by remember(
+                        panel.sourceText,
+                        panel.languageCode,
+                        sentence?.id,
+                    ) { mutableStateOf(false) }
                     val sentenceContext = LocalContext.current
                     val sentenceLang = panel.languageCode.ifBlank { "ja" }
-                    val unknownWords = remember(panel.words, panel.sourceText) {
-                        if (panel.words.isEmpty()) {
+                    val unknownWords = remember(sentenceWords, sentenceLang) {
+                        if (sentenceWords.isEmpty()) {
                             0
                         } else {
-                            panel.words.count { word ->
+                            sentenceWords.count { word ->
                                 val state = WordStateActions.statusOf(
                                     sentenceContext,
                                     sentenceLang,
@@ -3834,18 +3917,16 @@ private fun GbaEmuPeekDock(
                             }
                         }
                     }
-                    var showKnownTranslation by remember(panel.sourceText, panel.languageCode) {
-                        mutableStateOf(false)
-                    }
-                    val allKnown = panel.words.isNotEmpty() && unknownWords == 0
+                    val allKnown = sentenceWords.isNotEmpty() && unknownWords == 0
+                    val hasTranslation = !sentenceTranslation.isNullOrBlank()
                     val hideTranslation = allKnown && !showKnownTranslation && hasTranslation
                     if (studyLine.isNotBlank()) {
-                        if (panel.sourcePieces.isNotEmpty()) {
+                        if (sentencePieces.isNotEmpty()) {
                             val tokenSelect: (Int) -> Unit = { id ->
                                 (onFocusWord ?: onSelectWord)?.invoke(id)
                             }
                             GbaEmuAnnotatedSource(
-                                pieces = panel.sourcePieces,
+                                pieces = sentencePieces,
                                 fallbackText = studyLine,
                                 selectedTokenId = panel.selectedWordId,
                                 onSelectWord = tokenSelect,
@@ -3862,10 +3943,12 @@ private fun GbaEmuPeekDock(
                                 style = if (dense) gbaEmuTextStyle(11.5.sp, 16.sp, FontWeight.ExtraBold)
                                 else gbaEmuTextStyle(13.5.sp, 19.sp, FontWeight.ExtraBold),
                                 color = palette.lcdInk,
-                                // Reserve room for the translation line in the compact
-                                // peek strip, so both the original and its meaning are
-                                // visible without opening the full reader.
-                                maxLines = if (dense) { if (hasTranslation) 1 else 3 } else 6,
+                                // Reserve room for the translation line below,
+                                // so both the original and its meaning stay visible
+                                // without opening the full reader.
+                                maxLines = if (dense) {
+                                    if (hasTranslation || sentenceLoading) 2 else 3
+                                } else 6,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -3876,52 +3959,85 @@ private fun GbaEmuPeekDock(
                             color = muted,
                         )
                     }
-                    if (!translationLine.isNullOrBlank() && !hideTranslation) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = translationLine,
-                            style = if (dense) gbaEmuTextStyle(10.5.sp, 14.sp) else gbaEmuTextStyle(12.sp, 16.sp),
-                            color = muted,
-                            maxLines = if (dense) 2 else 6,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else if (hideTranslation && dense) {
-                        Spacer(Modifier.height(3.dp))
-                        GbaEmuPeekInlineAction(
-                            label = stringResource(R.string.gba_peek_show_translation),
-                            palette = palette,
-                            dense = dense,
-                            onTap = { showKnownTranslation = true },
-                        )
-                    } else if (hideTranslation) {
-                        Spacer(Modifier.height(3.dp))
-                        GbaEmuPeekInlineAction(
-                            label = stringResource(R.string.gba_peek_show_translation),
-                            palette = palette,
-                            dense = false,
-                            onTap = { showKnownTranslation = true },
-                        )
+                    when {
+                        panel.sameLanguage -> {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.gba_translation_same_language),
+                                style = if (dense) gbaEmuTextStyle(10.sp, 14.sp) else gbaEmuTextStyle(12.sp, 16.sp),
+                                color = muted,
+                                maxLines = if (dense) 2 else 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        sentenceLoading -> {
+                            Spacer(Modifier.height(3.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                GbaEmuPixelSpinner(
+                                    color = palette.screenAccent,
+                                    modifier = Modifier.size(width = 15.dp, height = 10.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.gba_translating),
+                                    style = if (dense) gbaEmuTextStyle(10.5.sp, 14.sp, FontWeight.Bold)
+                                    else gbaEmuTextStyle(12.sp, 16.sp, FontWeight.Bold),
+                                    color = muted,
+                                )
+                            }
+                        }
+                        hasTranslation && !hideTranslation -> {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = sentenceTranslation.orEmpty(),
+                                style = if (dense) gbaEmuTextStyle(10.5.sp, 14.sp) else gbaEmuTextStyle(12.sp, 16.sp),
+                                color = muted,
+                                maxLines = if (dense) 2 else 6,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        hideTranslation -> {
+                            Spacer(Modifier.height(3.dp))
+                            GbaEmuPeekInlineAction(
+                                label = stringResource(R.string.gba_peek_show_translation),
+                                palette = palette,
+                                dense = dense,
+                                onTap = { showKnownTranslation = true },
+                            )
+                        }
+                        sentenceFailed -> {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.gba_translation_failed),
+                                style = if (dense) gbaEmuTextStyle(10.5.sp, 14.sp) else gbaEmuTextStyle(12.sp, 16.sp),
+                                color = errorTint,
+                                maxLines = if (dense) 2 else 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (onRetry != null) {
+                                Spacer(Modifier.height(3.dp))
+                                GbaEmuPeekInlineAction(
+                                    label = stringResource(R.string.gba_translation_retry),
+                                    palette = palette,
+                                    dense = dense,
+                                    onTap = onRetry,
+                                )
+                            }
+                        }
                     }
-                    if (panel.translationFailed && onRetry != null) {
-                        Spacer(Modifier.height(3.dp))
-                        GbaEmuPeekInlineAction(
-                            label = stringResource(R.string.gba_translation_retry),
-                            palette = palette,
-                            dense = dense,
-                            onTap = onRetry,
-                        )
-                    }
-                    if (panel.words.isNotEmpty() && onSelectWord != null) {
-                        val shownWords = remember(panel.words) {
-                            panel.words.distinctBy { gbaWordKey(it) }
+                    if (sentenceWords.isNotEmpty() && onSelectWord != null) {
+                        val shownWords = remember(sentenceWords) {
+                            sentenceWords.distinctBy { gbaWordKey(it) }
                         }
                         val selectedKey = selected?.let { gbaWordKey(it) }
                         Spacer(Modifier.height(5.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
+                        // Wrap rather than a clipped horizontal strip: every
+                        // word of the active sentence stays visible, and a
+                        // horizontal drag on the chips can still switch tabs.
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
                             shownWords.forEach { word ->
                                 key(word.id) {
@@ -4107,6 +4223,37 @@ private fun GbaEmuPeekDock(
     }
 }
 
+/** Tiny sentence stepper inside the peek tab strip. */
+@Composable
+private fun GbaEmuPeekSentenceStep(
+    back: Boolean,
+    enabled: Boolean,
+    palette: GbaControlPalette,
+    dense: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(
+        if (back) R.string.gba_peek_prev_sentence else R.string.gba_peek_next_sentence,
+    )
+    Box(
+        modifier = Modifier
+            .size(if (dense) 26.dp else 30.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = if (enabled) palette.lcdInk else palette.lcdInk.copy(alpha = 0.28f),
+            modifier = Modifier
+                .size(if (dense) 16.dp else 18.dp)
+                .rotate(if (back) 180f else 0f),
+        )
+    }
+}
+
 @Composable
 private fun peekTabLabel(tab: GbaPeekTab): String = when (tab) {
     GbaPeekTab.WORD -> stringResource(R.string.gba_peek_tab_word)
@@ -4273,20 +4420,35 @@ private fun GbaEmuPeekSpeakPill(
     onClick: () -> Unit,
 ) {
     val label = stringResource(R.string.gba_peek_read_aloud)
+    // The peek card is always a dark bezel, so this compact icon button uses
+    // the theme's quick-key fill and ink: readable on every theme (the old
+    // bezel fill + near-black ink was invisible on dark palettes and low
+    // contrast on light ones).
+    val shape = RoundedCornerShape(9.dp)
+    val lightFill = palette.theme == GbaControlThemeUi.DMG ||
+        palette.theme == GbaControlThemeUi.FAMICOM
+    val borderColor = if (lightFill) palette.ink else palette.lcdInk.copy(alpha = 0.62f)
     Box(
         modifier = Modifier
             .size(if (dense) 36.dp else 40.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(palette.bezel)
-            .border(1.5.dp, palette.ink, RoundedCornerShape(9.dp))
+            .clip(shape)
+            .background(palette.quick)
+            .border(1.5.dp, borderColor, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = label
+                onClick(label = label) {
+                    onClick()
+                    true
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_lens_speak),
             contentDescription = null,
-            tint = palette.ink,
+            tint = palette.quickInk,
             modifier = Modifier.size(if (dense) 17.dp else 19.dp),
         )
     }
@@ -4525,6 +4687,42 @@ private fun GbaEmuAnnotatedSource(
     )
 }
 
+/** Sentence preview chip for the expanded reading panel: one tap jumps the
+ *  source, translation and word chips to that sentence. */
+@Composable
+private fun GbaEmuSentencePickerChip(
+    index: Int,
+    sentence: GbaSentenceUnit,
+    total: Int,
+    selected: Boolean,
+    onTap: () -> Unit,
+) {
+    val retro = LocalRetroStyle.current
+    val shape = RoundedCornerShape(8.dp)
+    val fill = if (selected) retro.accent else retro.panelInset
+    val ink = if (selected) onFillInk(retro.accent) else retro.text
+    val flat = sentence.text.replace('\n', ' ').trim()
+    val preview = if (flat.length > 18) flat.take(17).trimEnd() + "\u2026" else flat
+    val description = stringResource(R.string.gba_peek_sentence_position, index + 1, total)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(fill)
+            .border(if (selected) 2.dp else 1.5.dp, retro.ink, shape)
+            .clickable(role = Role.Tab, onClick = onTap)
+            .semantics { contentDescription = "$description: $flat" }
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = "${index + 1}  $preview",
+            style = gbaEmuTextStyle(11.5.sp, 15.sp, FontWeight.Bold),
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /** Result panel: source text, translation, word chips, selected definition and grammar. */
 @Composable
 private fun GbaEmuResultContent(
@@ -4533,22 +4731,33 @@ private fun GbaEmuResultContent(
     onCopySource: () -> Unit,
     onRetryLookup: () -> Unit,
     onFocusWord: (Int) -> Unit,
+    onSelectSentence: (Int) -> Unit,
     onOpenWordEntry: (Int) -> Unit,
     onOpenLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
     var openGrammarId by remember(panel.sourceText, panel.grammarNotes) { mutableStateOf<String?>(null) }
+    val activeSentence = GbaSentenceSplitter.activeSentence(panel)
+    val activeSentenceIndex = activeSentence?.let { unit ->
+        panel.sentences.indexOfFirst { it.id == unit.id }
+    } ?: -1
+    val activeWordIds = activeSentence?.tokenIds.orEmpty()
+    val activeWords = remember(panel.words, activeSentence?.id, activeWordIds) {
+        if (activeWordIds.isEmpty()) panel.words else panel.words.filter { it.id in activeWordIds }
+    }
+    val scopeWords = if (activeWords.isNotEmpty()) activeWords else panel.words
+    val copySource = activeSentence?.text ?: panel.sourceText
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         GbaEmuSectionCard(
             label = stringResource(R.string.gba_source_label),
-            trailing = if (panel.sourceText.isNotBlank()) {
+            trailing = if (copySource.isNotBlank()) {
                 {
                     GbaEmuCopyAction(
-                        content = panel.sourceText,
+                        content = copySource,
                         description = stringResource(R.string.cd_copy_source_text),
                         onCopy = onCopySource,
                     )
@@ -4564,9 +4773,29 @@ private fun GbaEmuResultContent(
                     color = retro.textMuted,
                 )
             } else {
+                if (panel.sentences.size > 1) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        panel.sentences.forEachIndexed { index, sentence ->
+                            key(sentence.id) {
+                                GbaEmuSentencePickerChip(
+                                    index = index,
+                                    sentence = sentence,
+                                    total = panel.sentences.size,
+                                    selected = sentence.id == activeSentence?.id,
+                                    onTap = { onSelectSentence(sentence.id) },
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 GbaEmuAnnotatedSource(
-                    pieces = panel.sourcePieces,
-                    fallbackText = panel.sourceText,
+                    pieces = activeSentence?.pieces ?: panel.sourcePieces,
+                    fallbackText = activeSentence?.text ?: panel.sourceText,
                     selectedTokenId = panel.selectedWordId,
                     onSelectWord = onFocusWord,
                 )
@@ -4575,15 +4804,16 @@ private fun GbaEmuResultContent(
 
         GbaEmuTranslationCard(
             panel = panel,
+            activeSentence = activeSentence,
             onCopy = onCopyTranslation,
             onRetry = onRetryLookup,
         )
 
-        if (panel.words.isNotEmpty()) {
+        if (scopeWords.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 GbaEmuSectionLabel(text = stringResource(R.string.gba_words_label))
-                val shownWords = remember(panel.words) {
-                    panel.words.distinctBy { gbaWordKey(it) }
+                val shownWords = remember(scopeWords) {
+                    scopeWords.distinctBy { gbaWordKey(it) }
                 }
                 val selectedWordId = GbaEmulatorUiLogic.selectedWord(panel.words, panel.selectedWordId)?.id
                 val selectedKey = panel.selectedWordId?.let { id ->
@@ -4917,13 +5147,16 @@ private fun GbaEmuSectionLabel(
 @Composable
 private fun GbaEmuTranslationCard(
     panel: GbaLookupPanelState,
+    activeSentence: GbaSentenceUnit?,
     onCopy: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
-    val translationText = panel.translation
-    val canCopy = !translationText.isNullOrBlank() && !panel.translationLoading && !panel.translationFailed
+    val translationText = if (activeSentence != null) activeSentence.translation else panel.translation
+    val loading = activeSentence?.translationLoading ?: panel.translationLoading
+    val failed = activeSentence?.translationFailed ?: panel.translationFailed
+    val canCopy = !translationText.isNullOrBlank() && !loading && !failed
     GbaEmuSectionCard(
         label = stringResource(R.string.gba_translation_label),
         modifier = modifier,
@@ -4947,7 +5180,7 @@ private fun GbaEmuTranslationCard(
                     color = retro.textMuted,
                 )
             }
-            panel.translationLoading -> {
+            loading -> {
                 Row(
                     modifier = Modifier.padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -4964,7 +5197,7 @@ private fun GbaEmuTranslationCard(
                     )
                 }
             }
-            panel.translationFailed -> {
+            failed -> {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         text = stringResource(R.string.gba_translation_failed),

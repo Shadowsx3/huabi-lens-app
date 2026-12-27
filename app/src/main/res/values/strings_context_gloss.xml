@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compact game lookup card: accessibility label for the one-line
+         "meaning in this line" gloss. -->
+    <string name="word_context_gloss_label">Meaning in this line</string>
+    <!-- Compact level chip derived from existing JLPT metadata. %1$d is the
+         JLPT level number (1 = N1 ... 5 = N5). -->
+    <string name="word_context_gloss_jlpt">JLPT N%1$d</string>
+</resources>
