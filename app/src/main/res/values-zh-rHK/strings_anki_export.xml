@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anki 牌組匯出（.apkg）：設定入口與匯出頁面。 -->
+<resources>
+    <string name="anki_export_section_title">可攜牌組匯出</string>
+    <string name="anki_export_row_label">匯出為 Anki 牌組 (.apkg)</string>
+    <string name="anki_export_section_hint">將復習卡片和查過的詞語儲存為牌組檔案，可在閃卡應用程式中開啟。</string>
+    <string name="anki_export_workspace_hint">請開啟 Huabi Lens 設定以匯出牌組檔案。</string>
+
+    <string name="anki_export_title">匯出牌組</string>
+    <string name="anki_export_intro">使用復習卡片、詞語記錄和已儲存的詞語建立 Anki 牌組檔案（.apkg）。檔案在此裝置上產生，無需帳戶即可匯入 Anki 和 AnkiDroid。</string>
+    <string name="anki_export_loading">正在讀取學習資料...</string>
+    <string name="anki_export_load_failed">無法讀取學習資料：%1$s</string>
+    <string name="anki_export_retry">重試</string>
+
+    <string name="anki_export_section_source">包含內容</string>
+    <string name="anki_export_review_title">復習牌組卡片</string>
+    <string name="anki_export_review_none">還沒有復習卡片</string>
+    <string name="anki_export_review_count">復習牌組中有 %1$d 張卡片</string>
+    <string name="anki_export_wordlog_title">詞語記錄和已儲存的詞語</string>
+    <string name="anki_export_wordlog_none">還沒有查詢或儲存的詞語</string>
+    <string name="anki_export_wordlog_count">來自查詢記錄和已儲存詞語的 %1$d 個詞語</string>
+    <string name="anki_export_language_label">語言</string>
+    <string name="anki_export_language_all">所有語言</string>
+    <string name="anki_export_scope_label">要包含的卡片</string>
+    <string name="anki_export_filter_all">全部卡片</string>
+    <string name="anki_export_filter_due">現在到期</string>
+    <string name="anki_export_include_suspended_title">包含已暫停的卡片</string>
+    <string name="anki_export_include_suspended_subtitle">暫停的卡片匯入 Anki 後仍為暫停狀態</string>
+    <string name="anki_export_preserve_schedule_title">保留復習排程</string>
+    <string name="anki_export_preserve_schedule_subtitle">保留到期日、難度係數和間隔。關閉後所有卡片將作為新卡匯入。</string>
+
+    <string name="anki_export_section_options">牌組與選項</string>
+    <string name="anki_export_deck_name_label">牌組名稱</string>
+    <string name="anki_export_deck_name_placeholder">例如：Huabi Lens</string>
+    <string name="anki_export_deck_name_sanitized">儲存為：%1$s</string>
+    <string name="anki_export_file_pattern_hint">檔案名稱：%1$s</string>
+    <string name="anki_export_keep_decks_title">保留復習牌組</string>
+    <string name="anki_export_keep_decks_subtitle">復習卡片在 Anki 中保留各自牌組的名稱。關閉後全部放入同一個牌組。</string>
+    <string name="anki_export_reverse_title">同時建立反向卡片</string>
+    <string name="anki_export_reverse_subtitle">為有釋義的筆記新增「釋義到詞語」卡片</string>
+
+    <string name="anki_export_summary_title">摘要</string>
+    <string name="anki_export_summary_counts">%1$d 則筆記，%2$d 張卡片，%3$d 個媒體檔案</string>
+    <string name="anki_export_summary_merged">有 %1$d 個詞語同時出現在兩個來源中，已各合併為一則筆記</string>
+    <string name="anki_export_summary_decks">將包含 %1$d 個牌組</string>
+    <string name="anki_export_summary_empty">請至少選擇一張卡片或一個詞語進行匯出。</string>
+
+    <string name="anki_export_preview_title">範例卡片</string>
+    <string name="anki_export_preview_front">正面</string>
+    <string name="anki_export_preview_back">背面</string>
+    <string name="anki_export_preview_cloze">填空</string>
+    <string name="anki_export_preview_more">顯示 %1$d 則筆記中的第 1 則</string>
+
+    <string name="anki_export_button">匯出牌組 (.apkg)</string>
+    <string name="anki_export_exporting">正在建立牌組...</string>
+    <string name="anki_export_saving">正在儲存副本...</string>
+    <string name="anki_export_error_generic">無法建立牌組：%1$s</string>
+    <string name="anki_export_error_empty">沒有可匯出的內容。請選擇至少包含一張卡片或一個詞語的來源。</string>
+    <string name="anki_export_save_failed">無法儲存檔案：%1$s</string>
+    <string name="anki_export_canceled">匯出已就緒。請儲存副本或分享，以便在閃卡應用程式中使用。</string>
+    <string name="anki_export_file_missing">匯出檔案已不可用。請重新匯出牌組。</string>
+    <string name="anki_export_no_file_picker">此裝置上沒有可用的檔案選擇器。請改用分享。</string>
+
+    <string name="anki_export_result_title">牌組已就緒</string>
+    <string name="anki_export_result_saved">已儲存為 %1$s</string>
+    <string name="anki_export_result_not_saved">尚未儲存</string>
+    <string name="anki_export_result_counts">%1$d 則筆記，%2$d 張卡片，%3$d 個媒體檔案，%4$s</string>
+    <string name="anki_export_result_file">檔案：%1$s</string>
+    <string name="anki_export_result_hint">在 Anki 或 AnkiDroid 中開啟儲存的 .apkg 檔案以匯入此牌組。</string>
+    <string name="anki_export_share">分享</string>
+    <string name="anki_export_open">開啟</string>
+    <string name="anki_export_save_copy">儲存副本</string>
+    <string name="anki_export_share_chooser">分享牌組</string>
+    <string name="anki_export_open_failed">此裝置上沒有可開啟 .apkg 檔案的應用程式。請儲存檔案，然後從閃卡應用程式中開啟。</string>
+    <string name="anki_export_share_failed">沒有可用於分享牌組檔案的應用程式。</string>
+    <string name="anki_export_toast_saved">牌組已儲存：%1$s</string>
+</resources>

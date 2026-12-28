@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exportación de mazo Anki (.apkg): entrada en ajustes y pantalla de exportación. -->
+<resources>
+    <string name="anki_export_section_title">Exportación de mazo portátil</string>
+    <string name="anki_export_row_label">Exportar a un mazo de Anki (.apkg)</string>
+    <string name="anki_export_section_hint">Guarda tus tarjetas de repaso y las palabras consultadas como un archivo de mazo que puedes abrir en tu app de tarjetas.</string>
+    <string name="anki_export_workspace_hint">Abre los ajustes de Huabi Lens para exportar un archivo de mazo.</string>
+
+    <string name="anki_export_title">Exportar mazo</string>
+    <string name="anki_export_intro">Crea un archivo de mazo de Anki (.apkg) con tus tarjetas de repaso, tu registro de palabras y tus palabras guardadas. El archivo se genera en este dispositivo y se importa en Anki y AnkiDroid sin cuenta.</string>
+    <string name="anki_export_loading">Leyendo tus datos de estudio...</string>
+    <string name="anki_export_load_failed">No se pudieron leer tus datos de estudio: %1$s</string>
+    <string name="anki_export_retry">Intentar de nuevo</string>
+
+    <string name="anki_export_section_source">Qué incluir</string>
+    <string name="anki_export_review_title">Tarjetas del mazo de repaso</string>
+    <string name="anki_export_review_none">Aún no hay tarjetas de repaso</string>
+    <string name="anki_export_review_count">%1$d tarjetas en tu mazo de repaso</string>
+    <string name="anki_export_wordlog_title">Registro de palabras y palabras guardadas</string>
+    <string name="anki_export_wordlog_none">Aún no hay palabras consultadas ni guardadas</string>
+    <string name="anki_export_wordlog_count">%1$d palabras de consultas y palabras guardadas</string>
+    <string name="anki_export_language_label">Idioma</string>
+    <string name="anki_export_language_all">Todos los idiomas</string>
+    <string name="anki_export_scope_label">Tarjetas que incluir</string>
+    <string name="anki_export_filter_all">Todas las tarjetas</string>
+    <string name="anki_export_filter_due">Para repasar ahora</string>
+    <string name="anki_export_include_suspended_title">Incluir tarjetas suspendidas</string>
+    <string name="anki_export_include_suspended_subtitle">Las tarjetas suspendidas llegan a Anki como suspendidas</string>
+    <string name="anki_export_preserve_schedule_title">Conservar la programación de repaso</string>
+    <string name="anki_export_preserve_schedule_subtitle">Traslada fechas de vencimiento, facilidad e intervalos. Desactívalo para importar todas las tarjetas como nuevas.</string>
+
+    <string name="anki_export_section_options">Mazo y opciones</string>
+    <string name="anki_export_deck_name_label">Nombre del mazo</string>
+    <string name="anki_export_deck_name_placeholder">Huabi Lens</string>
+    <string name="anki_export_deck_name_sanitized">Se guardará como: %1$s</string>
+    <string name="anki_export_file_pattern_hint">Nombre del archivo: %1$s</string>
+    <string name="anki_export_keep_decks_title">Conservar los mazos de repaso</string>
+    <string name="anki_export_keep_decks_subtitle">Las tarjetas de repaso conservan el nombre de su mazo en Anki. Desactívalo para juntar todo en un solo mazo.</string>
+    <string name="anki_export_reverse_title">Crear también tarjetas invertidas</string>
+    <string name="anki_export_reverse_subtitle">Añade una tarjeta de significado a palabra para las notas que tienen significado</string>
+
+    <string name="anki_export_summary_title">Resumen</string>
+    <string name="anki_export_summary_counts">%1$d notas, %2$d tarjetas, %3$d archivos multimedia</string>
+    <string name="anki_export_summary_merged">%1$d palabras aparecieron en ambas fuentes y se combinaron en una sola nota cada una</string>
+    <string name="anki_export_summary_decks">Se incluirán %1$d mazos</string>
+    <string name="anki_export_summary_empty">Elige al menos una tarjeta o palabra para exportar.</string>
+
+    <string name="anki_export_preview_title">Tarjeta de ejemplo</string>
+    <string name="anki_export_preview_front">Frente</string>
+    <string name="anki_export_preview_back">Reverso</string>
+    <string name="anki_export_preview_cloze">Completar</string>
+    <string name="anki_export_preview_more">Mostrando 1 de %1$d notas</string>
+
+    <string name="anki_export_button">Exportar mazo (.apkg)</string>
+    <string name="anki_export_exporting">Creando mazo...</string>
+    <string name="anki_export_saving">Guardando una copia...</string>
+    <string name="anki_export_error_generic">No se pudo crear el mazo: %1$s</string>
+    <string name="anki_export_error_empty">No hay nada para exportar. Elige una fuente con al menos una tarjeta o palabra.</string>
+    <string name="anki_export_save_failed">No se pudo guardar el archivo: %1$s</string>
+    <string name="anki_export_canceled">La exportación está lista. Guarda una copia o compártela para usarla en tu app de tarjetas.</string>
+    <string name="anki_export_file_missing">El archivo de exportación ya no está disponible. Vuelve a exportar el mazo.</string>
+    <string name="anki_export_no_file_picker">No hay un selector de archivos disponible en este dispositivo. Usa Compartir en su lugar.</string>
+
+    <string name="anki_export_result_title">Mazo listo</string>
+    <string name="anki_export_result_saved">Guardado como %1$s</string>
+    <string name="anki_export_result_not_saved">Aún no se ha guardado</string>
+    <string name="anki_export_result_counts">%1$d notas, %2$d tarjetas, %3$d archivos multimedia, %4$s</string>
+    <string name="anki_export_result_file">Archivo: %1$s</string>
+    <string name="anki_export_result_hint">Abre el archivo .apkg guardado en Anki o AnkiDroid para importar este mazo.</string>
+    <string name="anki_export_share">Compartir</string>
+    <string name="anki_export_open">Abrir</string>
+    <string name="anki_export_save_copy">Guardar una copia</string>
+    <string name="anki_export_share_chooser">Compartir mazo</string>
+    <string name="anki_export_open_failed">Ninguna app de este dispositivo puede abrir archivos .apkg. Guarda el archivo y ábrelo desde tu app de tarjetas.</string>
+    <string name="anki_export_share_failed">No hay ninguna app disponible para compartir el archivo del mazo.</string>
+    <string name="anki_export_toast_saved">Mazo guardado: %1$s</string>
+</resources>

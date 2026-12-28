@@ -525,6 +525,38 @@ class GbaLibraryStoreTest {
         assertTrue(second.sound)
     }
 
+    @Test
+    fun controllerBindingsRoundTripAndInvalidOverridesAreDropped(): Unit = runBlocking {
+        // Defaults carry no overrides, preserving the original L3/R3 shortcuts.
+        assertTrue(GbaLibraryStore.settings(ctx).controllerBindings.isEmpty())
+
+        val raw = mapOf(
+            "L3" to "OPEN_LOG",
+            "R3" to "NONE",
+            "L2" to "TOGGLE_FAST_FORWARD",
+            "R2" to "NOT_AN_ACTION",
+            "GUIDE" to "OPEN_MENU",
+            "BOGUS" to "SCAN_SCREEN",
+        )
+        GbaLibraryStore.saveSettings(ctx, GbaSettings(controllerBindings = raw))
+        val expected = mapOf(
+            "L3" to "OPEN_LOG",
+            "R3" to "NONE",
+            "L2" to "TOGGLE_FAST_FORWARD",
+            "GUIDE" to "OPEN_MENU",
+        )
+        assertEquals(expected, GbaLibraryStore.settings(ctx).controllerBindings)
+        // Persisted JSON carries only valid, non-default overrides.
+        val lib = File(root, "library.json").readText()
+        assertTrue(lib.contains("\"controllerBindings\""))
+        assertTrue(lib.contains("\"OPEN_LOG\""))
+        assertFalse(lib.contains("NOT_AN_ACTION"))
+        assertFalse(lib.contains("BOGUS"))
+        // Defaults for the untouched fields stay intact.
+        assertEquals(GbaControlTheme.DMG, GbaLibraryStore.settings(ctx).controlTheme)
+        assertTrue(GbaLibraryStore.settings(ctx).sound)
+    }
+
     // ---------------------------------------------------- corrupt metadata
 
     @Test

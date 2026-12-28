@@ -109,6 +109,7 @@ class TtsVoiceActivity : SettingsSubPageActivity() {
     private var speedPosition by mutableStateOf(0f)
     private var autoPlayWords by mutableStateOf(false)
     private var autoPlayOriginal by mutableStateOf(false)
+    private var readSentenceOnTap by mutableStateOf(true)
     private var recordingsState by mutableStateOf(RecordingsUiState())
 
     /** The one sample in flight: a row tap's or the speed slider's. A new
@@ -131,6 +132,7 @@ class TtsVoiceActivity : SettingsSubPageActivity() {
             speedPosition = speedPosition,
             autoPlayWords = autoPlayWords,
             autoPlayOriginal = autoPlayOriginal,
+            readSentenceOnTap = readSentenceOnTap,
             serviceHeader = getString(R.string.audio_source_voice_service_name),
             serviceRows = buildServiceRows(),
             deviceHeader = deviceHeader.ifEmpty { getString(R.string.audio_source_tts_name) },
@@ -151,6 +153,7 @@ class TtsVoiceActivity : SettingsSubPageActivity() {
             onSpeedChangeFinished = ::commitSpeed,
             onAutoPlayWordsChange = ::setAutoPlayWords,
             onAutoPlayOriginalChange = ::setAutoPlayOriginal,
+            onReadSentenceOnTapChange = ::setReadSentenceOnTap,
             onLoadRecording = ::pickRecordingFile,
             onRemoveRecording = { recordings.confirmRemove() },
         )
@@ -168,6 +171,7 @@ class TtsVoiceActivity : SettingsSubPageActivity() {
         speedPosition = TtsSpeedSection.rateToPosition(prefs.ttsSpeechRate ?: 1f)
         autoPlayWords = prefs.autoPlayWords
         autoPlayOriginal = prefs.autoPlayOriginal
+        readSentenceOnTap = prefs.readSentenceOnTap
 
         recordings = ImportedRecordingsSection(this) { recordingsState = it }
 
@@ -198,6 +202,12 @@ class TtsVoiceActivity : SettingsSubPageActivity() {
     internal fun setAutoPlayOriginal(checked: Boolean) {
         autoPlayOriginal = checked
         prefs.autoPlayOriginal = checked
+    }
+
+    /** "Read sentence on tap", saved as soon as it is flipped. */
+    internal fun setReadSentenceOnTap(checked: Boolean) {
+        readSentenceOnTap = checked
+        prefs.readSentenceOnTap = checked
     }
 
     /** Persist the speech rate at slider release and audition it in the

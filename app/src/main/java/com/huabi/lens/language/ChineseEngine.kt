@@ -7,6 +7,7 @@ import com.hankcs.hanlp.dictionary.py.Pinyin
 import com.huabi.lens.model.CharacterDetail
 import com.huabi.lens.model.DictionaryResponse
 import com.huabi.lens.model.HanziDetail
+import com.huabi.lens.translation.ChineseScriptConverter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,6 +39,64 @@ internal inline fun <T> runCatchingNonCancellable(block: () -> T): T? =
 internal class ImportNarrowing(val reading: String?, val excludedReadings: Set<String>)
 
 /**
+ * One unit of HanLP's analysis: [word] is the Simplified piece in
+ * [ChineseAnalysisText.analyzed] at [start]..[end], while [surface] is the
+ * original-script slice the reader sees and looks up. [start] is -1 for a
+ * normalized term the analyzed text does not hold verbatim (offsetless).
+ * Analyzed offsets are source offsets because the accepted conversion
+ * preserves length ([ChineseAnalysisText]).
+ */
+private data class AnalyzedUnit(
+    val word: String,
+    val start: Int,
+    val end: Int,
+    val surface: String,
+)
+
+/**
+ * The text HanLP analyzes for one Chinese source string, plus the source it
+ * must report spans against. HanLP's portable pinyin dictionary is keyed by
+ * Simplified words, so raw Traditional text gets readings from the wrong
+ * entry (銀行 yín xíng, 因為 yīn wéi, 覺得 jué dé); OpenCC t2s gives the
+ * Simplified analysis text whose pinyin is the Traditional text's own
+ * reading.
+ *
+ * OpenCC4J's t2s tables map one character to one character. This class
+ * accepts a conversion only when it preserves UTF-16 length, making every
+ * analyzed offset the identical source offset; a length-changing conversion
+ * (a future table or another converter) falls back to analyzing [source]
+ * unchanged, so token spans can never be dropped, shifted or split against
+ * the wrong characters. A failure in conversion degrades the same way.
+ */
+internal class ChineseAnalysisText private constructor(
+    val source: String,
+    val analyzed: String,
+) {
+    val converted: Boolean get() = analyzed != source
+
+    companion object {
+        private val simplifiedConverter: ChineseScriptConverter? by lazy {
+            ChineseScriptConverter.forVariant(
+                ChineseScriptVariant.SIMPLIFIED,
+                inputIsTraditional = true,
+            )
+        }
+
+        /** Accept [converted] only when it is a same-length rewrite of [source]. */
+        fun fromConversion(source: String, converted: String?): ChineseAnalysisText {
+            val usable = converted != null && converted != source && converted.length == source.length
+            return ChineseAnalysisText(source, if (usable) converted else source)
+        }
+
+        fun of(source: String): ChineseAnalysisText {
+            if (source.isBlank()) return ChineseAnalysisText(source, source)
+            val converted = runCatchingNonCancellable { simplifiedConverter?.convert(source) }
+            return fromConversion(source, converted)
+        }
+    }
+}
+
+/**
  * Which imported rows go with the entry [hit] landed, compared as pinyin
  * whatever format the import writes it in ([PinyinFormatter.canonicalPinyin]).
  * A group the hint picked, an "Also matches" entry or a heteronym the
@@ -60,7 +119,9 @@ internal fun importNarrowing(hit: GroupHit?): ImportNarrowing = when {
  * Chinese source-language engine. Uses HanLP's CRF/perceptron segmenter for
  * word-level tokenization (handles both Simplified and Traditional, resolves
  * ambiguity using context, and supports custom dictionaries for game-specific
- * terms via `CustomDictionary.add`). Dictionary lookups go through
+ * terms via `CustomDictionary.add`). Traditional text is converted to
+ * Simplified for HanLP analysis only ([ChineseAnalysisText]); spans keep the
+ * source script and offsets. Dictionary lookups go through
  * [ChineseDictionaryManager] against a CC-CEDICT-derived pack.
  *
  * HanLP segments; the dictionary decides the units. HanLP's vocabulary is
@@ -295,9 +356,18 @@ class ChineseEngine(
             if (text.isEmpty()) {
                 return@withContext SentenceAnnotation(text, profile.id, 0, emptyList())
             }
-            val terms = runCatchingNonCancellable { HanLP.segment(text) }
+            // HanLP's pinyin dictionary is Simplified-keyed: Traditional text
+            // gets the wrong reading for common polyphonic words (銀行 yín
+            // xíng, 因為 yīn wéi, 覺得 jué dé). Analyze its OpenCC t2s
+            // Simplified form, keeping the source text and offsets: the
+            // conversion we accept preserves length, so an analyzed offset is
+            // the same source offset and the original character slice is
+            // still what spans show and lookups use.
+            val analysis = ChineseAnalysisText.of(text)
+            val analyzed = analysis.analyzed
+            val terms = runCatchingNonCancellable { HanLP.segment(analyzed) }
                 ?: return@withContext SentenceAnnotation.plain(text, profile.id)
-            val charPinyin = runCatchingNonCancellable { HanLP.convertToPinyinList(text) }
+            val charPinyin = runCatchingNonCancellable { HanLP.convertToPinyinList(analyzed) }
             // The dictionary decides the units: a term no dictionary lists
             // (放在 from HanLP's core dictionary, 包里 from its name
             // recogniser) is narrowed to the dictionary words inside it, so
@@ -311,19 +381,22 @@ class ChineseEngine(
             val listed =
                 if (depth == AnnotationDepth.TOKENS) null
                 else runCatchingNonCancellable { listedWords(ChineseWordMatch.probeCandidates(words)) }
-            val units = mutableListOf<Pair<String, Int>>()
+            val units = mutableListOf<AnalyzedUnit>()
             var cursor = 0
             for (word in words) {
-                val found = text.indexOf(word, cursor)
+                val found = analyzed.indexOf(word, cursor)
                 if (found < 0) {
-                    units += word to -1
+                    units += AnalyzedUnit(word, -1, -1, word)
                     continue
                 }
                 var start = found
                 val pieces = if (listed == null) listOf(word) else ChineseWordMatch.pieces(word, listed)
                 for (piece in pieces) {
-                    units += piece to start
-                    start += piece.length
+                    val end = start + piece.length
+                    // Equal length conversion: these analyzed offsets are
+                    // source offsets, and the surface is the source slice.
+                    units += AnalyzedUnit(piece, start, end, text.substring(start, end))
+                    start = end
                 }
                 cursor = found + word.length
             }
@@ -331,31 +404,32 @@ class ChineseEngine(
             // them (its callers' lookups honor the hint); only the TOKENS
             // display path, which never consulted them, skips the pass.
             val corrections =
-                if (depth != AnnotationDepth.TOKENS) contextualReadings(units.map { it.first }, text) else emptyMap()
+                if (depth != AnnotationDepth.TOKENS) contextualReadings(units, analyzed) else emptyMap()
             val spans = mutableListOf<AnnotatedSpan>()
             var emitted = 0
             fun emitGapUpTo(pos: Int) {
                 if (pos > emitted) spans.add(charSpan(text, emitted, pos, charPinyin, null, null))
             }
-            for ((word, start) in units) {
-                if (start < 0) {
-                    if (isLookupWorthy(word)) {
+            for (unit in units) {
+                if (unit.start < 0) {
+                    if (isLookupWorthy(unit.word)) {
                         spans.add(AnnotatedSpan(
-                            start = -1, end = -1, surface = word,
-                            lookupForm = word, reading = corrections[word],
-                            lookupHint = corrections[word],
+                            start = -1, end = -1, surface = unit.word,
+                            lookupForm = unit.word, reading = corrections[unit.word],
+                            lookupHint = corrections[unit.word],
                         ))
                     }
                     continue
                 }
-                emitGapUpTo(start)
+                emitGapUpTo(unit.start)
+                val reading = corrections[unit.surface]
                 spans.add(charSpan(
-                    text, start, start + word.length, charPinyin,
-                    lookupForm = word.takeIf { isLookupWorthy(it) },
-                    reading = corrections[word],
-                    lookupHint = corrections[word],
+                    text, unit.start, unit.end, charPinyin,
+                    lookupForm = unit.surface.takeIf { isLookupWorthy(it) },
+                    reading = reading,
+                    lookupHint = reading,
                 ))
-                emitted = start + word.length
+                emitted = unit.end
             }
             emitGapUpTo(text.length)
             SentenceAnnotation(text, profile.id, generation, spans)
@@ -425,36 +499,35 @@ class ChineseEngine(
      * Anything not in the map keeps its default reading, so coverage and
      * robustness stay exactly the existing path's.
      */
-    private suspend fun contextualReadings(words: List<String>, text: String): Map<String, String> {
-        if (text.isBlank()) return emptyMap()
+    private suspend fun contextualReadings(units: List<AnalyzedUnit>, analyzed: String): Map<String, String> {
+        if (analyzed.isBlank()) return emptyMap()
         // HanLP's phrase-aware per-hanzi pinyin is the context signal — computed
         // lazily so a sentence with no ambiguous surface skips the extra pass.
         // The caller's already-segmented and narrowed `words` are reused, so
         // we never re-segment (annotate already paid for HanLP.segment).
-        val charPinyin: List<Pinyin>? by lazy { runCatchingNonCancellable { HanLP.convertToPinyinList(text) } }
+        val charPinyin: List<Pinyin>? by lazy { runCatchingNonCancellable { HanLP.convertToPinyinList(analyzed) } }
         val occurrences = mutableListOf<HeteronymOccurrence>()
         val candidatesBySurface = HashMap<String, HeteronymCandidates>()
         val standaloneBySurface = HashMap<String, List<String>?>()
-        var cursor = 0
-        for (word in words) {
-            if (word.isEmpty()) continue
-            // Align the term to the source text so we can slice its per-char
-            // pinyin; greedy from the running cursor is robust to whitespace
-            // HanLP may drop between terms.
-            val found = text.indexOf(word, cursor)
-            val begin = if (found >= 0) found else cursor
-            cursor = begin + word.length
+        for (unit in units) {
+            // The analyzed word is the Simplified piece HanLP routed and its
+            // [start] is the offset in [analyzed] whose pinyin it slices; the
+            // source surface is what the reader tapped and what CC-CEDICT is
+            // queried by, so entry grouping keeps the reader's script.
+            val word = unit.word
+            if (word.isEmpty() || unit.start < 0) continue
             if (!word.any(::isHanziChar)) continue
-            if (found < 0) continue              // normalized surface, not in source text
+            val surface = unit.surface
             // CC-CEDICT lookup is surface-keyed, so resolve candidates once per
             // surface. Reading-only query (no sense/gloss build) — we only need
             // the candidate readings to detect a heteronym and disambiguate.
-            // In the reader's script, so the first candidate is the reading an
+            // Queried by the source surface (Traditional in place), in the
+            // reader's script, so the first candidate is the reading an
             // unhinted lookup leads with. Cancellation propagates; a dict
             // hiccup degrades to no correction for this surface rather than
             // aborting the send.
-            val candidates = candidatesBySurface.getOrPut(word) {
-                runCatchingNonCancellable { dict.heteronymCandidates(word, profile.preferTraditional) }
+            val candidates = candidatesBySurface.getOrPut(surface) {
+                runCatchingNonCancellable { dict.heteronymCandidates(surface, profile.preferTraditional) }
                     ?: HeteronymCandidates.NONE
             }
             if (candidates.readings.size < 2) continue    // unambiguous → the one reading is correct
@@ -469,9 +542,11 @@ class ChineseEngine(
             // standing reading is the better opinion and still counts, as it
             // did before the table.
             val standalone =
-                if (candidates.leadNamed) standaloneBySurface.getOrPut(word) { standaloneSyllables(word) } else null
+                if (candidates.leadNamed) {
+                    standaloneBySurface.getOrPut(surface) { standaloneSyllables(word) }
+                } else null
             occurrences += HeteronymOccurrence(
-                word, candidates.readings, contextSyllables(word, begin, charPinyin), standalone,
+                surface, candidates.readings, contextSyllables(word, unit.start, charPinyin), standalone,
             )
         }
         return PinyinDisambiguator.resolveOverrides(occurrences)
@@ -494,9 +569,10 @@ class ChineseEngine(
         return syllables
     }
 
-    /** HanLP's per-hanzi pinyin for [word] with nothing around it, the
-     *  reading its in-sentence reading is told from; null when HanLP cannot
-     *  read it, which leaves the occurrence's context standing as evidence. */
+    /** HanLP's per-hanzi pinyin for the Simplified analyzed [word] with
+     *  nothing around it, the reading its in-sentence reading is told from;
+     *  null when HanLP cannot read it, which leaves the occurrence's context
+     *  standing as evidence. */
     private fun standaloneSyllables(word: String): List<String>? =
         contextSyllables(word, 0, runCatchingNonCancellable { HanLP.convertToPinyinList(word) })
 

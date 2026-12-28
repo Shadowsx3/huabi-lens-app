@@ -1,5 +1,6 @@
 package com.huabi.lens.review
 
+import com.huabi.lens.Prefs
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.huabi.lens.reader.study.KnowledgeStatus
@@ -27,12 +28,14 @@ class ReviewDeckStoreTest {
     fun setUp() {
         ReviewDeckStore.resetForTest(ctx)
         WordKnowledgeStore.resetForTest(ctx)
+        Prefs(ctx).reviewFsrsEnabled = false
     }
 
     @After
     fun tearDown() {
         ReviewDeckStore.resetForTest(ctx)
         WordKnowledgeStore.resetForTest(ctx)
+        Prefs(ctx).reviewFsrsEnabled = true
     }
 
     private fun writeDeckFile(text: String) {

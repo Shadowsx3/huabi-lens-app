@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +66,8 @@ fun DictionaryLookupScreen(
     onBack: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
+    val searchingLabel = stringResource(R.string.ui_polish_dictionary_searching)
     RetroSupportScaffold(
         title = stringResource(R.string.dictionary_screen_title),
         titleBarColor = retro.titleTeal,
@@ -97,7 +102,8 @@ fun DictionaryLookupScreen(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -105,17 +111,26 @@ fun DictionaryLookupScreen(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (state.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = retro.accent,
-                        strokeWidth = 2.dp,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = retro.accent,
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            searchingLabel,
+                            color = retro.textMuted,
+                            fontSize = 13.sp,
+                            lineHeight = RetroTypography.lineHeightSp(13f, 18f, thai).sp,
+                        )
+                    }
                 } else {
                     Text(
                         state.statusText,
                         color = retro.textMuted,
                         fontSize = 13.sp,
-                        lineHeight = 18.sp,
+                        lineHeight = RetroTypography.lineHeightSp(13f, 18f, thai).sp,
                     )
                 }
             }
@@ -124,7 +139,7 @@ fun DictionaryLookupScreen(
                 state.langPair,
                 color = retro.textHint,
                 fontSize = 13.sp,
-                lineHeight = 18.sp,
+                lineHeight = RetroTypography.lineHeightSp(13f, 18f, thai).sp,
             )
         }
 
@@ -149,6 +164,7 @@ private fun DictionaryResultsFrame(
     content: @Composable () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier
@@ -194,10 +210,10 @@ private fun DictionaryResultsFrame(
                     stringResource(R.string.retro_dictionary_results_title).uppercase(),
                     color = retro.titleInk,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.0.sp,
-                    lineHeight = 15.sp,
-                    maxLines = 2,
+                    fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                    letterSpacing = RetroTypography.titleLetterSpacingSp(1.0f, thai).sp,
+                    lineHeight = RetroTypography.lineHeightSp(12f, 15f, thai).sp,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 從閱讀器、新聞和模擬器儲存圖片與裝置語音音訊（專用檔案）。 -->
+    <string name="media_save_image_done">已儲存圖片</string>
+    <string name="media_save_image_failed">無法儲存圖片</string>
+    <string name="media_save_audio_done">已儲存音訊</string>
+    <string name="media_save_audio_failed">無法儲存音訊</string>
+    <string name="media_save_audio_no_text">沒有可儲存為音訊的文字</string>
+    <string name="media_save_audio_no_voice">此語言沒有可用的語音</string>
+    <string name="media_reader_save_page">儲存頁面</string>
+    <string name="media_reader_save_page_image">儲存頁面圖片</string>
+    <string name="media_reader_save_sentence_audio">儲存句子音訊</string>
+    <string name="media_reader_save_word_audio">儲存詞語音訊</string>
+    <string name="media_reader_save_audio_short">儲存音訊</string>
+    <string name="media_news_save_article_audio">儲存文章音訊</string>
+    <string name="media_news_save_image">儲存圖片</string>
+    <string name="media_news_save_sentence_short">儲存</string>
+    <string name="media_news_save_sentence_desc">儲存第 %1$d 句的音訊</string>
+    <string name="media_emulator_save_audio">儲存音訊</string>
+    <string name="media_emulator_save_audio_action">儲存音訊</string>
+    <string name="media_emulator_menu_save_audio">儲存句子音訊</string>
+    <string name="media_emulator_menu_save_audio_sub">將目前擷取的句子儲存為音訊檔案</string>
+</resources>

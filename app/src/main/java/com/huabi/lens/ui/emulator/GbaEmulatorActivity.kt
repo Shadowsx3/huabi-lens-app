@@ -2,7 +2,6 @@ package com.huabi.lens.ui.emulator
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -10,11 +9,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.media.AudioManager
 import android.os.Bundle
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.MediaStore
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -77,6 +74,9 @@ import com.huabi.lens.emulator.CiaExtractResult
 import com.huabi.lens.emulator.GbaCheat
 import com.huabi.lens.emulator.GbaCheatCodes
 import com.huabi.lens.emulator.GbaControlTheme
+import com.huabi.lens.emulator.GbaControllerAction
+import com.huabi.lens.emulator.GbaControllerInput
+import com.huabi.lens.emulator.GbaControllerKeymap
 import com.huabi.lens.emulator.GbaLibraryStore
 import com.huabi.lens.emulator.GbaRom
 import com.huabi.lens.emulator.GbaRomInspector
@@ -90,9 +90,14 @@ import com.huabi.lens.language.ScriptFamily
 import com.huabi.lens.language.SourceLangId
 import com.huabi.lens.language.SourceLanguageProfiles
 import com.huabi.lens.reader.study.ReaderLookupLog
+import com.huabi.lens.session.GameSessionStore
 import com.huabi.lens.ui.DictionaryLookupActivity
+import com.huabi.lens.ui.recap.SessionRecapActivity
+import com.huabi.lens.vocab.states.WordStateActions
 import com.huabi.lens.ui.WordDetailBottomSheet
 import com.huabi.lens.ui.HuabiHomeTheme
+import com.huabi.lens.ui.reader.MediaSaveOutcome
+import com.huabi.lens.ui.reader.MediaSaveSupport
 import com.huabi.lens.ui.SentenceEditSuggestion
 import com.huabi.lens.ui.SentenceSuggestionPlacement
 import com.huabi.lens.ui.SharedSentenceEditDialog
@@ -160,7 +165,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
         )
         private val SUPPORTED_OCR_LANGS = setOf(
             SourceLangId.JA, SourceLangId.ZH, SourceLangId.ZH_HANT, SourceLangId.KO,
-            SourceLangId.EN,
+            SourceLangId.TH, SourceLangId.EN,
         )
         private const val FAST_FORWARD_SPEED = 3
 
@@ -200,6 +205,8 @@ class GbaEmulatorActivity : AppCompatActivity() {
     private var lookupJob: Job? = null
     private var wordJob: Job? = null
     private var autoDetectJob: Job? = null
+    private var audioSaveJob: Job? = null
+    private var screenshotJob: Job? = null
     private var lookupGeneration = 0
     private val companionFrameToken = Any()
     @Volatile
@@ -546,6 +553,8 @@ class GbaEmulatorActivity : AppCompatActivity() {
             onCloseLog = { closeLogAndResume() },
             onSelectLogEntry = { id -> openLogEntry(id) },
             onClearLog = { if (ui.dialogLog.isNotEmpty()) confirmClearLog = true },
+            onShareLog = ::shareDialogueLog,
+            onSaveAudio = { saveCapturedAudio() },
             onExpandLookup = { expandLookup() },
             onCollapseLookup = { collapseLookup() },
             onPadDown = { button -> onPad(button, down = true) },
@@ -1077,6 +1086,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
         val unit = GbaSentenceSplitter.sentenceForToken(ui.panel, wordId) ?: return
         ensureSentenceTranslation(unit.id)
         ensureSentenceGrammar(unit.id)
+        if (prefs.readSentenceOnTap) speakCapturedLine(showAlerts = false)
     }
 
     /** Matches grammar points only against this sentence, never the whole frame. */
@@ -1191,6 +1201,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
         }
         ensureSentenceTranslation(id)
         ensureSentenceGrammar(id)
+        if (prefs.readSentenceOnTap) speakCapturedLine(showAlerts = false)
     }
 
     private fun openSentenceEditor(id: Int) {
@@ -1424,10 +1435,20 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 dialogLog = listOf(freshEntry) + ui.dialogLog.filter { it.id != entryId },
             )
             persistDialogueLog()
+            // Feed the shared game-session store so the emulator sitting shows
+            // up in the global recap / word log like every other lookup loop.
+            runCatching {
+                GameSessionStore.recordCapture(
+                    context = this@GbaEmulatorActivity,
+                    sourceLang = langCode,
+                    targetLang = targetLang,
+                )
+            }
             baseSentences.firstOrNull()?.let {
                 ensureSentenceTranslation(it.id)
                 ensureSentenceGrammar(it.id)
             }
+            if (prefs.readSentenceOnTap) speakCapturedLine(showAlerts = false)
             coroutineScope {
                 val tokensDef = async {
                     GbaTextAnalyzer.tokenize(
@@ -1601,6 +1622,48 @@ class GbaEmulatorActivity : AppCompatActivity() {
         }
     }
 
+    /** Share the current per-game dialogue log as plain text (or copy it). */
+    private fun shareDialogueLog() {
+        val entries = ui.dialogLog
+        if (entries.isEmpty()) return
+        val gameTitle = if (::rom.isInitialized) rom.title else ""
+        val text = GbaDialogueLogExport.toPlainText(entries, gameTitle)
+        if (text.isBlank()) return
+        val chooserTitle = getString(R.string.emulator_polish_share_log_chooser)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, chooserTitle)
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        runCatching { startActivity(Intent.createChooser(send, chooserTitle)) }
+            .onFailure {
+                runCatching {
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    clipboard?.setPrimaryClip(ClipData.newPlainText(chooserTitle, text))
+                    Toast.makeText(
+                        this@GbaEmulatorActivity,
+                        R.string.emulator_polish_share_log_copied,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+    }
+
+    /** End the active game session (if any) and open the shared recap. */
+    private fun openSessionRecap() {
+        val ended = runCatching { GameSessionStore.endSession(this) }.getOrNull()
+        val targetId = ended?.id
+            ?: runCatching { GameSessionStore.activeOrLastSession(this)?.id }.getOrNull()
+        runCatching { startActivity(SessionRecapActivity.intent(this, targetId)) }
+            .onFailure {
+                Toast.makeText(
+                    this@GbaEmulatorActivity,
+                    R.string.emulator_polish_recap_unavailable,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+    }
+
     /** Persist the per-game dialogue log off the main thread. */
     private fun persistDialogueLog() {
         if (!::rom.isInitialized || dialogueLogIo.isShutdown) return
@@ -1669,8 +1732,10 @@ class GbaEmulatorActivity : AppCompatActivity() {
         }
     }
 
-    /** Reads the captured line aloud with the device voice, offline. */
-    private fun speakCapturedLine() {
+    /** Reads the captured line aloud with the device voice, offline.
+     *  [showAlerts] is false for the automatic read-sentence-on-tap path so
+     *  a missing voice never interrupts reading with a dialog. */
+    private fun speakCapturedLine(showAlerts: Boolean = true) {
         val panel = ui.panel
         val active = GbaSentenceSplitter.activeSentence(panel)
         val text = (active?.text ?: panel.studyText.ifBlank { panel.sourceText }).trim()
@@ -1680,6 +1745,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
             val result = com.huabi.lens.tts.TtsEngine.speak(
                 applicationContext, text, lang,
             )
+            if (!showAlerts) return@launch
             when (result) {
                 is com.huabi.lens.tts.TtsEngine.SpeakResult.Spoken -> Unit
                 com.huabi.lens.tts.TtsEngine.SpeakResult.NoEngine -> {
@@ -1865,6 +1931,23 @@ class GbaEmulatorActivity : AppCompatActivity() {
                             lang = lang.code,
                         )
                     }
+                    runCatching {
+                        val sessionWord = token.lookupForm.ifBlank { token.surface }
+                        val status = WordStateActions.statusOf(
+                            this@GbaEmulatorActivity,
+                            lang.code,
+                            sessionWord,
+                            token.surface,
+                        ).name
+                        GameSessionStore.recordLookup(
+                            context = this@GbaEmulatorActivity,
+                            word = sessionWord,
+                            reading = token.reading.ifBlank { null },
+                            status = status,
+                            sourceLang = lang.code,
+                            targetLang = prefs.targetLang.ifBlank { "en" },
+                        )
+                    }
                 }
             }
         }
@@ -1975,14 +2058,18 @@ class GbaEmulatorActivity : AppCompatActivity() {
         // saved screenshots. PixelCopy's view overload is called on main.
         return withContext(Dispatchers.Main.immediate) {
             suspendCancellableCoroutine { cont ->
+                val recycleFrame = { runCatching { if (!frame.isRecycled) frame.recycle() } }
                 val onCopy = { status: Int ->
                     if (status == PixelCopy.SUCCESS) {
-                        if (cont.isActive) cont.resume(frame) else frame.recycle()
+                        if (cont.isActive) cont.resume(frame) else recycleFrame()
                     } else {
-                        frame.recycle()
+                        recycleFrame()
                         if (cont.isActive) cont.resume(null)
                     }
                 }
+                // If the activity leaves while PixelCopy is pending, release
+                // the frame buffer as soon as the copy is cancelled.
+                cont.invokeOnCancellation { recycleFrame() }
                 try {
                     PixelCopy.request(
                         view as SurfaceView,
@@ -1992,7 +2079,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                         handler,
                     )
                 } catch (e: Exception) {
-                    frame.recycle()
+                    recycleFrame()
                     if (cont.isActive) cont.resume(null)
                 }
             }
@@ -2000,43 +2087,67 @@ class GbaEmulatorActivity : AppCompatActivity() {
     }
 
     private fun saveScreenshot() {
-        lifecycleScope.launch {
+        if (screenshotJob?.isActive == true) return
+        screenshotJob = lifecycleScope.launch {
             val bmp = captureGameFrame()
             if (bmp == null) {
                 Toast.makeText(this@GbaEmulatorActivity, R.string.emulator_screenshot_failed, Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            val ok = withContext(Dispatchers.IO) { writeScreenshotToPictures(bmp) }
-            bmp.recycle()
+            val title = if (::rom.isInitialized) rom.title else ""
+            val outcome = try {
+                MediaSaveSupport.saveBitmapImage(
+                    context = this@GbaEmulatorActivity,
+                    bitmap = bmp,
+                    displayPrefix = GbaMedia.screenshotDisplayPrefix(title),
+                )
+            } finally {
+                // The frame buffer is owned by this save call; recycle it even
+                // when the activity leaves mid-save.
+                runCatching { if (!bmp.isRecycled) bmp.recycle() }
+            }
+            if (isFinishing || isDestroyed) return@launch
             Toast.makeText(
                 this@GbaEmulatorActivity,
-                if (ok) R.string.emulator_screenshot_saved else R.string.emulator_screenshot_failed,
+                if (outcome == MediaSaveOutcome.SAVED) {
+                    R.string.emulator_screenshot_saved
+                } else {
+                    R.string.emulator_screenshot_failed
+                },
                 Toast.LENGTH_SHORT,
             ).show()
         }
     }
 
-    private fun writeScreenshotToPictures(bitmap: Bitmap): Boolean {
-        val name = "HuabiLens_${rom.title.take(24).replace(Regex("[^A-Za-z0-9_-]"), "_")}_${System.currentTimeMillis()}.png"
-        return try {
-            val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, name)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Huabi Lens")
-                put(MediaStore.Images.Media.IS_PENDING, 1)
-            }
-            val resolver = contentResolver
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
-            val okOut = resolver.openOutputStream(uri)?.use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            } ?: false
-            values.clear()
-            values.put(MediaStore.Images.Media.IS_PENDING, 0)
-            resolver.update(uri, values, null, null)
-            okOut
-        } catch (e: Exception) {
-            Log.w(TAG, "Screenshot save failed", e)
-            false
+    /**
+     * Saves device-voice audio for the active captured sentence (or the newest
+     * dialogue-log line while the log is open). Uses the captured line's
+     * language first, then the game's resolved language, so Thai and other
+     * non-Japanese games keep their own voice.
+     */
+    private fun saveCapturedAudio() {
+        if (audioSaveJob?.isActive == true) return
+        val target = GbaMedia.audioTarget(ui.panel, ui.dialogLog)
+        if (target == null) {
+            Toast.makeText(this@GbaEmulatorActivity, R.string.media_save_audio_no_text, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val lang = GbaMedia.languageFor(target, resolvedLanguage)
+        val title = if (::rom.isInitialized) rom.title else ""
+        audioSaveJob = lifecycleScope.launch {
+            val outcome = MediaSaveSupport.saveSpeechAudio(
+                context = this@GbaEmulatorActivity,
+                text = target.text,
+                lang = lang,
+                fileNamePrefix = "huabi-game-line",
+                displayPrefix = GbaMedia.audioDisplayPrefix(title),
+            )
+            if (isFinishing || isDestroyed) return@launch
+            Toast.makeText(
+                this@GbaEmulatorActivity,
+                getString(MediaSaveSupport.audioOutcomeMessage(outcome)),
+                Toast.LENGTH_SHORT,
+            ).show()
         }
     }
 
@@ -2217,23 +2328,25 @@ class GbaEmulatorActivity : AppCompatActivity() {
     }
 
     /**
-     * Controller shortcuts for the reading loop, so a gamepad alone can read
-     * the screen and hear the line without leaving the controller:
-     *  - left stick click (L3): read the screen (start or refresh the lookup);
-     *  - right stick click (R3): hear the captured line read aloud; when no
-     *    line is captured yet it reads the screen instead.
-     * Back (system/keyboard) still folds the reader or resumes the game.
-     * These two clicks are not used by any of the emulated systems' libraries
-     * for gameplay, so they are taken before the core sees them and marked
-     * handled on both down and up so nothing stays stuck.
+     * Runs a remappable controller shortcut (see [GbaControllerKeymap]).
+     * Defaults keep the original reading-loop bindings so a gamepad alone can
+     * read the screen and hear the captured line:
+     *  - L3 scans the screen (start or refresh the lookup);
+     *  - R3 reads the captured line aloud, or scans when no line exists yet.
+     * The settings dialog can rebind L3/R3/L2/R2/Guide to log, menu, saves,
+     * fast-forward or fold/resume, or turn a binding Off so the button reaches
+     * the game again.
      */
-    private fun handleControllerShortcut(keyCode: Int) {
-        if (!ui.ready || ui.errorMessage != null || sheetOpen || ui.logVisible) return
-        when (keyCode) {
-            KeyEvent.KEYCODE_BUTTON_THUMBL -> {
-                if (!ui.panel.loading) onGameTapped()
+    private fun performControllerAction(action: GbaControllerAction) {
+        if (!ui.ready || ui.errorMessage != null) return
+        when (action) {
+            GbaControllerAction.NONE -> Unit
+            GbaControllerAction.SCAN_SCREEN -> {
+                if (sheetOpen || ui.logVisible || ui.panel.loading) return
+                onGameTapped()
             }
-            KeyEvent.KEYCODE_BUTTON_THUMBR -> {
+            GbaControllerAction.READ_LINE -> {
+                if (sheetOpen || ui.logVisible) return
                 val panel = ui.panel
                 if (panel.visible && !panel.loading && panel.sourceText.isNotBlank()) {
                     speakCapturedLine()
@@ -2241,15 +2354,43 @@ class GbaEmulatorActivity : AppCompatActivity() {
                     onGameTapped()
                 }
             }
+            GbaControllerAction.OPEN_LOG -> {
+                if (sheetOpen) return
+                if (!ui.logVisible) openLog()
+            }
+            GbaControllerAction.OPEN_MENU -> {
+                if (!sheetOpen) openSheet { menuOpen = true }
+            }
+            GbaControllerAction.OPEN_SAVES -> {
+                if (!sheetOpen) openSavesSheet()
+            }
+            GbaControllerAction.TOGGLE_FAST_FORWARD -> {
+                if (!sheetOpen && !ui.logVisible) toggleFastForward()
+            }
+            GbaControllerAction.FOLD_OR_RESUME -> {
+                when {
+                    sheetOpen -> Unit
+                    ui.logVisible -> closeLogAndResume()
+                    ui.panel.visible -> {
+                        if (ui.panel.expanded && ui.panel.error == null && !ui.panel.loading) {
+                            collapseLookup()
+                        } else {
+                            closeLookupAndResume()
+                        }
+                    }
+                }
+            }
         }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL ||
-            event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR
-        ) {
+        val shortcut = GbaControllerKeymap.actionForKeyCode(
+            event.keyCode,
+            settings.controllerBindings,
+        )
+        if (shortcut != null && shortcut != GbaControllerAction.NONE) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                handleControllerShortcut(event.keyCode)
+                performControllerAction(shortcut)
             }
             return true
         }
@@ -2584,7 +2725,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 )
             },
         ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth()) {
                 MenuRow(
                     iconRes = R.drawable.ic_save,
                     title = stringResource(R.string.emulator_menu_saves),
@@ -2593,6 +2734,15 @@ class GbaEmulatorActivity : AppCompatActivity() {
                         menuOpen = false
                         savesOpen = true
                         refreshSlots()
+                    },
+                )
+                MenuRow(
+                    iconRes = R.drawable.ic_history,
+                    title = stringResource(R.string.emulator_polish_menu_recap),
+                    subtitle = stringResource(R.string.emulator_polish_menu_recap_sub),
+                    onClick = {
+                        closeAllSheets()
+                        openSessionRecap()
                     },
                 )
                 // Cheats are validated and applied for every console whose
@@ -2642,6 +2792,15 @@ class GbaEmulatorActivity : AppCompatActivity() {
                     onClick = {
                         closeAllSheets()
                         saveScreenshot()
+                    },
+                )
+                MenuRow(
+                    iconRes = R.drawable.ic_export_notes,
+                    title = stringResource(R.string.media_emulator_menu_save_audio),
+                    subtitle = stringResource(R.string.media_emulator_menu_save_audio_sub),
+                    onClick = {
+                        closeAllSheets()
+                        saveCapturedAudio()
                     },
                 )
                 MenuRow(
@@ -2715,7 +2874,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 )
             },
         ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth()) {
                 RetroSupportLabel(stringResource(R.string.emulator_settings_video_filter))
                 ScrollChipRow {
                     VideoFilter.entries.forEach { filter ->
@@ -2749,9 +2908,81 @@ class GbaEmulatorActivity : AppCompatActivity() {
                     checked = settings.haptics,
                     onCheckedChange = { checked -> updateSettings { it.copy(haptics = checked) } },
                 )
+                PixelRule(color = retro.divider)
+                RetroSupportLabel(stringResource(R.string.emulator_polish_controller_section))
+                Text(
+                    text = stringResource(R.string.emulator_polish_controller_hint),
+                    color = retro.textMuted,
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp),
+                )
+                GbaControllerInput.entries.forEach { input ->
+                    val current = GbaControllerKeymap.actionFor(input, settings.controllerBindings)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = gbaControllerInputLabel(input),
+                            color = retro.text,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        RetroFilterChip(
+                            label = gbaControllerActionLabel(current),
+                            selected = current != GbaControllerAction.NONE,
+                            onClick = {
+                                val next = GbaControllerKeymap.nextAction(current)
+                                updateSettings {
+                                    it.copy(
+                                        controllerBindings = GbaControllerKeymap.withBinding(
+                                            it.controllerBindings,
+                                            input,
+                                            next,
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+                RetroSupportButton(
+                    text = stringResource(R.string.emulator_polish_controller_reset),
+                    onClick = { updateSettings { it.copy(controllerBindings = emptyMap()) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    iconRes = R.drawable.ic_sync,
+                )
             }
         }
     }
+
+    @Composable
+    private fun gbaControllerInputLabel(input: GbaControllerInput): String = stringResource(
+        when (input) {
+            GbaControllerInput.L3 -> R.string.emulator_polish_input_l3
+            GbaControllerInput.R3 -> R.string.emulator_polish_input_r3
+            GbaControllerInput.L2 -> R.string.emulator_polish_input_l2
+            GbaControllerInput.R2 -> R.string.emulator_polish_input_r2
+            GbaControllerInput.GUIDE -> R.string.emulator_polish_input_mode
+        },
+    )
+
+    @Composable
+    private fun gbaControllerActionLabel(action: GbaControllerAction): String = stringResource(
+        when (action) {
+            GbaControllerAction.NONE -> R.string.emulator_polish_action_none
+            GbaControllerAction.SCAN_SCREEN -> R.string.emulator_polish_action_scan
+            GbaControllerAction.READ_LINE -> R.string.emulator_polish_action_read
+            GbaControllerAction.OPEN_LOG -> R.string.emulator_polish_action_log
+            GbaControllerAction.OPEN_MENU -> R.string.emulator_polish_action_menu
+            GbaControllerAction.OPEN_SAVES -> R.string.emulator_polish_action_saves
+            GbaControllerAction.TOGGLE_FAST_FORWARD -> R.string.emulator_polish_action_fast_forward
+            GbaControllerAction.FOLD_OR_RESUME -> R.string.emulator_polish_action_fold
+        },
+    )
 
     private data class VideoFilter(val value: GbaVideoFilter, val labelRes: Int) {
         companion object {
@@ -2797,6 +3028,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
             Triple(SourceLangId.ZH.code, R.string.gba_language_zh_cn, R.string.emulator_dialog_language_fixed_desc),
             Triple(SourceLangId.ZH_HANT.code, R.string.gba_language_zh_tw, R.string.emulator_dialog_language_fixed_desc),
             Triple(SourceLangId.KO.code, R.string.gba_language_ko, R.string.emulator_dialog_language_fixed_desc),
+            Triple(SourceLangId.TH.code, R.string.emulator_polish_language_th, R.string.emulator_dialog_language_fixed_desc),
             Triple(SourceLangId.EN.code, R.string.gba_language_en, R.string.emulator_dialog_language_fixed_desc),
         )
         RetroDialogWindow(
@@ -2812,7 +3044,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 )
             },
         ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.emulator_dialog_language_hint),
                     color = retro.textMuted,
@@ -2892,7 +3124,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 )
             },
         ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.emulator_dialog_saves_hint),
                     color = retro.textMuted,
@@ -3025,7 +3257,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 )
             },
         ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(cheatFormatHintRes(system)) + "\n\n" +
                         stringResource(R.string.emulator_cheats_hint),
@@ -3105,7 +3337,7 @@ class GbaEmulatorActivity : AppCompatActivity() {
                 )
             },
         ) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (editor.error != null) {
                     Text(editor.error, color = retro.danger, fontSize = 13.sp, lineHeight = 18.sp)
                 }

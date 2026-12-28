@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,6 +62,7 @@ fun RetroInputField(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val focusManager = LocalFocusManager.current
     val shape = RoundedCornerShape(10.dp)
     val submit: () -> Unit = {
@@ -70,14 +72,15 @@ fun RetroInputField(
     Row(
         modifier
             .alpha(if (enabled) 1f else 0.55f)
+            .heightIn(min = 48.dp)
             .clip(shape)
             .background(retro.panelInset)
             .border(2.dp, retro.ink, shape)
             .padding(
                 start = if (leadingIconRes != null) 10.dp else 11.dp,
                 end = if (trailing != null) 4.dp else 11.dp,
-                top = 8.dp,
-                bottom = 8.dp,
+                top = 4.dp,
+                bottom = 4.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -101,6 +104,7 @@ fun RetroInputField(
                     placeholder,
                     color = retro.textHint,
                     fontSize = 14.sp,
+                    lineHeight = RetroTypography.lineHeightSp(14f, 19f, thai).sp,
                     maxLines = if (singleLine) 1 else 4,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -115,6 +119,7 @@ fun RetroInputField(
                 textStyle = TextStyle(
                     color = retro.text,
                     fontSize = 15.sp,
+                    lineHeight = RetroTypography.lineHeightSp(15f, 21f, thai).sp,
                 ),
                 cursorBrush = SolidColor(retro.accent),
                 visualTransformation = visualTransformation,
@@ -148,13 +153,14 @@ fun RetroFilterChip(
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier
             .clip(shape)
             .background(if (selected) retro.accent else retro.panel)
             .border(2.dp, retro.ink, shape)
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .semantics { this.selected = selected }
             .clickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -162,10 +168,13 @@ fun RetroFilterChip(
     ) {
         Text(
             label,
-            color = if (selected) retro.titleInk else retro.text,
+            color = if (selected) onFillInk(retro.accent) else retro.text,
             fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
+            fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+            lineHeight = RetroTypography.lineHeightSp(12f, 16f, thai).sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -182,7 +191,8 @@ fun RetroIconAction(
     val retro = LocalRetroStyle.current
     Box(
         modifier
-            .size(44.dp)
+            .alpha(if (enabled) 1f else 0.45f)
+            .size(48.dp)
             .clip(RoundedCornerShape(9.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,

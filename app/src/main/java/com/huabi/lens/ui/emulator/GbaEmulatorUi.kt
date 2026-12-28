@@ -45,6 +45,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.huabi.lens.Prefs
 import com.huabi.lens.language.SourceLangId
 import com.huabi.lens.reader.study.KnowledgeStatus
+import com.huabi.lens.session.GameSessionStore
 import com.huabi.lens.vocab.states.LocalWordStates
 import com.huabi.lens.vocab.states.WordStateActions
 import com.huabi.lens.ui.FuriganaSpan
@@ -326,7 +327,7 @@ data class GbaLookupPanelState(
     /** Ruby-annotated, token-linked source runs (falls back to sourceText). */
     val sourcePieces: List<GbaTextAnalyzer.SourcePiece> = emptyList(),
     val languageLabel: String = "",
-    /** Source language code (ja/ko/zh/en) of the scanned/restored line. */
+    /** Source language code (ja/ko/zh/zh-Hant/th/en) of the scanned/restored line. */
     val languageCode: String = "",
     val autoLanguage: Boolean = true,
     val error: String? = null,
@@ -764,6 +765,7 @@ fun GbaEmulatorScreen(
     onCloseLog: () -> Unit,
     onSelectLogEntry: (Int) -> Unit,
     onClearLog: () -> Unit,
+    onShareLog: () -> Unit,
     onExpandLookup: () -> Unit,
     onCollapseLookup: () -> Unit,
     onTapScreenWord: (Int) -> Unit,
@@ -771,6 +773,7 @@ fun GbaEmulatorScreen(
     onSpeakLine: () -> Unit = {},
     onSelectSentence: (Int) -> Unit = {},
     onEditSentence: (Int) -> Unit = {},
+    onSaveAudio: () -> Unit = {},
     onPadDown: (GbaPadButton) -> Unit,
     onPadUp: (GbaPadButton) -> Unit,
     system: ConsoleSystem = ConsoleSystem.GBA,
@@ -804,6 +807,7 @@ fun GbaEmulatorScreen(
         onCloseLog = onCloseLog,
         onSelectLogEntry = onSelectLogEntry,
         onClearLog = onClearLog,
+        onShareLog = onShareLog,
         onExpandLookup = onExpandLookup,
         onCollapseLookup = onCollapseLookup,
         onTapScreenWord = onTapScreenWord,
@@ -811,6 +815,7 @@ fun GbaEmulatorScreen(
         onSpeakLine = onSpeakLine,
         onSelectSentence = onSelectSentence,
         onEditSentence = onEditSentence,
+        onSaveAudio = onSaveAudio,
         onPadDown = onPadDown,
         onPadUp = onPadUp,
         onAnalog = onAnalog,
@@ -952,6 +957,7 @@ fun GbaEmulatorScreen(
                                                 onSpeak = actions.onSpeakLine,
                                                 onSelectSentence = actions.onSelectSentence,
                                                 onEditSentence = actions.onEditSentence,
+                                                onSaveAudio = actions.onSaveAudio,
                                                 compact = true,
                                                 modifier = Modifier.fillMaxSize(),
                                             )
@@ -1105,6 +1111,7 @@ fun GbaEmulatorScreen(
                                                     onSpeak = actions.onSpeakLine,
                                                     onSelectSentence = actions.onSelectSentence,
                                                     onEditSentence = actions.onEditSentence,
+                                                    onSaveAudio = actions.onSaveAudio,
                                                     compact = false,
                                                     modifier = readoutModifier,
                                                 )
@@ -1132,6 +1139,7 @@ fun GbaEmulatorScreen(
                                             onSpeak = actions.onSpeakLine,
                                             onSelectSentence = actions.onSelectSentence,
                                             onEditSentence = actions.onEditSentence,
+                                            onSaveAudio = actions.onSaveAudio,
                                             compact = baseCompact,
                                             modifier = readoutModifier,
                                         )
@@ -1350,6 +1358,7 @@ private class GbaEmuActions(
     val onCloseLog: () -> Unit,
     val onSelectLogEntry: (Int) -> Unit,
     val onClearLog: () -> Unit,
+    val onShareLog: () -> Unit,
     val onExpandLookup: () -> Unit,
     val onCollapseLookup: () -> Unit,
     val onTapScreenWord: (Int) -> Unit,
@@ -1357,6 +1366,7 @@ private class GbaEmuActions(
     val onSpeakLine: () -> Unit,
     val onSelectSentence: (Int) -> Unit,
     val onEditSentence: (Int) -> Unit,
+    val onSaveAudio: () -> Unit,
     val onPadDown: (GbaPadButton) -> Unit,
     val onPadUp: (GbaPadButton) -> Unit,
     val onAnalog: (GbaAnalogStick, Float, Float) -> Unit,
@@ -2132,6 +2142,7 @@ private fun GbaEmuSwitchCenter(
                             onSpeak = actions.onSpeakLine,
                             onSelectSentence = actions.onSelectSentence,
                             onEditSentence = actions.onEditSentence,
+                            onSaveAudio = actions.onSaveAudio,
                             compact = false,
                             spacious = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -2977,6 +2988,7 @@ private fun GbaEmuInfoPanel(
                         onFocusWord = actions.onTapScreenWord,
                         onSelectSentence = actions.onSelectSentence,
                         onEditSentence = actions.onEditSentence,
+                        onSaveAudio = actions.onSaveAudio,
                         onOpenWordEntry = actions.onOpenWordEntry,
                         onOpenLog = actions.onOpenLog,
                     )
@@ -3087,12 +3099,23 @@ private fun GbaEmuLogPanel(
                             )
                         }
                     }
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 2.dp),
-                        contentAlignment = Alignment.Center,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        GbaEmuSmallAction(
+                            text = stringResource(R.string.emulator_polish_share_log),
+                            iconRes = R.drawable.ic_export_notes,
+                            onTap = actions.onShareLog,
+                        )
+                        GbaEmuSmallAction(
+                            text = stringResource(R.string.media_emulator_save_audio),
+                            iconRes = R.drawable.ic_export_notes,
+                            onTap = actions.onSaveAudio,
+                        )
                         GbaEmuSmallAction(
                             text = stringResource(R.string.gba_log_clear),
                             iconRes = R.drawable.ic_delete,
@@ -3520,6 +3543,7 @@ private fun GbaEmuPeekDock(
     onSpeak: (() -> Unit)? = null,
     onSelectSentence: ((Int) -> Unit)? = null,
     onEditSentence: ((Int) -> Unit)? = null,
+    onSaveAudio: (() -> Unit)? = null,
     compact: Boolean = false,
     spacious: Boolean = false,
     modifier: Modifier = Modifier,
@@ -3839,7 +3863,9 @@ private fun GbaEmuPeekDock(
                             val context = LocalContext.current
                             val scope = rememberCoroutineScope()
                             val ankiAvailable = remember { isAnkiAvailable(context) }
-                            val langCode = panel.languageCode.ifBlank { "ja" }
+                            val langCode = panel.languageCode.ifBlank {
+                                Prefs(context).sourceLangId.code
+                            }
                             val wordKey = word.lookupForm.ifBlank { word.surface }
                             var grade by remember(wordKey, panel.languageCode) {
                                 mutableStateOf(
@@ -3873,6 +3899,15 @@ private fun GbaEmuPeekDock(
                                                 status = next,
                                                 reading = word.reading.ifBlank { null },
                                             )
+                                            if (next != KnowledgeStatus.NEW) {
+                                                runCatching {
+                                                    GameSessionStore.recordGrade(
+                                                        context = context,
+                                                        status = next.name,
+                                                        word = wordKey,
+                                                    )
+                                                }
+                                            }
                                             grade = next
                                         },
                                     )
@@ -3953,7 +3988,9 @@ private fun GbaEmuPeekDock(
                         sentence?.id,
                     ) { mutableStateOf(false) }
                     val sentenceContext = LocalContext.current
-                    val sentenceLang = panel.languageCode.ifBlank { "ja" }
+                    val sentenceLang = panel.languageCode.ifBlank {
+                        Prefs(sentenceContext).sourceLangId.code
+                    }
                     val unknownWords = remember(sentenceWords, sentenceLang) {
                         if (sentenceWords.isEmpty()) {
                             0
@@ -4076,6 +4113,16 @@ private fun GbaEmuPeekDock(
                                 )
                             }
                         }
+                    }
+                    val saveAudioAction = onSaveAudio
+                    if (saveAudioAction != null && studyLine.isNotBlank()) {
+                        Spacer(Modifier.height(3.dp))
+                        GbaEmuPeekInlineAction(
+                            label = stringResource(R.string.media_emulator_save_audio_action),
+                            palette = palette,
+                            dense = dense,
+                            onTap = saveAudioAction,
+                        )
                     }
                     if (sentenceWords.isNotEmpty() && onSelectWord != null) {
                         val shownWords = remember(sentenceWords) {
@@ -4820,6 +4867,7 @@ private fun GbaEmuResultContent(
     onOpenWordEntry: (Int) -> Unit,
     onOpenLog: () -> Unit,
     modifier: Modifier = Modifier,
+    onSaveAudio: () -> Unit = {},
 ) {
     val retro = LocalRetroStyle.current
     val activeSentence = GbaSentenceSplitter.activeSentence(panel)
@@ -4852,6 +4900,11 @@ private fun GbaEmuResultContent(
                                 onTap = { onEditSentence(activeSentence.id) },
                             )
                         }
+                        GbaEmuSmallAction(
+                            text = stringResource(R.string.media_emulator_save_audio_action),
+                            iconRes = R.drawable.ic_export_notes,
+                            onTap = onSaveAudio,
+                        )
                         GbaEmuCopyAction(
                             content = copySource,
                             description = stringResource(R.string.cd_copy_source_text),

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thanks_playtranslate_title">基於 PlayTranslate</string>
+    <string name="thanks_playtranslate_body">Huabi Lens 最初是 PlayTranslate（github.com/dominostars/playtranslate）的分支專案，由 dominostars 建立。感謝 dominostars 與 PlayTranslate 社群奠定的基礎。</string>
+    <string name="thanks_playtranslate_button">在 GitHub 上開啟 PlayTranslate</string>
+</resources>

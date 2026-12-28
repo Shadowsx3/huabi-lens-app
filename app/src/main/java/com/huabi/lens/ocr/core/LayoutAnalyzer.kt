@@ -2,6 +2,7 @@ package com.huabi.lens.ocr.core
 
 import android.graphics.Rect
 import com.huabi.lens.language.SourceLanguageProfiles
+import com.huabi.lens.language.THAI_RANGE
 import com.huabi.lens.language.TextAlignment
 import com.huabi.lens.language.TextDirection
 import com.huabi.lens.language.TextOrientation
@@ -923,6 +924,10 @@ object LayoutAnalyzer {
         '。', '．', '！', '？', '.', '!', '?',
         '」', '』', '）', '】', '〕', '》', '〉', '﹂', '﹄', '”', '’', ')',
         '؟', '۔',
+        // Thai section/chapter terminators (angkhankhu / khomut). Thai prose
+        // normally ends sentences with a space or Latin !?, ., but these two
+        // marks are unambiguous line-final terminals when present.
+        '๚', '๛',
     )
 
     // Deliberately excludes ー (U+30FC long-vowel mark: ですよー is utterance-final
@@ -1769,7 +1774,11 @@ object LayoutAnalyzer {
                 c in '\uF900'..'\uFAFF' || c == '\u3007' || c == '\u3005'
             "ko" -> c in '가'..'힯' || c in 'ᄀ'..'ᇿ' || c in '㄰'..'㆏'
             "ru", "bg", "uk" -> c in 'Ѐ'..'ӿ'
-            "th" -> c in '฀'..'๿'
+            // Thai block U+0E00..U+0E7F: consonants, leading/following vowels,
+            // above/below combining marks, tone marks, digits ๐-๙, ฿, ฯ, ๏-๙
+            // and ๚/๛. Combining marks ARE source characters here so the
+            // normalizer's low-confidence source-ratio test counts them.
+            "th" -> c in THAI_RANGE
             "hi", "mr", "ne" -> c in 'ऀ'..'ॿ'
             // Arabic (and any profiled language with no hardcoded case above) routes
             // through the profile's isScriptChar — for Arabic that covers Supplement,
@@ -1791,11 +1800,43 @@ object LayoutAnalyzer {
      * icons ("###", "///") still drop.
      */
     fun hasMeaningfulContent(text: String, sourceLang: String): Boolean {
-        if (text.any { isSourceLangChar(it, sourceLang) }) return true
+        if (isThaiSourceLang(sourceLang)) {
+            // A Thai line needs at least one base letter or digit. Combining
+            // vowel/tone marks (ั ิ ี ึ ื ุ ู ฺ ็ ่ ้ ๊ ๋ ์ ํ ๎) are source-script
+            // characters for the ratio tests above, but a box containing ONLY
+            // marks is stray noise, not a translatable line. Latin words and
+            // numbers still pass through the alnum fallback below.
+            if (text.any { it in THAI_RANGE && it.isLetterOrDigit() }) return true
+        } else if (text.any { isSourceLangChar(it, sourceLang) }) {
+            return true
+        }
         var alnum = 0
         for (c in text) if (c.isLetterOrDigit()) alnum++
         return alnum >= 2
     }
+
+    /** True for source tags that name Thai: "th", "th-TH", "TH_th", … */
+    internal fun isThaiSourceLang(sourceLang: String): Boolean {
+        val lang = sourceLang.trim().lowercase(java.util.Locale.ROOT)
+        return lang.substringBefore('-').substringBefore('_') == "th"
+    }
+
+    /**
+     * Thai is written horizontally only. A tall, narrow Paddle detector box on
+     * a short Thai phrase (or one with stacked above/below marks) can still
+     * carry the VERTICAL aspect tag; routing it through the vertical manga /
+     * tategaki path would group it as right-to-left columns and apply the
+     * vertical garbage filters where they don't belong. Normalize Thai regions
+     * to HORIZONTAL (region + line tier) before filtering and grouping.
+     */
+    private fun normalizeThaiOrientation(regions: List<RecognizedRegion>): List<RecognizedRegion> =
+        regions.map { region ->
+            if (region.orientation != TextOrientation.VERTICAL) region
+            else region.copy(
+                orientation = TextOrientation.HORIZONTAL,
+                lines = region.lines.map { it.copy(orientation = TextOrientation.HORIZONTAL) },
+            )
+        }
 
     // ── Post-recognition layout: lines → paragraphs (call site #1) ───────────
 
@@ -1832,10 +1873,14 @@ object LayoutAnalyzer {
         angleToleranceDeg: Float = DeskewGeometry.DEFAULT_CLUSTER_CAP_DEG,
     ): List<LayoutGroup> {
         if (regions.isEmpty()) return emptyList()
+        // Thai is never vertical; re-tag before the vertical garbage filter so
+        // a tall Thai box keeps the ordinary horizontal path.
+        val orientedRegions =
+            if (isThaiSourceLang(sourceLang)) normalizeThaiOrientation(regions) else regions
         // Vertical lines below the confidence floor / with no source-script
         // content / implausible character counts are rejected before they can
         // seed a group. Horizontal lines pass through untouched.
-        val usableRegions = VerticalMangaLayout.filterVerticalRegions(regions, sourceLang)
+        val usableRegions = VerticalMangaLayout.filterVerticalRegions(orientedRegions, sourceLang)
         if (usableRegions.isEmpty()) return emptyList()
         val profile = SourceLanguageProfiles.scriptFor(sourceLang)
         val ctx = GroupingContext(

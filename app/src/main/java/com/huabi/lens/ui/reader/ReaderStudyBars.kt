@@ -43,6 +43,9 @@ fun ReaderAudioRow(
     onOpenWords: () -> Unit,
     onTranslate: () -> Unit,
     onToggleTranslationVisible: () -> Unit,
+    canSaveSentenceAudio: Boolean = false,
+    savingAudio: Boolean = false,
+    onSaveSentenceAudio: (() -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
     Row(
@@ -125,6 +128,15 @@ fun ReaderAudioRow(
                 selected = translationVisible,
                 fill = if (translationVisible) retro.accent else retro.panel,
                 textColor = if (translationVisible) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
+            )
+        }
+        if (isTextBook && onSaveSentenceAudio != null) {
+            ReaderChipButton(
+                text = stringResource(R.string.media_reader_save_audio_short),
+                onClick = onSaveSentenceAudio,
+                enabled = canSaveSentenceAudio && !savingAudio,
+                fill = retro.panel,
+                textColor = retro.text,
             )
         }
     }

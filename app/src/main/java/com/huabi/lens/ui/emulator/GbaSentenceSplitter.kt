@@ -2,6 +2,7 @@ package com.huabi.lens.ui.emulator
 
 import com.huabi.lens.language.SentenceBoundaries
 import com.huabi.lens.language.SourceLangId
+import com.huabi.lens.language.SourceLanguageProfiles
 
 /**
  * Splits a scanned game screen into its individual sentences/rows so each one
@@ -192,7 +193,14 @@ internal object GbaSentenceSplitter {
      *  for spaced languages and none for CJK. */
     fun translationRequest(text: String, language: SourceLangId): String {
         val clean = text.trim()
-        return if (language == SourceLangId.EN) clean.replace('\n', ' ') else clean.replace("\n", "")
+        // Spaced languages (English, Korean, ...) keep one space across
+        // wrapped lines; Japanese, Chinese and Thai are written without word
+        // spaces. Driven by the language profile instead of a hardcoded list.
+        return if (SourceLanguageProfiles[language].wordsSeparatedByWhitespace) {
+            clean.replace('\n', ' ')
+        } else {
+            clean.replace("\n", "")
+        }
     }
 
     /**

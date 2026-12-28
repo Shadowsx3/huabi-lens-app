@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_polish_add_card">新增卡片</string>
+    <string name="study_polish_add_card_title">新卡片</string>
+    <string name="study_polish_word_placeholder">詞語或短句</string>
+    <string name="study_polish_reading_placeholder">讀音或羅馬拼音（可選）</string>
+    <string name="study_polish_context_placeholder">例句（可選）</string>
+    <string name="study_polish_word_required">請先輸入詞語或短句。</string>
+    <string name="study_polish_stats_line_one">連續 1 天 · 今天已溫習 %1$d 張</string>
+    <string name="study_polish_stats_line">連續 %1$d 天 · 今天已溫習 %2$d 張</string>
+    <string name="study_polish_recalled_line">%1$d%% 未選「重來」即記住</string>
+    <string name="study_polish_option_correct">正確答案</string>
+    <string name="study_polish_option_wrong">你的答案（錯誤）</string>
+    <string name="study_polish_edit_card">編輯卡片</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- การปรับปรุงโปรแกรมอ่านข่าว: ปุ่มท้ายประโยคและข้อความช่วยเหลือ -->
+    <string name="news_sentence_play_label">ฟัง</string>
+    <string name="news_sentence_translate_label">แปล</string>
+    <string name="news_reader_help_hint">แตะคำเพื่อดูความหมาย แตะ %1$s ท้ายประโยคเพื่อแปล หรือแตะปุ่ม %2$s เพื่อเริ่มอ่านออกเสียง</string>
+    <string name="news_reader_thai_pack_hint">ติดตั้งชุดพจนานุกรมภาษาไทยเพื่อแตะคำและค้นหาความหมาย</string>
+</resources>

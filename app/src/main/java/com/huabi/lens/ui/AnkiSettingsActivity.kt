@@ -100,5 +100,10 @@ class AnkiSettingsActivity : SettingsSubPageActivity() {
             dialog.show(supportFragmentManager, AnkiDeckProfileDialog.TAG)
             return true
         }
+
+        override fun openDeckExport(): Boolean {
+            startActivity(AnkiDeckExportActivity.intent(this@AnkiSettingsActivity))
+            return true
+        }
     }
 }

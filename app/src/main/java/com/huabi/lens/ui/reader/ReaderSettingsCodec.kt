@@ -297,6 +297,18 @@ class ReaderPrefs(context: Context) {
         prefs.edit().remove(positionKey(bookId)).apply()
     }
 
+    /** True once the learner has dismissed the first-run reading tips card. */
+    fun tipsSeen(): Boolean = prefs.getBoolean(KEY_TIPS_SEEN, false)
+
+    fun markTipsSeen() {
+        prefs.edit().putBoolean(KEY_TIPS_SEEN, true).apply()
+    }
+
+    /** Lets the Display settings "Reading tips" action show the card again. */
+    fun resetTips() {
+        prefs.edit().putBoolean(KEY_TIPS_SEEN, false).apply()
+    }
+
     /** Format a float without locale-dependent decimal separators (tests/debug). */
     fun formatScale(value: Float): String = String.format(Locale.US, "%.2f", value)
 
@@ -307,5 +319,6 @@ class ReaderPrefs(context: Context) {
     companion object {
         const val PREFS_NAME = "huabi_reader_prefs"
         private const val KEY_GLOBAL = "reader_settings_global_v1"
+        private const val KEY_TIPS_SEEN = "reader_tips_seen_v1"
     }
 }

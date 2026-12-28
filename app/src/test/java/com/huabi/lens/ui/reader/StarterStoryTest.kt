@@ -17,14 +17,16 @@ class StarterStoryTest {
         val hant = StarterStory.sampleFor(SourceLangId.ZH_HANT)
         val es = StarterStory.sampleFor(SourceLangId.ES)
         val en = StarterStory.sampleFor(SourceLangId.EN)
+        val th = StarterStory.sampleFor(SourceLangId.TH)
         assertEquals("ja", ja.language)
         assertEquals("ko", ko.language)
         assertEquals("zh", zh.language)
         assertEquals("zh-Hant", hant.language)
         assertEquals("es", es.language)
         assertEquals("en", en.language)
-        assertEquals(6, setOf(ja, ko, zh, hant, es, en).size)
-        for (lang in listOf(SourceLangId.JA, SourceLangId.KO, SourceLangId.ZH, SourceLangId.ZH_HANT, SourceLangId.ES, SourceLangId.EN)) {
+        assertEquals("th", th.language)
+        assertEquals(7, setOf(ja, ko, zh, hant, es, en, th).size)
+        for (lang in listOf(SourceLangId.JA, SourceLangId.KO, SourceLangId.ZH, SourceLangId.ZH_HANT, SourceLangId.ES, SourceLangId.EN, SourceLangId.TH)) {
             assertTrue("$lang should offer a sample", StarterStory.hasSample(lang))
         }
         // Study languages without a bundled story do not offer the sample
@@ -36,7 +38,7 @@ class StarterStoryTest {
     }
 
     @Test fun `samples are substantial complete stories without forbidden characters`() {
-        val all = listOf(SourceLangId.JA, SourceLangId.KO, SourceLangId.ZH, SourceLangId.ZH_HANT, SourceLangId.ES, SourceLangId.EN)
+        val all = listOf(SourceLangId.JA, SourceLangId.KO, SourceLangId.ZH, SourceLangId.ZH_HANT, SourceLangId.ES, SourceLangId.EN, SourceLangId.TH)
             .map { StarterStory.sampleFor(it) }
         for (sample in all) {
             assertTrue(sample.title.isNotBlank())
@@ -63,5 +65,8 @@ class StarterStoryTest {
         assertTrue(es.contains("cafetería"))
         val en = StarterStory.sampleFor(SourceLangId.EN).text
         assertTrue(en.contains("cafe"))
+        val th = StarterStory.sampleFor(SourceLangId.TH).text
+        assertTrue(th.any { it in '\u0E00'..'\u0E7F' })
+        assertTrue(th.contains("ร้านกาแฟ"))
     }
 }

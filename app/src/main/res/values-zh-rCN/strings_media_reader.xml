@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 从阅读器、新闻和模拟器保存图片与设备语音音频（专用文件）。 -->
+    <string name="media_save_image_done">已保存图片</string>
+    <string name="media_save_image_failed">无法保存图片</string>
+    <string name="media_save_audio_done">已保存音频</string>
+    <string name="media_save_audio_failed">无法保存音频</string>
+    <string name="media_save_audio_no_text">没有可保存为音频的文本</string>
+    <string name="media_save_audio_no_voice">此语言没有可用的语音</string>
+    <string name="media_reader_save_page">保存页面</string>
+    <string name="media_reader_save_page_image">保存页面图片</string>
+    <string name="media_reader_save_sentence_audio">保存句子音频</string>
+    <string name="media_reader_save_word_audio">保存单词音频</string>
+    <string name="media_reader_save_audio_short">保存音频</string>
+    <string name="media_news_save_article_audio">保存文章音频</string>
+    <string name="media_news_save_image">保存图片</string>
+    <string name="media_news_save_sentence_short">保存</string>
+    <string name="media_news_save_sentence_desc">保存第 %1$d 句的音频</string>
+    <string name="media_emulator_save_audio">保存音频</string>
+    <string name="media_emulator_save_audio_action">保存音频</string>
+    <string name="media_emulator_menu_save_audio">保存句子音频</string>
+    <string name="media_emulator_menu_save_audio_sub">将当前捕获的句子保存为音频文件</string>
+</resources>

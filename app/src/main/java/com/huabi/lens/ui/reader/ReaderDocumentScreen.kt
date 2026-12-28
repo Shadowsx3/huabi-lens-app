@@ -1,5 +1,6 @@
 package com.huabi.lens.ui.reader
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -177,8 +178,10 @@ private fun ReaderDocContent(
     }
     val kind = remember(meta.format) { ReaderNav.contentKindFor(meta.format) }
     val isPdf = remember(meta.format) { meta.format == BookFormat.PDF }
-    val isMangaBook = remember(meta.format) {
-        meta.format == BookFormat.ARCHIVE || meta.format == BookFormat.IMAGES
+    // total is needed to tell a single imported picture (OCR off by default,
+    // it is rarely a manga page) from an image folder/archive book.
+    val isMangaBook = remember(meta.format, total) {
+        ReaderSettingsDefaults.isMangaLike(meta.format, total)
     }
     val defaultPaper = if (retro.dark) ReaderPaper.DIM else ReaderPaper.PAPER
     val configuration = LocalConfiguration.current
@@ -238,6 +241,13 @@ private fun ReaderDocContent(
     var showJump by remember(bookId) { mutableStateOf(false) }
     var showVocab by remember(bookId) { mutableStateOf(false) }
     var showInsights by remember(bookId) { mutableStateOf(false) }
+    // First-run reading tips: shown once after the first book opens and
+    // re-openable from Display ("Reading tips") at any time.
+    var showTips by remember(bookId) { mutableStateOf(!prefs.tipsSeen()) }
+    val dismissTips: () -> Unit = {
+        showTips = false
+        runCatching { prefs.markTipsSeen() }
+    }
     var pendingSentenceText by remember(bookId) { mutableStateOf<String?>(null) }
     var chromeVisible by remember(bookId) { mutableStateOf(true) }
     // Transient reader cards/chips are hoisted here so the overlay layer in
@@ -256,14 +266,13 @@ private fun ReaderDocContent(
         val layoutChanged = updated.pdfLayout != settings.pdfLayout
         settings = updated
         prefs.saveForBook(bookId, updated)
-        // The manga OCR default is per-book; do not let it leak into the
-        // global default for PDFs/other books when saving appearance tweaks.
-        // Manga OCR is a per-book choice (on by default); never let it leak
-        // into the global default used by PDFs and other books.
-        val globalOcr = if (isMangaBook) {
-            prefs.loadGlobal(defaultPaper).ocrTextLayerEnabled
-        } else {
+        // OCR is a per-book choice for manga, image folders and single
+        // pictures (manga starts on, a single picture starts off); only a PDF
+        // passes its OCR choice into the global default.
+        val globalOcr = if (isPdf) {
             updated.ocrTextLayerEnabled
+        } else {
+            prefs.loadGlobal(defaultPaper).ocrTextLayerEnabled
         }
         // The per-book language override belongs to this book only; keeping it
         // out of the global snapshot leaves Auto books on app-wide fallback.
@@ -315,6 +324,54 @@ private fun ReaderDocContent(
     val sourceLangCode = sourceLangId.code
     val languageIndicator = ReaderBookLanguage.indicatorLabel(sourceLangId)
     val latestSourceLangCode by rememberUpdatedState(sourceLangCode)
+    val appFallbackLang = remember(appCtx) {
+        runCatching { Prefs(appCtx).sourceLangId }.getOrDefault(SourceLangId.JA)
+    }
+    // Sentence/word speech may come from another script inside the book (for
+    // example Thai OCR text in an English-metadata manga), so route the voice
+    // through the same script-aware lookup language resolution.
+    val speechLangFor: (String) -> SourceLangId = { text ->
+        ReaderBookLanguage.lookupLanguageFor(text, sourceLangId, appFallbackLang)
+    }
+    var savingPageImage by remember(bookId) { mutableStateOf(false) }
+    var savingAudio by remember(bookId) { mutableStateOf(false) }
+    val showMediaToast: (Int) -> Unit = { messageRes ->
+        Toast.makeText(appCtx, appCtx.getString(messageRes), Toast.LENGTH_SHORT).show()
+    }
+    val saveCurrentPageImage: () -> Unit = {
+        if (!savingPageImage && kind == ReaderContentKind.IMAGE) {
+            savingPageImage = true
+            val targetPage = page
+            scope.launch {
+                val outcome = try {
+                    MediaSaveSupport.saveDocumentPageImage(
+                        context = appCtx,
+                        document = document,
+                        pageIndex = targetPage,
+                        displayPrefix = "huabi-${meta.title}",
+                    )
+                } finally {
+                    savingPageImage = false
+                }
+                showMediaToast(MediaSaveSupport.imageOutcomeMessage(outcome))
+            }
+        }
+    }
+    val saveSpeechAudio: (String, String) -> Unit = { text, prefix ->
+        if (!savingAudio && text.isNotBlank()) {
+            savingAudio = true
+            val lang = speechLangFor(text)
+            val speechText = text.trim()
+            scope.launch {
+                val outcome = try {
+                    MediaSaveSupport.saveSpeechAudio(appCtx, speechText, lang, prefix)
+                } finally {
+                    savingAudio = false
+                }
+                showMediaToast(MediaSaveSupport.audioOutcomeMessage(outcome))
+            }
+        }
+    }
     var selectedSentence by remember(bookId) { mutableIntStateOf(0) }
     var pendingSentence by remember(bookId) { mutableStateOf<Int?>(null) }
     var pageSentences by remember(bookId) { mutableStateOf<List<ReaderPageSentence>>(emptyList()) }
@@ -405,6 +462,7 @@ private fun ReaderDocContent(
     }
 
     val ttsSpeaker = remember(appCtx) { ReaderNewsTtsSpeaker(appCtx) }
+    var sentenceTapJob by remember(bookId) { mutableStateOf<Job?>(null) }
     var ttsState by remember(bookId) { mutableStateOf(ReaderTtsState()) }
     var ttsNoticeText by remember(bookId) { mutableStateOf<String?>(null) }
     var spokenSegment by remember(bookId) { mutableStateOf<ReaderAudioSegment?>(null) }
@@ -462,8 +520,40 @@ private fun ReaderDocContent(
             },
         )
     }
+    // Read the tapped word's sentence aloud when the user has "Read sentence
+    // on tap" on (default). One sentence only; it highlights through the same
+    // spoken sentence state as the full read-aloud controller.
+    val readSentenceOnTap: (String) -> Unit = { raw ->
+        val enabled = runCatching { Prefs(appCtx).readSentenceOnTap }.getOrDefault(true)
+        val text = raw.trim()
+        if (enabled && text.isNotEmpty()) {
+            if (ttsState.status != ReaderTtsStatus.IDLE) ttsController.stop()
+            sentenceTapJob?.cancel()
+            ttsSpeaker.stop()
+            val idx = pageSentences.indexOfFirst { it.text.trim() == text }
+            val segment = if (idx >= 0) ReaderAudioSegment(page, idx, text) else null
+            spokenSegment = segment
+            spokenRange = null
+            val rate = settings.ttsSpeed
+            val langCode = sourceLangCode
+            sentenceTapJob = scope.launch {
+                runCatching {
+                    ttsSpeaker.speak(text, langCode, rate) { range ->
+                        if (segment != null && spokenSegment == segment) spokenRange = range
+                    }
+                }
+                if (segment != null && spokenSegment == segment) {
+                    spokenSegment = null
+                    spokenRange = null
+                }
+            }
+        }
+    }
     DisposableEffect(ttsController) {
-        onDispose { ttsController.dispose() }
+        onDispose {
+            sentenceTapJob?.cancel()
+            ttsController.dispose()
+        }
     }
     // Leaving the reader (home, another app) pauses read-aloud at the
     // sentence on screen instead of talking on with no controls in sight.
@@ -638,7 +728,7 @@ private fun ReaderDocContent(
                 (imageOverlays.lookupState !is ReaderLookupUiState.Idle || imageOverlays.ocrText != null))
     val keepChromeForStudy =
         (kind == ReaderContentKind.TEXT && settings.sentenceModeEnabled) ||
-            ttsState.status != ReaderTtsStatus.IDLE || readingCardOpen
+            ttsState.status != ReaderTtsStatus.IDLE || readingCardOpen || showTips
     LaunchedEffect(chromeVisible, showSettings, page, keepChromeForStudy) {
         if (!keepChromeForStudy && ReaderChromePolicy.shouldAutoHide(chromeVisible, showSettings)) {
             delay(ReaderChromePolicy.AUTO_HIDE_MS)
@@ -821,6 +911,7 @@ private fun ReaderDocContent(
                     sentenceHook = sentenceHook,
                     sourceLangCode = sourceLangCode,
                     targetLang = targetLang,
+                    onReadSentenceOnTap = readSentenceOnTap,
                     modifier = Modifier.fillMaxSize(),
                     tokenCachePages = memoryProfile.tokenCachePages,
                     sentenceUnits = sentences,
@@ -839,6 +930,9 @@ private fun ReaderDocContent(
                         (if (chromeNoticeVisible) 26f else 0f),
                     sourceLangId = sourceLangId,
                     overlayState = textOverlays,
+                    translationCache = translationCache,
+                    onSaveWordAudio = { word -> saveSpeechAudio(word, "huabi-word") },
+                    onSaveSentenceAudio = { sentence -> saveSpeechAudio(sentence, "huabi-sentence") },
                 )
                 ReaderContentKind.IMAGE -> if (isPdfScroll) {
                     ReaderPdfScrollBody(
@@ -889,7 +983,11 @@ private fun ReaderDocContent(
                     onOcrPageText = { pageIndex, text -> imageOcrTexts[pageIndex] = text },
                     targetLang = targetLang,
                     sentenceHook = sentenceHook,
+                    onReadSentenceOnTap = readSentenceOnTap,
+                    onSaveWordAudio = { word -> saveSpeechAudio(word, "huabi-word") },
+                    onSaveSentenceAudio = { sentence -> saveSpeechAudio(sentence, "huabi-sentence") },
                     overlayState = imageOverlays,
+                    translationCache = translationCache,
                 )
             }
         }
@@ -952,9 +1050,22 @@ private fun ReaderDocContent(
                             showSettings = false
                             showInsights = true
                         },
+                        onOpenTips = {
+                            showSettings = false
+                            showTips = true
+                        },
                         resolvedLanguage = sourceLangId,
                         isPdf = isPdf,
                         maxHeight = ReaderLayout.inlineSettingsMaxHeightDp(configuration.screenHeightDp).dp,
+                        onSavePageImage = if (kind == ReaderContentKind.IMAGE) saveCurrentPageImage else null,
+                        onSaveCurrentSentenceAudio = if (
+                            kind == ReaderContentKind.TEXT && currentSentenceText.isNotEmpty()
+                        ) {
+                            { saveSpeechAudio(currentSentenceText, "huabi-sentence") }
+                        } else {
+                            null
+                        },
+                        savingMedia = savingPageImage || savingAudio,
                     )
                 }
                 if (!(showSettings && !isWide)) {
@@ -977,6 +1088,11 @@ private fun ReaderDocContent(
                             onTranslate = translateCurrent,
                             onToggleTranslationVisible = {
                                 updateSettings(settings.copy(sentenceTranslationVisible = !settings.sentenceTranslationVisible))
+                            },
+                            canSaveSentenceAudio = currentSentenceText.isNotEmpty(),
+                            savingAudio = savingAudio,
+                            onSaveSentenceAudio = {
+                                saveSpeechAudio(currentSentenceText, "huabi-sentence")
                             },
                         )
                         if (settings.sentenceModeEnabled && sentences.isNotEmpty()) {
@@ -1070,6 +1186,7 @@ private fun ReaderDocContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1082,7 +1199,6 @@ private fun ReaderDocContent(
                                 enabled = canPrev,
                                 fill = retro.panelSoft,
                                 textColor = retro.text,
-                                modifier = Modifier.weight(1f),
                             )
                             ReaderChipButton(
                                 text = "${page + 1} / $total",
@@ -1099,7 +1215,13 @@ private fun ReaderDocContent(
                                 enabled = canNext,
                                 fill = retro.panelSoft,
                                 textColor = retro.text,
-                                modifier = Modifier.weight(1f),
+                            )
+                            ReaderChipButton(
+                                text = stringResource(R.string.media_reader_save_page),
+                                onClick = saveCurrentPageImage,
+                                enabled = !savingPageImage,
+                                fill = retro.panelSoft,
+                                textColor = retro.text,
                             )
                             ReaderChipButton(
                                 text = if (isBookmarked) {
@@ -1225,9 +1347,22 @@ private fun ReaderDocContent(
                         showSettings = false
                         showInsights = true
                     },
+                    onOpenTips = {
+                        showSettings = false
+                        showTips = true
+                    },
                     resolvedLanguage = sourceLangId,
                     isPdf = isPdf,
                     maxHeight = ReaderLayout.sidePanelMaxHeightDp(configuration.screenHeightDp).dp,
+                    onSavePageImage = if (kind == ReaderContentKind.IMAGE) saveCurrentPageImage else null,
+                    onSaveCurrentSentenceAudio = if (
+                        kind == ReaderContentKind.TEXT && currentSentenceText.isNotEmpty()
+                    ) {
+                        { saveSpeechAudio(currentSentenceText, "huabi-sentence") }
+                    } else {
+                        null
+                    },
+                    savingMedia = savingPageImage || savingAudio,
                 )
             }
         }
@@ -1316,6 +1451,8 @@ private fun ReaderDocContent(
                         wordStates = wordStates,
                         onSetWordStatus = setWordStatus,
                         sourceLangId = sourceLangId,
+                        onSaveWordAudio = { word -> saveSpeechAudio(word, "huabi-word") },
+                        onSaveSentenceAudio = { sentence -> saveSpeechAudio(sentence, "huabi-sentence") },
                     )
                     ReaderContentKind.IMAGE -> ReaderImageOverlays(
                         overlay = imageOverlays,
@@ -1324,9 +1461,25 @@ private fun ReaderDocContent(
                         onSetWordStatus = setWordStatus,
                         showLookupPageChip = chromeVisible && !settings.ocrTextLayerEnabled,
                         sourceLangId = sourceLangId,
+                        chromeVisible = chromeVisible,
+                        onSaveWordAudio = { word -> saveSpeechAudio(word, "huabi-word") },
+                        onSaveSentenceAudio = { sentence -> saveSpeechAudio(sentence, "huabi-sentence") },
                     )
                 }
             }
+        }
+
+        // First-run reading tips (re-openable from Display > Reading tips),
+        // painted above the page, chrome and cards so it is never covered.
+        if (showTips) {
+            ReaderTipsCard(
+                tips = ReaderTips.tipsFor(
+                    kind = kind,
+                    readingHintsSupported = ReaderBookLanguage.supportsReadingHints(sourceLangId),
+                    ocrTextLayerEnabled = settings.ocrTextLayerEnabled,
+                ),
+                onDismiss = dismissTips,
+            )
         }
     }
 
@@ -1337,9 +1490,10 @@ private fun ReaderDocContent(
         (textOverlays.lookupState !is ReaderLookupUiState.Idle || textOverlays.sentence != null)
     val imageCardOpen = kind == ReaderContentKind.IMAGE &&
         (imageOverlays.lookupState !is ReaderLookupUiState.Idle || imageOverlays.ocrText != null)
-    val readerOverlayOpen = textCardOpen || imageCardOpen || showInsights || showJump || showVocab || showSettings
+    val readerOverlayOpen = textCardOpen || imageCardOpen || showInsights || showJump || showVocab || showSettings || showTips
     BackHandler(enabled = readerOverlayOpen) {
         when {
+            showTips -> dismissTips()
             kind == ReaderContentKind.IMAGE && imageOverlays.lookupState !is ReaderLookupUiState.Idle ->
                 imageOverlays.closeLookup()
             kind == ReaderContentKind.TEXT && textOverlays.lookupState !is ReaderLookupUiState.Idle ->
@@ -1489,10 +1643,14 @@ private fun ReaderSettingsPanel(
     onSettingsChange: (ReaderSettings) -> Unit,
     onDone: () -> Unit,
     onOpenInsights: (() -> Unit)? = null,
+    onOpenTips: (() -> Unit)? = null,
     resolvedLanguage: SourceLangId = SourceLangId.JA,
     isPdf: Boolean = false,
     modifier: Modifier = Modifier,
     maxHeight: Dp = 330.dp,
+    onSavePageImage: (() -> Unit)? = null,
+    onSaveCurrentSentenceAudio: (() -> Unit)? = null,
+    savingMedia: Boolean = false,
 ) {
     val retro = LocalRetroStyle.current
     val hintsSupported = ReaderBookLanguage.supportsReadingHints(resolvedLanguage)
@@ -1796,17 +1954,61 @@ private fun ReaderSettingsPanel(
             }
         }
 
-        if (onOpenInsights != null) {
+        val savePageImageAction = onSavePageImage
+        val saveSentenceAudioAction = onSaveCurrentSentenceAudio
+        if (savePageImageAction != null || saveSentenceAudioAction != null) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                ReaderChipButton(
-                    text = stringResource(R.string.reader_insights_title),
-                    onClick = onOpenInsights,
-                    fill = retro.panel,
-                    textColor = retro.text,
-                )
+                if (savePageImageAction != null) {
+                    ReaderChipButton(
+                        text = stringResource(R.string.media_reader_save_page_image),
+                        onClick = savePageImageAction,
+                        enabled = !savingMedia,
+                        fill = retro.panel,
+                        textColor = retro.text,
+                    )
+                }
+                if (saveSentenceAudioAction != null) {
+                    ReaderChipButton(
+                        text = stringResource(R.string.media_reader_save_sentence_audio),
+                        onClick = saveSentenceAudioAction,
+                        enabled = !savingMedia,
+                        fill = retro.panel,
+                        textColor = retro.text,
+                    )
+                }
+            }
+        }
+
+        if (onOpenInsights != null || onOpenTips != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (onOpenInsights != null) {
+                    ReaderChipButton(
+                        text = stringResource(R.string.reader_insights_title),
+                        onClick = onOpenInsights,
+                        fill = retro.panel,
+                        textColor = retro.text,
+                    )
+                }
+                if (onOpenTips != null) {
+                    ReaderChipButton(
+                        text = stringResource(R.string.reader_tips_title),
+                        onClick = onOpenTips,
+                        fill = retro.panel,
+                        textColor = retro.text,
+                    )
+                }
             }
         }
         Row(
@@ -1831,6 +2033,7 @@ private fun readerLanguageChoiceLabel(id: SourceLangId): String = stringResource
         SourceLangId.ZH_HANT -> R.string.reader_language_zh_hant
         SourceLangId.KO -> R.string.reader_language_ko
         SourceLangId.EN -> R.string.reader_language_en
+        SourceLangId.TH -> R.string.reader_language_th
         else -> R.string.reader_language_auto
     },
 )
@@ -1872,7 +2075,7 @@ private suspend fun loadReaderWordStates(
     bookLangCode: String,
 ): Map<String, KnowledgeStatus> {
     val merged = LinkedHashMap<String, KnowledgeStatus>()
-    val codes = linkedSetOf("ja", "zh", "ko", "en", "es", bookLangCode)
+    val codes = linkedSetOf("ja", "zh", "ko", "en", "es", "th", bookLangCode)
     for (code in codes) {
         runCatching { WordKnowledgeStore.statusMap(appCtx, code) }.getOrNull()?.let { merged.putAll(it) }
     }

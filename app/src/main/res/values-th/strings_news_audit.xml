@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- News UI audit: readings (furigana/pinyin) toggle labels, not read-aloud audio. -->
+    <string name="news_audit_readings_on">แสดงคำอ่าน</string>
+    <string name="news_audit_readings_off">ซ่อนคำอ่าน</string>
+</resources>

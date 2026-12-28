@@ -70,6 +70,12 @@ data class GbaSettings(
     val videoFilter: GbaVideoFilter = GbaVideoFilter.SHARP,
     val haptics: Boolean = true,
     val sound: Boolean = true,
+    /**
+     * Physical controller shortcut overrides keyed by `GbaControllerInput.name`
+     * to `GbaControllerAction.name`. Empty means the defaults (L3 scans the
+     * screen, R3 reads the captured line). See [GbaControllerKeymap].
+     */
+    val controllerBindings: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -639,6 +645,8 @@ object GbaRomInspector {
  * (title screen, dialogue, menus). It is not a statistical language identifier:
  *
  *  - Kana present -> Japanese.
+ *  - Hangul present -> Korean.
+ *  - Thai script letters present -> Thai.
  *  - Hanzi without kana -> Simplified vs Traditional Chinese by comparing how
  *    many characters OpenCC changes when converting the text to Traditional
  *    versus to Simplified. A tie returns [fallback].
@@ -664,6 +672,7 @@ object GbaLanguageDetector {
         var kana = 0
         var hangul = 0
         var hanzi = 0
+        var thai = 0
         var latin = 0
         var otherLetters = 0
         var i = 0
@@ -674,12 +683,17 @@ object GbaLanguageDetector {
                 isKana(cp) -> kana++
                 isHangul(cp) -> hangul++
                 isHanzi(cp) -> hanzi++
+                isThaiLetter(cp) -> thai++
                 isLatinLetter(cp) -> latin++
                 Character.isLetter(cp) -> otherLetters++
             }
         }
         if (kana > 0) return SourceLangId.JA
         if (hangul > 0) return SourceLangId.KO
+        // Thai is a strong script signal even when a line mixes in Latin
+        // labels or digits (HP 100 / เลือด). Checked before Hanzi because Thai
+        // vowels and tone marks are distinct code points.
+        if (thai > 0) return SourceLangId.TH
         if (hanzi > 0) return detectChineseScript(text, fallback)
         if (latin > 0) {
             return if (latin >= MIN_LATIN_LETTERS) SourceLangId.EN else fallback
@@ -756,6 +770,14 @@ object GbaLanguageDetector {
             cp in 0x3130..0x318F || // Hangul Compatibility Jamo
             cp in 0xA960..0xA97F || // Hangul Jamo Extended-A
             cp in 0xD7B0..0xD7FF // Hangul Jamo Extended-B
+
+    /**
+     * Thai letters (consonants and vowel letters) in the Thai block
+     * U+0E00..U+0E7F. Combining vowels and tone marks are not letters, so a
+     * lone mark or Thai punctuation never counts as Thai text.
+     */
+    internal fun isThaiLetter(cp: Int): Boolean =
+        cp in 0x0E00..0x0E7F && Character.isLetter(cp)
 
     internal fun isLatinLetter(cp: Int): Boolean =
         cp in 'A'.code..'Z'.code ||

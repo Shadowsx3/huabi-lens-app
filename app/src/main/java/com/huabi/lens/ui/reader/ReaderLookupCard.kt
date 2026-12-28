@@ -64,6 +64,8 @@ fun ReaderLookupCard(
     onAddToAnki: (() -> Unit)? = null,
     onEditSentence: ((String) -> Unit)? = null,
     preferSentenceTab: Boolean = false,
+    onSaveWordAudio: (() -> Unit)? = null,
+    onSaveSentenceAudio: (() -> Unit)? = null,
 ) {
     if (state is ReaderLookupUiState.Idle) return
     val retro = LocalRetroStyle.current
@@ -123,6 +125,8 @@ fun ReaderLookupCard(
                 onAddToAnki = onAddToAnki,
                 onEditSentence = onEditSentence,
                 preferSentenceTab = preferSentenceTab,
+                onSaveWordAudio = onSaveWordAudio,
+                onSaveSentenceAudio = onSaveSentenceAudio,
             )
         }
     }
@@ -151,6 +155,8 @@ private fun LookupResultBody(
     onAddToAnki: (() -> Unit)?,
     onEditSentence: ((String) -> Unit)?,
     preferSentenceTab: Boolean,
+    onSaveWordAudio: (() -> Unit)?,
+    onSaveSentenceAudio: (() -> Unit)?,
 ) {
     val retro = LocalRetroStyle.current
     val model = state.model
@@ -233,6 +239,35 @@ private fun LookupResultBody(
         if (onSetStatus != null) {
             Spacer(Modifier.height(10.dp))
             LookupStatusRow(wordStatus = wordStatus, onSetStatus = onSetStatus)
+        }
+
+        val saveWordAction = onSaveWordAudio
+        val saveSentenceAction = onSaveSentenceAudio
+        if (saveWordAction != null || (sentence != null && saveSentenceAction != null)) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (saveWordAction != null) {
+                    ReaderChipButton(
+                        text = stringResource(R.string.media_reader_save_word_audio),
+                        onClick = saveWordAction,
+                        fill = retro.panelSoft,
+                        textColor = retro.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (sentence != null && saveSentenceAction != null) {
+                    ReaderChipButton(
+                        text = stringResource(R.string.media_reader_save_sentence_audio),
+                        onClick = saveSentenceAction,
+                        fill = retro.panelSoft,
+                        textColor = retro.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
 
         if (sentence != null) {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared retro UI polish: Thai stacked-mark typography hint, voice page clarity, accessibility labels. -->
+    <string name="ui_polish_thai_font_hint">泰語的元音和聲調符號疊在基礎字母的上方和下方。如果看起來擁擠或被裁切，請匯入專為疊標設計的泰文字體。泰文會保留字體本身的字重，讓符號保持清晰。</string>
+    <string name="ui_polish_tts_page_hint">點按語音即可試聽，然後點按「儲存」保留你的選擇。</string>
+    <string name="ui_polish_tts_speed_state">語速 %1$s</string>
+    <string name="ui_polish_tts_speed_slow">0.5x</string>
+    <string name="ui_polish_tts_retry_action">重試</string>
+    <string name="ui_polish_dictionary_searching">正在搜尋…</string>
+</resources>

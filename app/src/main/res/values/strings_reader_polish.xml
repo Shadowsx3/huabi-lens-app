@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- First-run reading tips and reader polish (dedicated file; do not merge into strings_reader.xml) -->
+    <string name="reader_tips_title">Reading tips</string>
+    <string name="reader_tips_intro">A few gestures make the reader easier to use:</string>
+    <string name="reader_tips_tap_word">Tap any word to look it up.</string>
+    <string name="reader_tips_long_press">Long-press a sentence to translate it.</string>
+    <string name="reader_tips_tap_gap">Tap the space between lines for the controls.</string>
+    <string name="reader_tips_display">Open Display for theme, text size, audio and language.</string>
+    <string name="reader_tips_display_readings">Open Display for furigana or pinyin, theme, text size and audio.</string>
+    <string name="reader_tips_lookup_page">Use Look up on page to read the text in an image.</string>
+    <string name="reader_tips_tap_recognized">Text in image is on: tap a highlighted word to look it up.</string>
+    <string name="reader_tips_tap_page">Tap the centre of the page for the controls.</string>
+    <string name="reader_tips_display_ocr">Open Display to turn on image text (OCR), fit and direction.</string>
+    <string name="reader_tips_dismiss">Got it</string>
+    <string name="reader_ocr_boxes_toggle">Text boxes: %1$s</string>
+    <string name="reader_polish_readiness_ready">Ready to read: 98%+ of words are familiar</string>
+    <string name="reader_polish_readiness_supported">Readable with support: 95%+ of words are familiar</string>
+    <string name="reader_polish_readiness_challenging">Challenging: under 95% of words are familiar; consider pre-teaching</string>
+    <string name="reader_polish_readiness_empty">No readable text found</string>
+    <string name="reader_polish_time_zero">0 min</string>
+    <string name="reader_polish_time_minutes">About %1$d min</string>
+    <string name="reader_polish_level_empty">No readable text to estimate</string>
+    <string name="reader_polish_level_not_japanese">JLPT estimate applies to Japanese text only</string>
+    <string name="reader_polish_level_unknown">unknown</string>
+    <string name="reader_polish_level_estimate">Rough JLPT estimate: %1$s (heuristic from kanji density, not a placement test)</string>
+</resources>

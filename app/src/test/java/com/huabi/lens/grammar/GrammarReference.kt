@@ -185,10 +185,29 @@ internal class GrammarReference(points: List<GrammarPoint>) {
         else -> emptyList()
     }
 
-    private val slashSplit = Regex("\\s*/\\s*")
-
-    private fun splitAlternatives(pattern: String): List<String> =
-        pattern.split(slashSplit).map { it.trim() }.filter { it.isNotEmpty() }
+    /** Top-level `/` alternatives; slashes inside qualifier parentheses stay literal. */
+    private fun splitAlternatives(pattern: String): List<String> {
+        val out = ArrayList<String>()
+        val sb = StringBuilder()
+        var depth = 0
+        for (c in pattern) {
+            when (c) {
+                '(', '（' -> { depth++; sb.append(c) }
+                ')', '）' -> { if (depth > 0) depth--; sb.append(c) }
+                '/' -> if (depth == 0) {
+                    val part = sb.toString().trim()
+                    if (part.isNotEmpty()) out.add(part)
+                    sb.setLength(0)
+                } else {
+                    sb.append(c)
+                }
+                else -> sb.append(c)
+            }
+        }
+        val tail = sb.toString().trim()
+        if (tail.isNotEmpty()) out.add(tail)
+        return out
+    }
 
     /**
      * Common polite, past, negative and contracted forms for dictionary-form
@@ -205,7 +224,11 @@ internal class GrammarReference(points: List<GrammarPoint>) {
         "ずにはすまない" to listOf("ずにはすまなかった", "ずにはすみません", "ないではすまなかった"),
         "ずにはおかない" to listOf("ずにはおかなかった", "ずにはおきません", "ないではおかなかった"),
         "ことができる" to listOf("ことができます", "ことができた", "ことができました", "ことができない", "ことができません", "ことができなかった"),
-        "たことがある" to listOf("たことがあります", "たことがあった", "たことがありません", "たことがありませんでした"),
+        "たことがある" to listOf(
+            "たことがあります", "たことがあった", "たことがありません", "たことがありませんでした",
+            "たことがない", "たことがなく", "たことがなくて", "たことがあって", "たことがあり",
+            "たことがあれば", "たことがあろう",
+        ),
         "かもしれない" to listOf("かもしれません", "かもしれなかった", "かもしれないです"),
         "なければならない" to listOf(
             "なければなりません", "なければならなかった", "なければいけない", "なければいけません", "なければいけなかった",
@@ -220,7 +243,9 @@ internal class GrammarReference(points: List<GrammarPoint>) {
         ),
         "ている" to listOf(
             "ています", "ていた", "ていました", "ていない", "ていません", "ていなかった",
+            "ていて", "ていれば", "ていよう", "ていましたら", "ており", "ております", "ておって", "ておった",
             "てる", "てた", "てて", "てます", "てました", "てない", "てなかった", "てなくて", "てれば", "てりゃ",
+            "でいて", "でいれば", "でいよう", "でいましたら", "でおり", "でおります", "でおって", "でおった",
             "でる", "でた", "でて", "でます", "でました", "でない", "でなかった", "でなくて", "でれば", "でりゃ",
         ),
         "ていない" to listOf(
@@ -246,7 +271,10 @@ internal class GrammarReference(points: List<GrammarPoint>) {
         ),
         "てみる" to listOf(
             "てみます", "てみた", "てみました", "てみて", "てみない", "てみなかった", "てみよう", "てみれば",
-            "でみます", "でみた", "でみて", "でみない",
+            "てみたい", "てみたかった", "てみたく", "てみたくて", "てみたくない", "てみたくなかった",
+            "てみろ", "てみなさい", "てみたいです", "てみましょう",
+            "でみます", "でみた", "でみました", "でみて", "でみない", "でみなかった", "でみよう",
+            "でみたい", "でみたかった", "でみたく", "でみたくない",
         ),
         "てくる" to listOf(
             "てきます", "てきた", "てきました", "てきて", "てこない", "てこなかった", "てこよう", "てくれば",
@@ -294,10 +322,22 @@ internal class GrammarReference(points: List<GrammarPoint>) {
         "らしい" to listOf("らしいです", "らしかった", "らしく", "らしくて"),
         "はずだ" to listOf("はずです", "はずだった", "はずでした", "はずで"),
         "つもり" to listOf("つもりだ", "つもりです", "つもりだった", "つもりでした", "つもりで"),
-        "ことにする" to listOf("ことにします", "ことにした", "ことにしました", "ことにして"),
-        "ことになる" to listOf("ことになります", "ことになりました", "ことになった", "ことになって"),
-        "ようになる" to listOf("ようになります", "ようになりました", "ようになった", "ようになって"),
-        "ようにする" to listOf("ようにします", "ようにしました", "ようにした", "ようにして"),
+        "ことにする" to listOf(
+            "ことにします", "ことにした", "ことにしました", "ことにして", "ことにしよう",
+            "ことにしない", "ことにしなかった", "ことにすれば", "ことにしておく",
+        ),
+        "ことになる" to listOf(
+            "ことになります", "ことになりました", "ことになった", "ことになって", "ことになろう",
+            "ことになれば", "ことにならない", "ことにならなかった",
+        ),
+        "ようになる" to listOf(
+            "ようになります", "ようになりました", "ようになった", "ようになって", "ようになろう",
+            "ようになれば", "ようにならない", "ようにならなかった",
+        ),
+        "ようにする" to listOf(
+            "ようにします", "ようにしました", "ようにした", "ようにして", "ようにしよう",
+            "ようにしない", "ようにしなかった", "ようにすれば",
+        ),
         "に違いない" to listOf("に違いなかった", "に違いありません", "に違いありませんでした"),
         "わけにはいかない" to listOf("わけにはいきません", "わけにはいかなかった", "わけにはいきませんでした"),
         "なくてもいい" to listOf("なくてもいいです", "なくてもよかった", "なくてもいいんだ"),

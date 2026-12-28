@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_fsrs_scheduling">การจัดตาราง</string>
+    <string name="review_fsrs_summary_fsrs">FSRS-7 · เป้าหมายความจำ %1$d%%</string>
+    <string name="review_fsrs_summary_classic">ตารางแบบคลาสสิก</string>
+    <string name="review_fsrs_title">การจัดตารางทบทวน</string>
+    <string name="review_fsrs_intro">FSRS-7 จัดช่วงทบทวนตามโอกาสที่คุณจะลืม โดยใช้น้ำหนักมาตรฐานที่ปรับให้เหมาะแล้วซึ่งคำนวณบนอุปกรณ์นี้</string>
+    <string name="review_fsrs_enable">ใช้ FSRS-7 จัดตารางทบทวน</string>
+    <string name="review_fsrs_disable_hint">เมื่อปิด บัตรจะใช้ตารางช่วงเวลาแบบคลาสสิก</string>
+    <string name="review_fsrs_retention">เป้าหมายความจำ</string>
+    <string name="review_fsrs_retention_value">%1$d%%</string>
+    <string name="review_fsrs_retention_hint">เป้าหมายที่สูงขึ้นหมายถึงช่วงเวลาที่สั้นลงและทบทวนบ่อยขึ้น</string>
+    <string name="review_fsrs_fuzz">กระจายช่วงเวลาเล็กน้อย</string>
+    <string name="review_fsrs_fuzz_hint">เพิ่มการเยื้องเล็กน้อยแบบคงที่ให้ช่วงเวลา 2.5 วันขึ้นไป เพื่อไม่ให้บัตรกองรวมกันในวันเดียว</string>
+    <string name="review_fsrs_show_intervals">แสดงช่วงเวลาถัดไปบนปุ่มให้คะแนน</string>
+    <string name="review_fsrs_weights">น้ำหนัก</string>
+    <string name="review_fsrs_weights_default">ชุดมาตรฐานที่ปรับให้เหมาะแล้ว</string>
+    <string name="review_fsrs_weights_custom">ปรับเฉพาะจาก %1$d ครั้งที่ทบทวน</string>
+    <string name="review_fsrs_optimize">ปรับน้ำหนักให้เหมาะ</string>
+    <string name="review_fsrs_optimizing">กำลังปรับน้ำหนัก...</string>
+    <string name="review_fsrs_optimize_hint">ต้องมีอย่างน้อย 30 ครั้งที่ทบทวนและมีการลืมบ้าง ใช้เฉพาะประวัติการทบทวนบนอุปกรณ์นี้</string>
+    <string name="review_fsrs_optimize_done">อัปเดตน้ำหนักจาก %1$d ครั้งที่ทบทวนแล้ว</string>
+    <string name="review_fsrs_optimize_insufficient">ยังมีประวัติการทบทวนไม่พอ: มี %1$d จาก %2$d ครั้ง</string>
+    <string name="review_fsrs_optimize_kept">ประวัติของคุณไม่ได้ทำให้น้ำหนักมาตรฐานดีขึ้น จึงคงไว้เหมือนเดิม</string>
+    <string name="review_fsrs_optimize_failed">ไม่สามารถปรับน้ำหนักจากประวัตินี้ได้</string>
+    <string name="review_fsrs_reset_weights">คืนค่าน้ำหนักมาตรฐาน</string>
+    <string name="review_fsrs_reset_done">คืนค่าน้ำหนักมาตรฐานแล้ว</string>
+    <string name="review_fsrs_reviews_available">%1$d ครั้งจาก %2$d บัตร</string>
+    <string name="review_fsrs_close">เสร็จสิ้น</string>
+    <string name="review_grade_failed">บันทึกคะแนนนี้ไม่สำเร็จ โปรดลองอีกครั้ง</string>
+    <string name="review_hours">%1$d ชม.</string>
+</resources>

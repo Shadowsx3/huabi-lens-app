@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- เคล็ดลับการอ่านและการปรับปรุงเครื่องอ่าน -->
+    <string name="reader_tips_title">เคล็ดลับการอ่าน</string>
+    <string name="reader_tips_intro">ท่าทางไม่กี่อย่างช่วยให้ใช้เครื่องอ่านง่ายขึ้น:</string>
+    <string name="reader_tips_tap_word">แตะคำใดก็ได้เพื่อค้นหาความหมาย</string>
+    <string name="reader_tips_long_press">แตะค้างที่ประโยคเพื่อแปล</string>
+    <string name="reader_tips_tap_gap">แตะช่องว่างระหว่างบรรทัดเพื่อแสดงปุ่มควบคุม</string>
+    <string name="reader_tips_display">เปิด “การแสดงผล” เพื่อตั้งธีม ขนาดตัวอักษร เสียงอ่าน และภาษา</string>
+    <string name="reader_tips_display_readings">เปิด “การแสดงผล” เพื่อตั้งฟุริงานะหรือพินอิน ธีม ขนาดตัวอักษร และเสียงอ่าน</string>
+    <string name="reader_tips_lookup_page">ใช้ “ค้นหาในหน้า” เพื่ออ่านข้อความในรูปภาพ</string>
+    <string name="reader_tips_tap_recognized">ข้อความในรูปภาพเปิดอยู่: แตะคำที่ไฮไลต์เพื่อค้นหาความหมาย</string>
+    <string name="reader_tips_tap_page">แตะตรงกลางหน้าเพื่อแสดงปุ่มควบคุม</string>
+    <string name="reader_tips_display_ocr">เปิด “การแสดงผล” เพื่อเปิดข้อความในรูปภาพ (OCR) การพอดีหน้า และทิศทางการอ่าน</string>
+    <string name="reader_tips_dismiss">เข้าใจแล้ว</string>
+    <string name="reader_ocr_boxes_toggle">กรอบข้อความ: %1$s</string>
+    <string name="reader_polish_readiness_ready">อ่านได้คล่อง: รู้จักคำมากกว่า 98%</string>
+    <string name="reader_polish_readiness_supported">อ่านได้โดยมีตัวช่วย: รู้จักคำมากกว่า 95%</string>
+    <string name="reader_polish_readiness_challenging">ท้าทาย: รู้จักคำน้อยกว่า 95% ควรทบทวนคำสำคัญก่อน</string>
+    <string name="reader_polish_readiness_empty">ไม่พบข้อความที่อ่านได้</string>
+    <string name="reader_polish_time_zero">0 นาที</string>
+    <string name="reader_polish_time_minutes">ประมาณ %1$d นาที</string>
+    <string name="reader_polish_level_empty">ไม่มีข้อความที่อ่านได้ให้ประเมิน</string>
+    <string name="reader_polish_level_not_japanese">การประเมิน JLPT ใช้กับข้อความภาษาญี่ปุ่นเท่านั้น</string>
+    <string name="reader_polish_level_unknown">ไม่ทราบ</string>
+    <string name="reader_polish_level_estimate">ประมาณระดับ JLPT: %1$s (ประเมินจากความหนาแน่นคันจิ ไม่ใช่แบบทดสอบวัดระดับ)</string>
+</resources>

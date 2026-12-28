@@ -2,6 +2,7 @@ package com.huabi.lens.ui.reader
 
 import android.graphics.Rect
 import com.huabi.lens.OcrManager
+import com.huabi.lens.language.THAI_RANGE
 import com.huabi.lens.language.TextOrientation
 import com.huabi.lens.ui.OcrSentenceCutter
 import kotlin.math.abs
@@ -20,6 +21,15 @@ import kotlin.math.min
  * they close.
  */
 object ReaderOcrSentence {
+
+    /** Thai combining marks and attaching marks that cannot start a line. */
+    private val THAI_NO_LINE_START =
+        "\u0E31\u0E34\u0E35\u0E36\u0E37\u0E38\u0E39\u0E3A\u0E47\u0E48\u0E49\u0E4A\u0E4B\u0E4C\u0E4D\u0E4E\u0E46\u0E2F".toSet()
+
+    private val THAI_CONTINUATION_WORDS = listOf(
+        "และ", "แต่", "หรือ", "เพราะ", "ซึ่ง", "ที่", "ของ", "ใน", "กับ",
+        "ให้", "ว่า", "เพื่อ", "เมื่อ", "ถ้า", "จาก", "โดย", "เป็น", "คือ", "จะ",
+    )
 
     data class Result(
         val sentence: String,
@@ -178,7 +188,8 @@ object ReaderOcrSentence {
         var t = text.trimEnd()
         while (t.isNotEmpty() && t.last() in "」』）)】]〕〉》］｝”’\"'") t = t.dropLast(1)
         if (t.isEmpty()) return false
-        return t.last() in "。！？!?…．."
+        // ๚ / ๛ are Thai section/chapter terminators.
+        return t.last() in "。！？!?…．.๚๛"
     }
 
     private fun continuesText(prev: String, next: String, allowWeakStart: Boolean): Boolean {
@@ -192,6 +203,12 @@ object ReaderOcrSentence {
         val first = q.first()
         if (first in "。、，,.:;；」』）)】]〕〉》］｝”’") return true
         if (first in "っゃゅょぁぃぅぇぉッャュョァィゥェォー") return true
+        // Thai: a combining vowel/tone mark or ๆ/ฯ cannot begin a line/sentence,
+        // so a continuation starting with one belongs to the upper line. An
+        // upper row ending in ๆ likewise continues the same clause.
+        if (first in THAI_NO_LINE_START) return true
+        if (last == 'ๆ') return true
+        if (THAI_CONTINUATION_WORDS.any { p.endsWith(it) }) return true
         if (!allowWeakStart) return false
         // A line starting with hiragana is usually the continuation of a
         // Japanese sentence (auxiliary, particle or okurigana). An English
@@ -211,18 +228,20 @@ object ReaderOcrSentence {
             if (out.isNotEmpty()) {
                 val last = out[out.length - 1]
                 val first = part[0]
-                // Japanese/Chinese joins lines directly; space-delimited
-                // languages (English, Korean) need one space at the break.
-                if (!isUnspacedCjk(last) && !isUnspacedCjk(first)) out.append(' ')
+                // Japanese/Chinese/Thai join lines directly (Thai has no
+                // inter-word spaces); space-delimited languages (English,
+                // Korean) need one space at the break.
+                if (!isUnspacedScript(last) && !isUnspacedScript(first)) out.append(' ')
             }
             out.append(part)
         }
         return out.toString()
     }
 
-    private fun isUnspacedCjk(ch: Char): Boolean =
+    private fun isUnspacedScript(ch: Char): Boolean =
         ch in '\u3040'..'\u30ff' || ch in '\u4e00'..'\u9fff' ||
-            ch in '\u3000'..'\u303f' || ch in '\uff00'..'\uffef'
+            ch in '\u3000'..'\u303f' || ch in '\uff00'..'\uffef' ||
+            ch in THAI_RANGE
 
     private fun lineBoxToOcrLine(line: ReaderOcrLineBox, groupText: String): OcrManager.OcrLine =
         OcrManager.OcrLine(

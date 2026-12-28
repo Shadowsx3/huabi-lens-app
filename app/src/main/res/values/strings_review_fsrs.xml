@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_fsrs_scheduling">Scheduling</string>
+    <string name="review_fsrs_summary_fsrs">FSRS-7 · %1$d%% target recall</string>
+    <string name="review_fsrs_summary_classic">Classic schedule</string>
+    <string name="review_fsrs_title">Review scheduling</string>
+    <string name="review_fsrs_intro">FSRS-7 spaces reviews around when you are likely to forget, using official optimized weights computed on this device.</string>
+    <string name="review_fsrs_enable">Use FSRS-7 scheduling</string>
+    <string name="review_fsrs_disable_hint">When off, cards use the classic interval schedule.</string>
+    <string name="review_fsrs_retention">Target recall</string>
+    <string name="review_fsrs_retention_value">%1$d%%</string>
+    <string name="review_fsrs_retention_hint">Higher recall means shorter intervals and more reviews.</string>
+    <string name="review_fsrs_fuzz">Spread intervals slightly</string>
+    <string name="review_fsrs_fuzz_hint">Adds a small steady offset to intervals of 2.5 days or more so cards do not pile up on one day.</string>
+    <string name="review_fsrs_show_intervals">Show next interval on grade buttons</string>
+    <string name="review_fsrs_weights">Weights</string>
+    <string name="review_fsrs_weights_default">Official optimized set</string>
+    <string name="review_fsrs_weights_custom">Personalized from %1$d reviews</string>
+    <string name="review_fsrs_optimize">Optimize weights</string>
+    <string name="review_fsrs_optimizing">Fitting weights...</string>
+    <string name="review_fsrs_optimize_hint">Needs at least 30 reviews with some misses. Uses your review history on this device only.</string>
+    <string name="review_fsrs_optimize_done">Weights updated from %1$d reviews.</string>
+    <string name="review_fsrs_optimize_insufficient">Not enough review history yet: %1$d of %2$d reviews.</string>
+    <string name="review_fsrs_optimize_kept">Your history did not improve on the official weights, so they stay unchanged.</string>
+    <string name="review_fsrs_optimize_failed">Could not fit weights from this history.</string>
+    <string name="review_fsrs_reset_weights">Reset to official weights</string>
+    <string name="review_fsrs_reset_done">Official weights restored.</string>
+    <string name="review_fsrs_reviews_available">%1$d reviews across %2$d cards</string>
+    <string name="review_fsrs_close">Done</string>
+    <string name="review_grade_failed">Could not save this grade. Please try again.</string>
+    <string name="review_hours">%1$d h</string>
+</resources>

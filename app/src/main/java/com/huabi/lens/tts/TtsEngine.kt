@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 /**
  * Cached wrapper around the system [TextToSpeech] engine.
@@ -276,16 +277,17 @@ object TtsEngine {
         lock.withLock {
             val engine = currentEngine(context) ?: return@withLock emptyList()
             val voices = engine.voices ?: return@withLock emptyList()
+            val locale = ttsLocaleFor(lang)
             // The source language fixes a script; engine voices are tagged by
             // region. Float the script's regions first so the natural pick
             // sits on top. Empty (a no-op) for single-locale languages.
             val preferredRegions: Set<String> = when {
-                lang.locale.language != "zh" -> emptySet()
-                lang.locale.script == "Hant" -> setOf("TW", "HK", "MO")
+                locale.language != "zh" -> emptySet()
+                locale.script == "Hant" -> setOf("TW", "HK", "MO")
                 else -> setOf("CN", "SG")
             }
             voices
-                .filter { it.locale.language == lang.locale.language }
+                .filter { it.locale.language == locale.language }
                 .sortedWith(
                     compareByDescending<Voice> { it.locale.country in preferredRegions }
                         .thenByDescending { it.quality }
@@ -309,7 +311,7 @@ object TtsEngine {
         lock.withLock {
             val engine = currentEngine(context) ?: return@withLock
             applyUserRate(context, engine)
-            if (voice != null) engine.voice = voice else engine.setLanguage(lang.locale)
+            if (voice != null) engine.voice = voice else engine.setLanguage(ttsLocaleFor(lang))
             engine.speak(
                 voiceSampleText(lang),
                 TextToSpeech.QUEUE_FLUSH, null, "pt-tts-preview",
@@ -334,7 +336,7 @@ object TtsEngine {
      *  `setLanguage` both selects the locale and returns the availability
      *  code, so it is the authoritative check. */
     private fun isLanguageSupported(engine: TextToSpeech, lang: SourceLangId): Boolean =
-        when (engine.setLanguage(lang.locale)) {
+        when (engine.setLanguage(ttsLocaleFor(lang))) {
             TextToSpeech.LANG_AVAILABLE,
             TextToSpeech.LANG_COUNTRY_AVAILABLE,
             TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE -> true
@@ -431,4 +433,18 @@ object TtsEngine {
         val pkg = engine.defaultEngine ?: return null
         return engine.engines.firstOrNull { it.name == pkg }?.label
     }
+}
+
+/**
+ * Locale handed to the platform TextToSpeech engine for [lang].
+ *
+ * Thai is the one language whose engine voices are consistently region-tagged
+ * (`th-TH`); some engines reject or ignore a bare `th` locale on `setLanguage`
+ * even though Thai is available. Keep the mapping in one place so the shared
+ * engine, the reader speaker and the news player ask for the same locale.
+ * Every other language keeps [SourceLangId.locale] as before.
+ */
+internal fun ttsLocaleFor(lang: SourceLangId): Locale = when (lang) {
+    SourceLangId.TH -> Locale.forLanguageTag("th-TH")
+    else -> lang.locale
 }

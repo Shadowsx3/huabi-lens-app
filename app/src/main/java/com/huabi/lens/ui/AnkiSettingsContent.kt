@@ -103,6 +103,11 @@ class AnkiSettingsContent(
          *  workspace page over a game), so the page can show a short hint
          *  instead. */
         fun openDeckProfileEditor(profileId: String?): Boolean = false
+
+        /** Opens the portable deck export screen (`.apkg`). Returns false
+         *  when this host cannot start that screen, so the page shows where
+         *  to find it instead. */
+        fun openDeckExport(): Boolean = false
     }
 
     private val prefs = Prefs(ctx)
@@ -257,6 +262,31 @@ class AnkiSettingsContent(
         profileCard = profCard
         profileSection = profColumn
         column.addView(profColumn)
+
+        // Portable deck export: a card file built on this device, so the row
+        // is offered whatever the chosen Anki app's install state is.
+        val exportColumn = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val exportHeader = inflater.inflate(R.layout.settings_group_header, column, false)
+        exportHeader.findViewById<TextView>(R.id.tvGroupTitle).text =
+            ctx.getString(R.string.anki_export_section_title)
+        exportColumn.addView(exportHeader)
+        val exportCard = PtGroupCard(ctx)
+        val exportRow = valueRow(inflater, exportCard, R.string.anki_export_row_label)
+        exportRow.findViewById<TextView>(R.id.tvRowValue).text = ""
+        exportRow.setOnClickListener { openDeckExport() }
+        exportCard.addView(exportRow)
+        exportColumn.addView(exportCard)
+        exportColumn.addView(TextView(ctx).apply {
+            text = ctx.getString(R.string.anki_export_section_hint)
+            setTextColor(ctx.themeColor(R.attr.ptTextMuted))
+            textSize = 12f
+            setLineSpacing(2 * density, 1f)
+            setPadding(
+                (4 * density).toInt(), (8 * density).toInt(),
+                (4 * density).toInt(), (4 * density).toInt(),
+            )
+        })
+        column.addView(exportColumn)
 
         actionButton = PtAccentButton(ctx, minHeightDp = 52, labelStyle = Typeface.NORMAL)
         actionButton.setOnClickListener { act() }
@@ -535,6 +565,18 @@ class AnkiSettingsContent(
             OverlayAlert.Builder(ctx)
                 .setTitle(ctx.getString(R.string.anki_deck_profiles_section_title))
                 .setMessage(ctx.getString(R.string.anki_deck_profiles_workspace_hint))
+                .addCancelButton(ctx.getString(R.string.btn_cancel)),
+        )
+    }
+
+    /** The export row's tap: opens the export screen, or explains where it
+     *  lives on a host that cannot start an Activity (the workspace page). */
+    private fun openDeckExport() {
+        if (host.openDeckExport()) return
+        host.present(
+            OverlayAlert.Builder(ctx)
+                .setTitle(ctx.getString(R.string.anki_export_row_label))
+                .setMessage(ctx.getString(R.string.anki_export_workspace_hint))
                 .addCancelButton(ctx.getString(R.string.btn_cancel)),
         )
     }

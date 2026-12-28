@@ -1,5 +1,7 @@
 package com.huabi.lens.ocr.core
 
+import com.huabi.lens.language.THAI_RANGE
+
 /**
  * Shared, vendor-neutral post-recognition text normalization — the single stage
  * that cleans recognized line text for EVERY engine, run by `OcrPipeline` between
@@ -109,7 +111,13 @@ object RecognizedTextNormalizer {
         //        false, so their confident lone `！`/kana always survive.
         val lowConfidence = confidence >= 0f && confidence < 0.35f
         if (t.length == 1) {
-            if (lowConfidence) return null
+            // A single Thai base letter/digit can be a real short syllable, unit
+            // or menu marker (and carries no multi-char context for the ratio
+            // test below). Keep it even at low confidence, while a lone Thai
+            // combining mark / tone mark / punctuation glyph is still noise.
+            val singleThaiLetter = isThaiLang(sourceLang) && t[0] in THAI_RANGE &&
+                t[0].isLetterOrDigit()
+            if (lowConfidence && !singleThaiLetter) return null
             val c = t[0]
             val isKanji = c in '一'..'鿿' || c in '㐀'..'䶿' ||
                 c in '\uF900'..'\uFAFF' || c == '\u3007' || c == '\u3005'
@@ -130,6 +138,11 @@ object RecognizedTextNormalizer {
             if (sourceCount.toFloat() / t.length < 0.30f) return null
         }
         return trimmed
+    }
+
+    private fun isThaiLang(sourceLang: String): Boolean {
+        val lang = sourceLang.trim().lowercase(java.util.Locale.ROOT)
+        return lang.substringBefore('-').substringBefore('_') == "th"
     }
 
     private val PLACEHOLDER_PUNCT: Set<Char> = setOf(

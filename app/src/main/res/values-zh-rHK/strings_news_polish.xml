@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 新聞閱讀器優化：句末操作與幫助提示 -->
+    <string name="news_sentence_play_label">聽</string>
+    <string name="news_sentence_translate_label">翻譯</string>
+    <string name="news_reader_help_hint">點按詞語即可查詞。點按句子後的%1$s可翻譯，點按%2$s可朗讀。</string>
+    <string name="news_reader_thai_pack_hint">安裝泰語詞典包後即可點按詞語查詢詞義。</string>
+</resources>

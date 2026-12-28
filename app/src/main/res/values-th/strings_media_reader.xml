@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- บันทึกรูปภาพและเสียงจากเครื่องอ่าน ข่าว และอีมูเลเตอร์ (ไฟล์เฉพาะ) -->
+    <string name="media_save_image_done">บันทึกรูปภาพแล้ว</string>
+    <string name="media_save_image_failed">ไม่สามารถบันทึกรูปภาพ</string>
+    <string name="media_save_audio_done">บันทึกเสียงแล้ว</string>
+    <string name="media_save_audio_failed">ไม่สามารถบันทึกเสียง</string>
+    <string name="media_save_audio_no_text">ไม่มีข้อความให้บันทึกเป็นเสียง</string>
+    <string name="media_save_audio_no_voice">ไม่มีเสียงสำหรับภาษานี้</string>
+    <string name="media_reader_save_page">บันทึกหน้า</string>
+    <string name="media_reader_save_page_image">บันทึกรูปภาพหน้า</string>
+    <string name="media_reader_save_sentence_audio">บันทึกเสียงประโยค</string>
+    <string name="media_reader_save_word_audio">บันทึกเสียงคำ</string>
+    <string name="media_reader_save_audio_short">บันทึกเสียง</string>
+    <string name="media_news_save_article_audio">บันทึกเสียงบทความ</string>
+    <string name="media_news_save_image">บันทึกรูปภาพ</string>
+    <string name="media_news_save_sentence_short">บันทึก</string>
+    <string name="media_news_save_sentence_desc">บันทึกเสียงสำหรับประโยค %1$d</string>
+    <string name="media_emulator_save_audio">บันทึกเสียง</string>
+    <string name="media_emulator_save_audio_action">บันทึกเสียง</string>
+    <string name="media_emulator_menu_save_audio">บันทึกเสียงประโยค</string>
+    <string name="media_emulator_menu_save_audio_sub">บันทึกข้อความที่จับได้ล่าสุดเป็นไฟล์เสียง</string>
+</resources>

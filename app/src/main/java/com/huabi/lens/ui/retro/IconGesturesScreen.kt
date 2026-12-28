@@ -168,6 +168,7 @@ fun IconGesturesScreen(
     onLeaveAnyway: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val ctx = LocalContext.current
     val ui = remember(ctx, bindings) { iconGesturePickerUi(ctx, bindings) }
     RetroSupportScaffold(
@@ -196,13 +197,14 @@ fun IconGesturesScreen(
                         text = ui.warningTitle,
                         color = retro.warningInk,
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                        lineHeight = RetroTypography.lineHeightSp(14f, 19f, thai).sp,
                     )
                     Text(
                         text = ui.warningBody,
                         color = retro.text,
                         fontSize = 12.sp,
-                        lineHeight = 18.sp,
+                        lineHeight = RetroTypography.lineHeightSp(12f, 18f, thai).sp,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
@@ -224,7 +226,7 @@ fun IconGesturesScreen(
                     text = section.how,
                     color = retro.textMuted,
                     fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = RetroTypography.lineHeightSp(12f, 17f, thai).sp,
                     modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 3.dp),
                 )
                 Column(Modifier.fillMaxWidth().selectableGroup()) {
@@ -256,7 +258,7 @@ fun IconGesturesScreen(
                     text = ui.readingNote,
                     color = retro.textMuted,
                     fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = RetroTypography.lineHeightSp(12f, 17f, thai).sp,
                     textAlign = TextAlign.Start,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )

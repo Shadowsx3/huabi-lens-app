@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Consejos de lectura y ajustes del lector -->
+    <string name="reader_tips_title">Consejos de lectura</string>
+    <string name="reader_tips_intro">Algunos gestos hacen que el lector sea más fácil de usar:</string>
+    <string name="reader_tips_tap_word">Toca cualquier palabra para buscarla.</string>
+    <string name="reader_tips_long_press">Mantén pulsada una frase para traducirla.</string>
+    <string name="reader_tips_tap_gap">Toca el espacio entre líneas para ver los controles.</string>
+    <string name="reader_tips_display">Abre Pantalla para el tema, el tamaño del texto, el audio y el idioma.</string>
+    <string name="reader_tips_display_readings">Abre Pantalla para el furigana o pinyin, el tema, el tamaño del texto y el audio.</string>
+    <string name="reader_tips_lookup_page">Usa Buscar en la página para leer el texto de una imagen.</string>
+    <string name="reader_tips_tap_recognized">El texto en imagen está activado: toca una palabra resaltada para buscarla.</string>
+    <string name="reader_tips_tap_page">Toca el centro de la página para ver los controles.</string>
+    <string name="reader_tips_display_ocr">Abre Pantalla para activar el texto en imagen (OCR), el ajuste y la dirección.</string>
+    <string name="reader_tips_dismiss">Entendido</string>
+    <string name="reader_ocr_boxes_toggle">Cuadros de texto: %1$s</string>
+    <string name="reader_polish_readiness_ready">Listo para leer: más del 98% de las palabras son conocidas</string>
+    <string name="reader_polish_readiness_supported">Legible con apoyo: más del 95% de las palabras son conocidas</string>
+    <string name="reader_polish_readiness_challenging">Difícil: menos del 95% de las palabras son conocidas; considera enseñarlas antes</string>
+    <string name="reader_polish_readiness_empty">No se encontró texto legible</string>
+    <string name="reader_polish_time_zero">0 min</string>
+    <string name="reader_polish_time_minutes">Unos %1$d min</string>
+    <string name="reader_polish_level_empty">No hay texto legible para estimar</string>
+    <string name="reader_polish_level_not_japanese">La estimación JLPT solo se aplica a texto en japonés</string>
+    <string name="reader_polish_level_unknown">desconocido</string>
+    <string name="reader_polish_level_estimate">Estimación aproximada de JLPT: %1$s (heurística basada en la densidad de kanji, no es una prueba de nivel)</string>
+</resources>

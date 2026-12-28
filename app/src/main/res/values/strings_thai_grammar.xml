@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Thai grammar guide (GrammarGuideActivity Thai mode). -->
+    <string name="grammar_guide_title_thai">Thai grammar guide</string>
+    <string name="grammar_guide_summary_thai">Core Thai grammar patterns with examples, from beginner to upper-intermediate</string>
+    <string name="grammar_guide_empty_thai">No Thai grammar points match your search.</string>
+    <string name="grammar_guide_attribution_thai">Original Thai grammar guide. Examples show a romanized pronunciation.</string>
+</resources>

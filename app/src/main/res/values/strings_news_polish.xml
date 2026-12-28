@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- News reader polish: per-sentence controls and help states. -->
+    <string name="news_sentence_play_label">Hear</string>
+    <string name="news_sentence_translate_label">Translate</string>
+    <string name="news_reader_help_hint">Tap a word to look it up. Tap %1$s after a sentence to translate it or %2$s to hear it.</string>
+    <string name="news_reader_thai_pack_hint">Install the Thai dictionary pack to tap words for lookup.</string>
+</resources>

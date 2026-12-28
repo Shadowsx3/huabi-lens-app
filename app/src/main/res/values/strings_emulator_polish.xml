@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Emulator polish: Thai language option, controller remapping, session recap and log sharing. -->
+    <string name="emulator_polish_language_th">Thai</string>
+    <string name="emulator_polish_controller_section">Controller shortcuts</string>
+    <string name="emulator_polish_controller_hint">Tap an action to cycle it. L3 scans the screen and R3 reads the captured line by default. Choose Off to let a button reach the game.</string>
+    <string name="emulator_polish_controller_reset">Restore defaults</string>
+    <string name="emulator_polish_input_l3">L3 (left stick click)</string>
+    <string name="emulator_polish_input_r3">R3 (right stick click)</string>
+    <string name="emulator_polish_input_l2">L2 trigger</string>
+    <string name="emulator_polish_input_r2">R2 trigger</string>
+    <string name="emulator_polish_input_mode">Guide / Mode button</string>
+    <string name="emulator_polish_action_none">Off</string>
+    <string name="emulator_polish_action_scan">Scan screen</string>
+    <string name="emulator_polish_action_read">Read line aloud</string>
+    <string name="emulator_polish_action_log">Open dialogue log</string>
+    <string name="emulator_polish_action_menu">Open game menu</string>
+    <string name="emulator_polish_action_saves">Open save states</string>
+    <string name="emulator_polish_action_fast_forward">Toggle fast-forward</string>
+    <string name="emulator_polish_action_fold">Fold reader or resume</string>
+    <string name="emulator_polish_menu_recap">End session and recap</string>
+    <string name="emulator_polish_menu_recap_sub">See the words you looked up and grade them</string>
+    <string name="emulator_polish_recap_unavailable">Could not open the session recap.</string>
+    <string name="emulator_polish_share_log">Share log</string>
+    <string name="emulator_polish_share_log_chooser">Share dialogue log</string>
+    <string name="emulator_polish_share_log_copied">Dialogue log copied</string>
+</resources>

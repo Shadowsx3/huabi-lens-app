@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- การส่งออกสำรับ Anki (.apkg): รายการในการตั้งค่าและหน้าส่งออก -->
+<resources>
+    <string name="anki_export_section_title">ส่งออกสำรับแบบพกพา</string>
+    <string name="anki_export_row_label">ส่งออกเป็นสำรับ Anki (.apkg)</string>
+    <string name="anki_export_section_hint">บันทึกการ์ดทบทวนและคำที่ค้นหาเป็นไฟล์สำรับที่เปิดได้ในแอปแฟลชการ์ด</string>
+    <string name="anki_export_workspace_hint">เปิดการตั้งค่า Huabi Lens เพื่อส่งออกไฟล์สำรับ</string>
+
+    <string name="anki_export_title">ส่งออกสำรับ</string>
+    <string name="anki_export_intro">สร้างไฟล์สำรับ Anki (.apkg) จากการ์ดทบทวน บันทึกคำ และคำที่บันทึกไว้ ไฟล์สร้างบนอุปกรณ์นี้และนำเข้า Anki และ AnkiDroid ได้โดยไม่ต้องมีบัญชี</string>
+    <string name="anki_export_loading">กำลังอ่านข้อมูลการเรียน...</string>
+    <string name="anki_export_load_failed">อ่านข้อมูลการเรียนไม่สำเร็จ: %1$s</string>
+    <string name="anki_export_retry">ลองอีกครั้ง</string>
+
+    <string name="anki_export_section_source">สิ่งที่ต้องการรวม</string>
+    <string name="anki_export_review_title">การ์ดในสำรับทบทวน</string>
+    <string name="anki_export_review_none">ยังไม่มีการ์ดทบทวน</string>
+    <string name="anki_export_review_count">%1$d การ์ดในสำรับทบทวน</string>
+    <string name="anki_export_wordlog_title">บันทึกคำและคำที่บันทึกไว้</string>
+    <string name="anki_export_wordlog_none">ยังไม่มีคำที่ค้นหาหรือบันทึกไว้</string>
+    <string name="anki_export_wordlog_count">%1$d คำจากประวัติการค้นหาและคำที่บันทึกไว้</string>
+    <string name="anki_export_language_label">ภาษา</string>
+    <string name="anki_export_language_all">ทุกภาษา</string>
+    <string name="anki_export_scope_label">การ์ดที่จะรวม</string>
+    <string name="anki_export_filter_all">การ์ดทั้งหมด</string>
+    <string name="anki_export_filter_due">ครบกำหนดตอนนี้</string>
+    <string name="anki_export_include_suspended_title">รวมการ์ดที่ระงับไว้</string>
+    <string name="anki_export_include_suspended_subtitle">การ์ดที่ระงับไว้จะถูกนำเข้า Anki ในสถานะระงับ</string>
+    <string name="anki_export_preserve_schedule_title">คงกำหนดการทบทวน</string>
+    <string name="anki_export_preserve_schedule_subtitle">นำวันครบกำหนด ค่าความง่าย และช่วงเวลามาด้วย ปิดเพื่อนำเข้าการ์ดทั้งหมดเป็นใบใหม่</string>
+
+    <string name="anki_export_section_options">สำรับและตัวเลือก</string>
+    <string name="anki_export_deck_name_label">ชื่อสำรับ</string>
+    <string name="anki_export_deck_name_placeholder">Huabi Lens</string>
+    <string name="anki_export_deck_name_sanitized">บันทึกเป็น: %1$s</string>
+    <string name="anki_export_file_pattern_hint">ชื่อไฟล์: %1$s</string>
+    <string name="anki_export_keep_decks_title">เก็บสำรับทบทวนแยกไว้</string>
+    <string name="anki_export_keep_decks_subtitle">การ์ดทบทวนจะคงชื่อสำรับไว้ใน Anki ปิดเพื่อรวมทุกอย่างไว้ในสำรับเดียว</string>
+    <string name="anki_export_reverse_title">สร้างการ์ดย้อนกลับด้วย</string>
+    <string name="anki_export_reverse_subtitle">เพิ่มการ์ดความหมายเป็นคำสำหรับโน้ตที่มีความหมาย</string>
+
+    <string name="anki_export_summary_title">สรุป</string>
+    <string name="anki_export_summary_counts">%1$d โน้ต, %2$d การ์ด, %3$d ไฟล์สื่อ</string>
+    <string name="anki_export_summary_merged">%1$d คำปรากฏในทั้งสองแหล่งและถูกรวมเป็นโน้ตเดียวต่อคำ</string>
+    <string name="anki_export_summary_decks">จะรวม %1$d สำรับ</string>
+    <string name="anki_export_summary_empty">เลือกการ์ดหรือคำอย่างน้อยหนึ่งรายการเพื่อส่งออก</string>
+
+    <string name="anki_export_preview_title">ตัวอย่างการ์ด</string>
+    <string name="anki_export_preview_front">ด้านหน้า</string>
+    <string name="anki_export_preview_back">ด้านหลัง</string>
+    <string name="anki_export_preview_cloze">เติมคำในช่องว่าง</string>
+    <string name="anki_export_preview_more">แสดง 1 จาก %1$d โน้ต</string>
+
+    <string name="anki_export_button">ส่งออกสำรับ (.apkg)</string>
+    <string name="anki_export_exporting">กำลังสร้างสำรับ...</string>
+    <string name="anki_export_saving">กำลังบันทึกสำเนา...</string>
+    <string name="anki_export_error_generic">สร้างสำรับไม่สำเร็จ: %1$s</string>
+    <string name="anki_export_error_empty">ไม่มีอะไรให้ส่งออก เลือกแหล่งที่มีการ์ดหรือคำอย่างน้อยหนึ่งรายการ</string>
+    <string name="anki_export_save_failed">บันทึกไฟล์ไม่สำเร็จ: %1$s</string>
+    <string name="anki_export_canceled">การส่งออกพร้อมแล้ว บันทึกสำเนาหรือแชร์เพื่อใช้ในแอปแฟลชการ์ด</string>
+    <string name="anki_export_file_missing">ไฟล์ส่งออกไม่พร้อมใช้งานแล้ว โปรดส่งออกสำรับอีกครั้ง</string>
+    <string name="anki_export_no_file_picker">ไม่มีตัวเลือกไฟล์ในอุปกรณ์นี้ โปรดใช้การแชร์แทน</string>
+
+    <string name="anki_export_result_title">สำรับพร้อมแล้ว</string>
+    <string name="anki_export_result_saved">บันทึกเป็น %1$s</string>
+    <string name="anki_export_result_not_saved">ยังไม่ได้บันทึก</string>
+    <string name="anki_export_result_counts">%1$d โน้ต, %2$d การ์ด, %3$d ไฟล์สื่อ, %4$s</string>
+    <string name="anki_export_result_file">ไฟล์: %1$s</string>
+    <string name="anki_export_result_hint">เปิดไฟล์ .apkg ที่บันทึกไว้ใน Anki หรือ AnkiDroid เพื่อนำเข้าสำรับนี้</string>
+    <string name="anki_export_share">แชร์</string>
+    <string name="anki_export_open">เปิด</string>
+    <string name="anki_export_save_copy">บันทึกสำเนา</string>
+    <string name="anki_export_share_chooser">แชร์สำรับ</string>
+    <string name="anki_export_open_failed">ไม่มีแอปในอุปกรณ์นี้ที่เปิดไฟล์ .apkg ได้ บันทึกไฟล์แล้วเปิดจากแอปแฟลชการ์ด</string>
+    <string name="anki_export_share_failed">ไม่มีแอปสำหรับแชร์ไฟล์สำรับ</string>
+    <string name="anki_export_toast_saved">บันทึกสำรับแล้ว: %1$s</string>
+</resources>

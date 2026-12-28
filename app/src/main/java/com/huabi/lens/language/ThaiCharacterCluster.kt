@@ -89,7 +89,7 @@ object ThaiCharacterCluster {
             // makes lookingAt() match exactly at p and `$` match at text end —
             // equivalent to upstream's `text[p:]` substring match.
             m.region(p, text.length)
-            val n = if (m.lookingAt() && m.end() > p) m.end() - p else 1
+            val n = if (m.lookingAt() && m.end() > p) m.end() - p else fallbackClusterLen(text, p)
             p += n
             arr[p] = true
         }
@@ -104,10 +104,25 @@ object ThaiCharacterCluster {
         var p = 0
         while (p < text.length) {
             m.region(p, text.length)
-            val n = if (m.lookingAt() && m.end() > p) m.end() - p else 1
+            val n = if (m.lookingAt() && m.end() > p) m.end() - p else fallbackClusterLen(text, p)
             out.add(text.substring(p, p + n))
             p += n
         }
         return out
+    }
+
+    /**
+     * Upstream Python iterates Unicode code points; Kotlin strings are UTF-16.
+     * When no TCC rule matches at [p], consume one code point — keeping a
+     * surrogate pair (emoji, rare non-BMP script) as one cluster instead of
+     * marking a boundary between its two halves. Thai text is BMP, so this only
+     * affects surrounding symbols, matching PyThaiNLP's code-point semantics.
+     */
+    private fun fallbackClusterLen(text: String, p: Int): Int {
+        val c = text[p]
+        return if (Character.isHighSurrogate(c) &&
+            p + 1 < text.length &&
+            Character.isLowSurrogate(text[p + 1])
+        ) 2 else 1
     }
 }

@@ -6,6 +6,9 @@ import com.huabi.lens.reader.study.ReaderLookupLog
 import com.huabi.lens.reader.study.ReaderMarksStore
 import com.huabi.lens.reader.study.ReadingStatsStore
 import com.huabi.lens.reader.study.WordKnowledgeStore
+import com.huabi.lens.review.ReviewDeckStore
+import com.huabi.lens.review.ReviewHistoryStore
+import com.huabi.lens.review.ReviewLogStore
 import com.huabi.lens.vocab.HiddenWordsStore
 
 /**
@@ -32,6 +35,9 @@ internal enum class StudyKind(val expectedFormat: String, val label: String) {
     LOOKUP_LOG(ReaderLookupLog.FORMAT, "lookup log"),
     MARKS(ReaderMarksStore.FORMAT, "bookmarks"),
     READING_STATS(ReadingStatsStore.FORMAT, "reading stats"),
+    REVIEW_DECK(ReviewDeckStore.FORMAT, "review deck"),
+    REVIEW_HISTORY(ReviewHistoryStore.FORMAT, "review history"),
+    REVIEW_LOG(ReviewLogStore.FORMAT, "review log"),
 }
 
 /**
@@ -56,7 +62,7 @@ internal data class BackupEntrySpec(
  * never exported and is rejected if found in a backup being restored.
  *
  * Included:
- *  - `files/reader_study/{word_knowledge,lookup_log,marks,reading_stats}.json`
+ *  - `files/reader_study/{word_knowledge,lookup_log,marks,reading_stats,review_deck,review_history}.json`
  *  - `files/vocab/hidden_words.sqlite` plus SQLite `-journal`, `-wal`, `-shm`
  *  - `files/reader_library.json`, `files/reader_library_meta.json`
  *  - `files/news_cache/state.json` (saved articles, words, progress, custom feeds)
@@ -105,6 +111,9 @@ internal object BackupInventory {
         StudyKind.LOOKUP_LOG -> ReaderLookupLog.FILE_NAME
         StudyKind.MARKS -> ReaderMarksStore.FILE_NAME
         StudyKind.READING_STATS -> ReadingStatsStore.FILE_NAME
+        StudyKind.REVIEW_DECK -> ReviewDeckStore.FILE_NAME
+        StudyKind.REVIEW_HISTORY -> ReviewHistoryStore.FILE_NAME
+        StudyKind.REVIEW_LOG -> ReviewLogStore.FILE_NAME
     }
 
     /** Maps an archive entry path to its storage target, or null when it is not allowed. */

@@ -103,7 +103,8 @@ object GbaSentenceSuggestions {
 
     private fun separator(languageCode: String): String {
         val code = languageCode.trim().lowercase()
-        return if (code.startsWith("ja") || code.startsWith("zh")) "" else " "
+        // Japanese, Chinese and Thai are written without inter-word spaces.
+        return if (code.startsWith("ja") || code.startsWith("zh") || code.startsWith("th")) "" else " "
     }
 
     private fun likelyContinues(before: String, after: String, languageCode: String): Boolean {
@@ -115,11 +116,12 @@ object GbaSentenceSuggestions {
         if (last in MID_SENTENCE_ENDINGS) return true
         if (last == '…' || left.endsWith("...") || left.endsWith("‥")) return true
         if (separator(languageCode).isEmpty() && last !in "。！？!?") {
-            // CJK lines often wrap without punctuation; a following line that
-            // starts with hiragana/kanji or a closing particle is likely part
+            // CJK and Thai lines often wrap without punctuation; a following
+            // line that starts with kana, kanji or Thai script is likely part
             // of the same sentence.
             val first = right.first()
             if (first in '\u3040'..'\u309f' || first in '\u4e00'..'\u9fff') return true
+            if (first in '\u0e00'..'\u0e7f') return true
         }
         return false
     }

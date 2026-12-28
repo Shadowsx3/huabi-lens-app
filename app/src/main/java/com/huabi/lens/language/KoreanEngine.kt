@@ -268,9 +268,13 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
                 //  - 가세요 / 드세요 mis-tagged as noun+요 recover 가다 / 드시다.
                 var finalLookup = lookupForm
                 if (finalLookup == token.morph && (pos == "NNP" || pos == "NNG" || pos == "IC")) {
-                    val recovered = KoreanMorphology.lookupCandidates(surface).firstOrNull {
-                        it != surface && it.length >= 2 && it.endsWith("다")
-                    }
+                    // Only recover a -다 citation when the surface has an
+                    // unambiguous predicate ending (see recoverCitationCandidate).
+                    // Running lookupCandidates on every noun/interjection turned
+                    // 영어 -> 영다, 한국어 -> 한국다, 지난해 -> 지난하다 and
+                    // 여보세요 -> 여보다, which made the real dictionary entry
+                    // unreachable and showed a fake lemma to the learner.
+                    val recovered = recoverCitationCandidate(surface)
                     if (recovered != null) finalLookup = recovered
                 }
                 if (pos == "VV" || pos == "VA") {
@@ -302,18 +306,11 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
                 // preceding object: 손을 들었어요 → 들다, 노래를 들었어요 →
                 // 듣다), 드세요/드셨어요 → 드시다, 가셨어요 → 가다,
                 // 지었어요 → 짓다, 나아요 → 낫다.
-                finalLookup = when {
-                    finalLookup == "들다" &&
-                        (surface.startsWith("들었") || surface.startsWith("들으") ||
-                            surface.startsWith("들어")) ->
-                        resolveDeuldaOrDeutda(surface, normalized.substring(0, beginNfc))
-                    surface.startsWith("드셨") || surface.startsWith("드세") || surface.startsWith("드시") -> "드시다"
-                    finalLookup == "가시다" &&
-                        (surface.startsWith("가셨") || surface.startsWith("가십")) -> "가다"
-                    finalLookup == "지다" && (surface.startsWith("지었") || surface.startsWith("지어")) -> "짓다"
-                    finalLookup == "나다" && surface.startsWith("나아") -> "낫다"
-                    else -> finalLookup
-                }
+                finalLookup = applyKnownPredicateCorrection(
+                    surface,
+                    finalLookup,
+                    normalized.substring(0, beginNfc),
+                )
 
                 val key = Triple(beginOrig, endOrig, finalLookup)
                 if (!seen.add(key)) continue
@@ -573,7 +570,72 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
             "아기", "아이", "고양이", "강아지", "꽃", "편지", "신문", "잡지", "병",
             "물통", "마음", "꿈", "쓰레기", "돌", "나무", "의자", "탁자", "박스",
             "봉투", "옷", "신발", "모자", "펜", "연필", "가위", "칼", "검", "그릇",
+            // Body parts, abstract states and idioms that take 들다 (lift, raise,
+            // occur, cost, fall asleep), not 듣다 (hear): 고개를 들다, 잠이 들다,
+            // 생각이 들다, 예를 들다, 마음에 들다 (맘에 들다), 돈이 들다.
+            "고개", "시선", "눈길", "머리", "얼굴", "눈", "손가락", "발", "다리", "팔",
+            "어깨", "생각", "느낌", "잠", "정신", "맘", "예", "정", "돈", "시간", "힘",
+            "숨", "버릇", "습관", "무게", "목", "허리", "잔", "술잔",
+            // Adverbial/idiomatic prompts: 고개를 번쩍 들다, 장가 들다.
+            "번쩍", "활짝", "힘껏", "높이", "쓱", "휙", "불쑥", "장가",
         )
+
+        /**
+         * Unambiguous predicate endings whose KoreanMorphology lookup
+         * candidate is a real citation form. Deliberately excludes bare 아/어/해
+         * endings, 래요 (reported speech after a noun: 대학교래요) and
+         * 세요-lookalikes that are ordinary nouns or interjections
+         * (영어, 한국어, 지난해, 올해, 이해, 여보세요, 천만에요, 글쎄요).
+         */
+        private val PREDICATE_RECOVERY_ENDINGS = listOf(
+            "습니다", "습니까", "합니다", "됩니다", "입니다",
+            "해요", "아요", "어요", "여요", "하죠",
+            "세요", "으세요", "십시오", "십니까",
+            "게요",
+        )
+
+        private val INTERJECTION_PREDICATES = setOf(
+            "그래", "그래요", "저래", "저래요", "이래", "이래요", "어때", "어때요",
+        )
+
+        private val NON_PREDICATE_INTERJECTIONS = setOf(
+            "여보세요", "여보십시오", "천만에요", "글쎄요", "아아", "저어", "허어",
+        )
+
+        private fun isNegativeCopulaSurface(surface: String): Boolean =
+            surface == "아니" || surface == "아니요" || surface == "아니야" ||
+                surface == "아니에요" || surface == "아니예요" ||
+                surface == "아닙니다" || surface == "아닙니까" ||
+                surface.startsWith("아니었") || surface.startsWith("아니라") ||
+                surface.startsWith("아니고") || surface.startsWith("아니면") ||
+                surface.startsWith("아니지")
+
+        /**
+         * KOMORAN LIGHT occasionally tags a whole inflected predicate as a
+         * noun or interjection (사랑해요/NNP, 감사합니다/IC, 가세요/NNG).
+         * Return its -다 citation only when [surface] ends in a safe predicate
+         * ending; otherwise return null so real nouns and interjections keep
+         * their dictionary form ([lookupCandidates] can invent fake verbs such
+         * as 영다 from 영어 or 지난하다 from 지난해).
+         */
+        internal fun recoverCitationCandidate(
+            surface: String,
+            lookupCandidates: (String) -> List<String> = KoreanMorphology::lookupCandidates,
+        ): String? {
+            if (surface.length < 2) return null
+            if (surface in NON_PREDICATE_INTERJECTIONS) return null
+            if (surface.startsWith("주무세") || surface.startsWith("주무시") ||
+                surface.startsWith("주무셨")
+            ) {
+                return "주무시다"
+            }
+            val predicateLike = PREDICATE_RECOVERY_ENDINGS.any { surface.endsWith(it) } ||
+                surface in INTERJECTION_PREDICATES || isNegativeCopulaSurface(surface)
+            if (!predicateLike) return null
+            return lookupCandidates(surface).firstOrNull {
+                it != surface && it.length >= 2 && it.endsWith("다")
+            }
+        }
 
         private fun splitKoreanParticle(word: String): Pair<String, String> {
             val particles = listOf(
@@ -610,10 +672,15 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
             while (start > 0 && !precedingText[start - 1].isWhitespace()) start--
             if (start >= end) return "듣다"
             var prev = precedingText.substring(start, end)
-            while (prev.isNotEmpty() && prev.last() in ".,!?~") {
+            while (prev.isNotEmpty() && prev.last() in ".,!?~\"'”’»") {
                 prev = prev.dropLast(1)
             }
             if (prev.isEmpty()) return "듣다"
+            // Check the whole preceding word first: several lift nouns end in
+            // a syllable that looks like a particle (고양이, 아이, 장가, 높이).
+            // Stripping 이/가 from them yields 고양/아/장/높 and loses the noun.
+            if (prev in SOUND_NOUNS) return "듣다"
+            if (prev in LIFT_NOUNS) return "들다"
             val (noun, _) = splitKoreanParticle(prev)
             return when {
                 noun in SOUND_NOUNS -> "듣다"
@@ -622,12 +689,43 @@ class KoreanEngine(private val appContext: Context) : SourceLanguageEngine {
             }
         }
 
+        /**
+         * Repair KOMORAN LIGHT stem confusions for common irregular and
+         * honorific homographs: 들다/듣다, 드세다/드시다, 주무시다, 가시다/가다,
+         * 지다/짓다 and 나다/낫다. Pulled out of [tokenize] so the rules stay
+         * unit-testable without KOMORAN or Android.
+         */
+        internal fun applyKnownPredicateCorrection(
+            surface: String,
+            currentLookup: String,
+            precedingText: String,
+        ): String = when {
+            currentLookup == "들다" &&
+                (surface.startsWith("들었") || surface.startsWith("들으") ||
+                    surface.startsWith("들어")) ->
+                resolveDeuldaOrDeutda(surface, precedingText)
+            // 드세다 (strong) shares the 드세요/드셔 surface with the
+            // honorific imperative 드시다, but 드세게 / 드세다 / 드세지 are
+            // forms of 드세다 and must not be rewritten to 드시다.
+            currentLookup == "주무다" && surface.startsWith("주무세") -> "주무시다"
+            surface.startsWith("드셨") || surface.startsWith("드시") ||
+                surface == "드세요" || surface.startsWith("드셔") -> "드시다"
+            currentLookup == "가시다" &&
+                (surface.startsWith("가셨") || surface.startsWith("가십")) -> "가다"
+            currentLookup == "지다" && (surface.startsWith("지었") || surface.startsWith("지어")) -> "짓다"
+            currentLookup == "나다" && surface.startsWith("나아") -> "낫다"
+            else -> currentLookup
+        }
+
         /** True when a token is a dialogue speaker label followed by a colon. */
         internal fun isSpeakerLabelContext(normalized: String, tokenStart: Int, tokenEnd: Int): Boolean {
             if (tokenEnd < 0 || tokenEnd >= normalized.length) return false
             val next = normalized[tokenEnd]
             if (next != ':' && next != '：') return false
-            return tokenStart == 0 || normalized[tokenStart - 1].isWhitespace()
+            if (tokenStart == 0 || normalized[tokenStart - 1].isWhitespace()) return true
+            // A dialogue label may sit directly after an opening quote or
+            // bracket: “미나: 안녕!” / 「용사: 출발!」 / (해설: ...).
+            return normalized[tokenStart - 1] in "\"'“‘「『(（[【"
         }
 
         private val NOUN_HOMOGRAPH_STEMS = setOf("검", "알")

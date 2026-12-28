@@ -34,7 +34,7 @@ class ReaderBookLanguageTest {
     }
 
     @Test
-    fun explicitChoicesAreTheFiveOfferedLanguages() {
+    fun explicitChoicesIncludeThaiForPerBookLanguageControl() {
         assertEquals(
             listOf(
                 SourceLangId.JA,
@@ -42,9 +42,45 @@ class ReaderBookLanguageTest {
                 SourceLangId.ZH_HANT,
                 SourceLangId.KO,
                 SourceLangId.EN,
+                SourceLangId.TH,
             ),
             ReaderBookLanguage.EXPLICIT_CHOICES,
         )
+        // A Thai book with metadata or an explicit per-book override resolves to TH.
+        assertEquals(SourceLangId.TH, ReaderBookLanguage.resolve(null, "th", SourceLangId.JA))
+        assertEquals(SourceLangId.TH, ReaderBookLanguage.resolve(null, "th-TH", SourceLangId.JA))
+        assertEquals(SourceLangId.TH, ReaderBookLanguage.resolve(SourceLangId.TH, null, SourceLangId.JA))
+        assertEquals("TH", ReaderBookLanguage.indicatorLabel(SourceLangId.TH))
+        assertFalse(ReaderBookLanguage.supportsReadingHints(SourceLangId.TH))
+        assertFalse(ReaderBookLanguage.usesPinyin(SourceLangId.TH))
+    }
+
+    @Test
+    fun thaiScriptInsideAnotherBookRoutesToThai() {
+        assertEquals(
+            SourceLangId.TH,
+            ReaderBookLanguage.lookupLanguageFor("สวัสดีครับ", SourceLangId.EN, SourceLangId.JA),
+        )
+        assertEquals(
+            SourceLangId.TH,
+            ReaderBookLanguage.lookupLanguageFor("ภาษาไทย", SourceLangId.JA, SourceLangId.EN),
+        )
+        // Plain Latin text still follows the book language.
+        assertEquals(
+            SourceLangId.EN,
+            ReaderBookLanguage.lookupLanguageFor("hello", SourceLangId.EN, SourceLangId.JA),
+        )
+    }
+
+    @Test
+    fun singlePictureIsNotMangaLikeForOcrDefaults() {
+        // CBZ/ZIP and multi-page image folders start with OCR on; one picture does not.
+        assertTrue(ReaderSettingsDefaults.isMangaLike(com.huabi.lens.reader.BookFormat.ARCHIVE, 1))
+        assertTrue(ReaderSettingsDefaults.isMangaLike(com.huabi.lens.reader.BookFormat.IMAGES, 12))
+        assertFalse(ReaderSettingsDefaults.isMangaLike(com.huabi.lens.reader.BookFormat.IMAGES, 1))
+        assertFalse(ReaderSettingsDefaults.isMangaLike(com.huabi.lens.reader.BookFormat.PDF, 200))
+        assertFalse(ReaderSettingsDefaults.isMangaLike(com.huabi.lens.reader.BookFormat.EPUB, 10))
+        assertFalse(ReaderSettingsDefaults.isMangaLike(com.huabi.lens.reader.BookFormat.TEXT, 1))
     }
 
     @Test

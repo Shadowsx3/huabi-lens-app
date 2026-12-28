@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- คู่มือไวยากรณ์ไทย (โหมดภาษาไทยของ GrammarGuideActivity) -->
+    <string name="grammar_guide_title_thai">คู่มือไวยากรณ์ไทย</string>
+    <string name="grammar_guide_summary_thai">โครงสร้างไวยากรณ์ไทยหลักพร้อมตัวอย่าง ตั้งแต่ระดับเริ่มต้นถึงกลางตอนปลาย</string>
+    <string name="grammar_guide_empty_thai">ไม่มีหัวข้อไวยากรณ์ไทยที่ตรงกับการค้นหาของคุณ</string>
+    <string name="grammar_guide_attribution_thai">คู่มือไวยากรณ์ไทยฉบับเขียนขึ้นเอง ตัวอย่างมีคำอ่านแบบถอดเป็นอักษรโรมัน</string>
+</resources>

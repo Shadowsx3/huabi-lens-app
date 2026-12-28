@@ -284,7 +284,8 @@ object SourceWordLookup {
         val sentenceGrammar = if (
             source == com.huabi.lens.language.SourceLangId.JA ||
             source == com.huabi.lens.language.SourceLangId.ZH ||
-            source == com.huabi.lens.language.SourceLangId.ZH_HANT
+            source == com.huabi.lens.language.SourceLangId.ZH_HANT ||
+            source == SourceLangId.TH
         ) {
             withContext(Dispatchers.IO) {
                 com.huabi.lens.grammar.GrammarDatabase.matchForLanguage(
@@ -300,7 +301,8 @@ object SourceWordLookup {
             val grammar = if (
                 source == com.huabi.lens.language.SourceLangId.JA ||
                 source == com.huabi.lens.language.SourceLangId.ZH ||
-                source == com.huabi.lens.language.SourceLangId.ZH_HANT
+                source == com.huabi.lens.language.SourceLangId.ZH_HANT ||
+                source == SourceLangId.TH
             ) {
                 val notes = if (source == com.huabi.lens.language.SourceLangId.JA) {
                     wordWithGrammar.data.inflectedForms.flatMap { JapaneseGrammar.notesFor(appCtx, it) }

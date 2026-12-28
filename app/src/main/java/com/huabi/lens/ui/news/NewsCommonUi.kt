@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -186,11 +187,13 @@ fun RetroChip(
         selected || fill != null -> if (background.luminance() > 0.52f) retro.text else retro.titleInk
         else -> retro.text
     }
+    val isSelected = selected
     // The tap target is a 44dp-tall transparent box around the compact visual
     // chip, so fingers get a comfortable target without inflating the chrome.
     Box(
         modifier = modifier
             .heightIn(min = 44.dp)
+            .semantics { this.selected = isSelected }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -226,6 +229,7 @@ fun NewsTextField(
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = modifier
+            .heightIn(min = 44.dp)
             .clip(shape)
             .background(retro.panelInset)
             .border(2.dp, retro.ink, shape)
@@ -261,19 +265,22 @@ fun NewsActionButton(
     fill: Color? = null,
     textColor: Color? = null,
     enabled: Boolean = true,
+    fillWidth: Boolean = false,
 ) {
     val retro = LocalRetroStyle.current
     val bg = fill ?: retro.accent
     val fg = textColor ?: retro.accentInk
     Row(
-        modifier = modifier,
+        modifier = if (fillWidth) modifier.fillMaxWidth() else modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         com.huabi.lens.ui.retro.RetroButton(
             onClick = onClick,
             enabled = enabled,
             fill = if (enabled) bg else retro.panelSoft,
-            modifier = Modifier,
+            modifier = Modifier
+                .heightIn(min = 44.dp)
+                .let { if (fillWidth) it.fillMaxWidth() else it },
         ) {
             Text(
                 text = label,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -107,9 +108,11 @@ private fun AskPresetRow(
     onClick: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -119,16 +122,16 @@ private fun AskPresetRow(
                 title,
                 color = retro.text,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 19.sp,
+                fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+                lineHeight = RetroTypography.lineHeightSp(15f, 19f, thai).sp,
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 question,
                 color = retro.textMuted,
                 fontSize = 12.5.sp,
-                lineHeight = 17.sp,
-                maxLines = 1,
+                lineHeight = RetroTypography.lineHeightSp(12.5f, 17f, thai).sp,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

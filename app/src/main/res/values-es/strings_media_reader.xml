@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Guardar imágenes y audio de la voz del dispositivo desde el lector, noticias y emulador (archivo dedicado). -->
+    <string name="media_save_image_done">Imagen guardada</string>
+    <string name="media_save_image_failed">No se pudo guardar la imagen</string>
+    <string name="media_save_audio_done">Audio guardado</string>
+    <string name="media_save_audio_failed">No se pudo guardar el audio</string>
+    <string name="media_save_audio_no_text">No hay texto para guardar como audio</string>
+    <string name="media_save_audio_no_voice">La voz no está disponible para este idioma</string>
+    <string name="media_reader_save_page">Guardar página</string>
+    <string name="media_reader_save_page_image">Guardar imagen de la página</string>
+    <string name="media_reader_save_sentence_audio">Guardar audio de la oración</string>
+    <string name="media_reader_save_word_audio">Guardar audio de la palabra</string>
+    <string name="media_reader_save_audio_short">Guardar audio</string>
+    <string name="media_news_save_article_audio">Guardar audio del artículo</string>
+    <string name="media_news_save_image">Guardar imagen</string>
+    <string name="media_news_save_sentence_short">Guardar</string>
+    <string name="media_news_save_sentence_desc">Guardar audio de la oración %1$d</string>
+    <string name="media_emulator_save_audio">Guardar audio</string>
+    <string name="media_emulator_save_audio_action">Guardar audio</string>
+    <string name="media_emulator_menu_save_audio">Guardar audio de la oración</string>
+    <string name="media_emulator_menu_save_audio_sub">Guarda la línea capturada activa como archivo de audio</string>
+</resources>

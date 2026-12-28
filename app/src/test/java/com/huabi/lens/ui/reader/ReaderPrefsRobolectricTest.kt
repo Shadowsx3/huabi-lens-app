@@ -56,6 +56,20 @@ class ReaderPrefsRobolectricTest {
     }
 
     @Test
+    fun readingTipsSeenFlagPersistsAndCanReset() {
+        val prefs = ReaderPrefs(context())
+        prefs.resetTips()
+        assertFalse(prefs.tipsSeen())
+        prefs.markTipsSeen()
+        assertTrue(prefs.tipsSeen())
+        // A fresh store instance reads the persisted flag.
+        assertTrue(ReaderPrefs(context()).tipsSeen())
+        prefs.resetTips()
+        assertFalse(ReaderPrefs(context()).tipsSeen())
+        prefs.markTipsSeen()
+    }
+
+    @Test
     fun bookmarksToggleAndClearPerBook() {
         val prefs = ReaderPrefs(context())
         val book = "test-book-bookmarks-${System.nanoTime()}"

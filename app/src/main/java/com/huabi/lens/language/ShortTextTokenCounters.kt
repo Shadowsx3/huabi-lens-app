@@ -99,19 +99,39 @@ internal object ShortTextTokenCounters {
     /** Thai newmm trie segmenter. Gated on the TH pack: without it the trie is
      *  empty and the segmenter emits whole non-dictionary runs as ONE segment —
      *  a systematic false "short" (bounded by the char ceiling, but the pack
-     *  gate removes the common case). No name signal exists for Thai (the
-     *  segmenter has no POS); accepted gap. */
+     *  gate removes the common case). A fixture engine carrying a
+     *  [ThaiEngine] segmenter override bypasses the pack gate so the same path
+     *  is testable without an installed pack. No name signal exists for Thai
+     *  (the segmenter has no POS); accepted gap. */
     internal fun thai(ctx: Context): ContentTokenCounter {
-        if (!LanguagePackStore.isInstalled(ctx, SourceLangId.TH)) {
-            return ContentTokenCounter { null }
-        }
         val engine = SourceLanguageEngines.get(ctx, SourceLangId.TH) as? ThaiEngine
             ?: return ContentTokenCounter { null }
-        val profile = SourceLanguageProfiles[SourceLangId.TH]
-        return ContentTokenCounter { text ->
+        if (!engine.hasSegmenterOverride && !LanguagePackStore.isInstalled(ctx, SourceLangId.TH)) {
+            return ContentTokenCounter { null }
+        }
+        return thai(engine.shortTextSegmenter)
+    }
+
+    /**
+     * Pure counting path over any [ThaiSegmenter] (pack-backed or fixture
+     * override). Counts segments that carry at least one Thai consonant (see
+     * [isThaiLookupWorthy]) — NOT `isScriptChar`, which also accepts Thai
+     * digits ๐-๙, `ๆ`, `ฯ` and bare tone marks and would inflate counts for
+     * `ดีๆ` / `๑๒๓`.
+     *
+     * The classifier hands NFKC-folded text (which decomposes SARA AM ำ into
+     * ํ + า) and the OCR text may carry zero-width characters, so the counter
+     * canonicalizes its analysis copy before segmenting; this never affects
+     * the emitted translation text. A throw from the segmenter → null (no
+     * signal), matching the other counters.
+     */
+    internal fun thai(segmenter: ThaiSegmenter): ContentTokenCounter = ContentTokenCounter { text ->
+        val analysis = ThaiTextNormalization.canonicalize(text)
+        if (analysis.isEmpty()) {
+            0
+        } else {
             runCatchingNonCancellable {
-                engine.shortTextSegmenter.segment(text)
-                    .count { seg -> seg.any { !it.isDigit() && profile.isScriptChar(it) } }
+                segmenter.segment(analysis).count(::isThaiLookupWorthy)
             }
         }
     }

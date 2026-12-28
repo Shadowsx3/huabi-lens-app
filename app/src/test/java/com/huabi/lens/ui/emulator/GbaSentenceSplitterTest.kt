@@ -162,6 +162,21 @@ class GbaSentenceSplitterTest {
         assertNull(GbaSentenceSplitter.aggregateTranslation(units.take(2).drop(1)))
         assertEquals("line one line two", GbaSentenceSplitter.translationRequest("line one\nline two", SourceLangId.EN))
         assertEquals("行一 行二".replace(" ", ""), GbaSentenceSplitter.translationRequest("行一\n行二", SourceLangId.JA))
+        // Spaced Korean keeps a space across wrapped OCR lines; Thai joins directly.
+        assertEquals("첫 줄 둘째 줄", GbaSentenceSplitter.translationRequest("첫 줄\n둘째 줄", SourceLangId.KO))
+        assertEquals("สวัสดีครับ", GbaSentenceSplitter.translationRequest("สวัสดี\nครับ", SourceLangId.TH))
+    }
+
+    @Test
+    fun `thai rows split at sentence punctuation and keep rows intact without punctuation`() {
+        val line = "สวัสดีครับ! ยินดีต้อนรับ"
+        val sentences = GbaSentenceSplitter.splitRanges(line)
+            .map { line.substring(it.first, it.last + 1) }
+        assertEquals(listOf("สวัสดีครับ!", "ยินดีต้อนรับ"), sentences)
+        // Thai dialogue often has no terminal punctuation: keep the row whole.
+        val plain = "ฉันกินข้าวกับเพื่อนที่ร้าน"
+        val units = GbaSentenceSplitter.build(listOf(plain), plain)
+        assertEquals(listOf(plain), units.map { it.text })
     }
 
     @Test

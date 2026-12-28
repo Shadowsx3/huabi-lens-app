@@ -125,6 +125,24 @@ class GrammarMatcherPrecisionTest {
     }
 
     @Test
+    fun corpusAuditRegressionsForBaRashiiTeIruAndExperience() {
+        // 〜ば missed godan -u and -gu verbs (買えば, 急げば) because the
+        // e-row class omitted え and げ. Synthetic short sentences stand in
+        // for the public-domain Aozora corpus examples that exposed it.
+        assertFinds("彼は買えば安いと言った。", "ば")
+        assertFinds("急げばまだ間に合う。", "ば")
+        // The widened えば class must not treat 例えば / たとえば as a verb
+        // conditional.
+        assertAvoids("例えばそうだ。", "ば")
+        assertAvoids("たとえばそうだ。", "ば")
+        assertFinds("雨が降るらしい。", "らしい")
+        assertFinds("彼は一度も行ったことがない。", "たことがある")
+        assertFinds("彼女は立っていて本を読んでいる。", "ている")
+        assertFinds("子供が泣いていて困った。", "ている")
+        assertFinds("食べてみたい。", "てみる")
+    }
+
+    @Test
     fun precisionAgainstUnrelatedWordsAndLookalikeEndings() {
         // 〜かな must not fire inside negatives, なきゃ, adjectives or かなり.
         assertAvoids("行かなきゃ。", "かな")

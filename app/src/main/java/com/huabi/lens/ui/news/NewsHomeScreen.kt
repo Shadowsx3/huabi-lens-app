@@ -64,11 +64,13 @@ import com.huabi.lens.ui.retro.RetroAlertDialog
 import com.huabi.lens.ui.retro.RetroDialogWindow
 import com.huabi.lens.ui.retro.RetroInputField
 import com.huabi.lens.ui.retro.RetroLed
+import com.huabi.lens.ui.retro.RetroTypography
 import com.huabi.lens.ui.retro.RetroWallpaper
 import com.huabi.lens.ui.retro.RetroWindow
 import com.huabi.lens.ui.retro.WindowControls
 import com.huabi.lens.ui.retro.RetroStyle
 import com.huabi.lens.ui.retro.RetroSupportButton
+import com.huabi.lens.ui.retro.isRetroThaiLocale
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -218,6 +220,8 @@ fun NewsHomeScreen(
 @Composable
 private fun NewsHeader(state: NewsUiState, onRefresh: () -> Unit) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
+    val loading = state.syncLoading()
     RetroWindow(
         titleBarColor = retro.titleTeal,
         modifier = Modifier
@@ -230,8 +234,9 @@ private fun NewsHeader(state: NewsUiState, onRefresh: () -> Unit) {
                 text = stringResource(R.string.news_kicker).uppercase(),
                 color = retro.titleInk,
                 fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.2.sp,
+                fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                lineHeight = RetroTypography.lineHeightSp(10f, 14f, thai).sp,
+                letterSpacing = RetroTypography.titleLetterSpacingSp(1.2f, thai).sp,
                 modifier = Modifier.weight(1f),
             )
             WindowControls(color = retro.titleInk.copy(alpha = 0.85f))
@@ -243,16 +248,16 @@ private fun NewsHeader(state: NewsUiState, onRefresh: () -> Unit) {
                         text = stringResource(R.string.news_title),
                         color = retro.text,
                         fontSize = 22.sp,
-                        fontWeight = FontWeight.Black,
-                        lineHeight = 26.sp,
+                        fontWeight = RetroTypography.weight(FontWeight.Black, thai),
+                        lineHeight = RetroTypography.lineHeightSp(22f, 26f, thai).sp,
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
                     RetroIconTextButton(
                         glyph = "↻",
                         onClick = onRefresh,
-                        enabled = !state.refreshing,
-                        fill = if (state.refreshing) retro.panelSoft else retro.titleYellow,
+                        enabled = !loading,
+                        fill = if (loading) retro.panelSoft else retro.titleYellow,
                         contentDescription = stringResource(R.string.news_refresh),
                     )
                 }
@@ -261,14 +266,14 @@ private fun NewsHeader(state: NewsUiState, onRefresh: () -> Unit) {
                     text = stringResource(R.string.news_subtitle),
                     color = retro.textMuted,
                     fontSize = 12.sp,
-                    lineHeight = 16.sp,
+                    lineHeight = RetroTypography.lineHeightSp(12f, 16f, thai).sp,
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RetroLed(active = state.syncLoading(), modifier = Modifier.size(13.dp))
+                    RetroLed(active = loading, modifier = Modifier.size(13.dp))
                     Spacer(Modifier.width(6.dp))
                     val status = when {
-                        state.syncLoading() -> stringResource(R.string.news_syncing)
+                        loading -> stringResource(R.string.news_syncing)
                         state.latestUpdated() != null -> stringResource(R.string.news_updated, formatShortDate(state.latestUpdated()))
                         else -> stringResource(R.string.news_not_synced)
                     }
@@ -276,8 +281,8 @@ private fun NewsHeader(state: NewsUiState, onRefresh: () -> Unit) {
                         text = status,
                         color = retro.textMuted,
                         fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = FontWeight.Bold,
+                        lineHeight = RetroTypography.lineHeightSp(11f, 14f, thai).sp,
+                        fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
                         modifier = Modifier.weight(1f),
                     )
                     if (state.sources.isNotEmpty()) {
@@ -285,8 +290,8 @@ private fun NewsHeader(state: NewsUiState, onRefresh: () -> Unit) {
                             text = stringResource(R.string.news_sources_ready, state.syncedSourceCount(), state.sources.size),
                             color = retro.textHint,
                             fontSize = 11.sp,
-                            lineHeight = 14.sp,
-                            fontWeight = FontWeight.Bold,
+                            lineHeight = RetroTypography.lineHeightSp(11f, 14f, thai).sp,
+                            fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
                         )
                     }
                 }
@@ -395,13 +400,16 @@ private fun SourceChips(
                 )
             }
         }
-        if (selectedSource != null && selectedSource.levelNote.isNotBlank()) {
-            Text(
-                text = stringResource(R.string.news_source_level_note, selectedSource.levelNote, selectedSource.language.uppercase()),
-                color = retro.textHint,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-            )
+        if (selectedSource != null) {
+            val levelNote = NewsSources.displayLevelNote(selectedSource)
+            if (levelNote.isNotBlank()) {
+                Text(
+                    text = stringResource(R.string.news_source_level_note, levelNote, selectedSource.language.uppercase()),
+                    color = retro.textHint,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
     val sourceToRemove = pendingRemove
@@ -763,24 +771,31 @@ private fun FeedPager(
     onLoadMore: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     if (window.pageCount > 1) {
-        Row(
+        // Page label and full-width stacked buttons so long localized labels
+        // (Spanish "Página anterior/siguiente", Thai) and large font scales
+        // never squeeze or clip a button in a single row.
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Text(
+                text = stringResource(R.string.news_page_of, window.page + 1, window.pageCount),
+                color = retro.text,
+                fontSize = 11.sp,
+                lineHeight = RetroTypography.lineHeightSp(11f, 14f, thai).sp,
+                fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+            )
             NewsActionButton(
                 label = stringResource(R.string.news_page_prev),
                 onClick = onPrevPage,
                 enabled = window.hasPrevious,
                 fill = retro.panelSoft,
                 textColor = retro.text,
-            )
-            Text(
-                text = stringResource(R.string.news_page_of, window.page + 1, window.pageCount),
-                color = retro.text,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                fillWidth = true,
+                modifier = Modifier.fillMaxWidth(),
             )
             NewsActionButton(
                 label = stringResource(R.string.news_page_next),
@@ -788,6 +803,8 @@ private fun FeedPager(
                 enabled = window.hasNext,
                 fill = retro.panelSoft,
                 textColor = retro.text,
+                fillWidth = true,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -823,7 +840,7 @@ private fun DayHeader(label: String) {
 /** JLPT wording only when every visible feed is Japanese; other languages get the neutral note. */
 @Composable
 private fun levelLegend(state: NewsUiState): String = stringResource(
-    if (state.sources.all { it.language.trim().lowercase().startsWith("ja") }) {
+    if (state.sources.isNotEmpty() && state.sources.all { it.language.trim().lowercase().startsWith("ja") }) {
         R.string.news_legend_estimate
     } else {
         R.string.news_legend_estimate_plain
@@ -881,6 +898,7 @@ private fun StatPill(text: String) {
 @Composable
 private fun ContinueCard(article: NewsArticle, progress: ArticleProgress, onClick: () -> Unit) {
     val retro = LocalRetroStyle.current
+    val thaiContent = isRetroThaiLocale() || NewsLanguages.isThai(article.language)
     RetroWindow(
         titleBarColor = retro.titleYellow,
         modifier = Modifier
@@ -910,8 +928,8 @@ private fun ContinueCard(article: NewsArticle, progress: ArticleProgress, onClic
                     text = article.title,
                     color = retro.text,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    lineHeight = 19.sp,
+                    fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thaiContent),
+                    lineHeight = RetroTypography.lineHeightSp(14f, 19f, thaiContent).sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1014,12 +1032,14 @@ private fun ArticleCard(
         shadow = 3.dp,
         corner = 14.dp,
         titleBar = {
+            val thaiBar = isRetroThaiLocale() || NewsLanguages.isThai(article.language)
             Text(
                 text = article.sourceName.uppercase(),
                 color = retro.titleInk,
                 fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.7.sp,
+                fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thaiBar),
+                lineHeight = RetroTypography.lineHeightSp(10f, 14f, thaiBar).sp,
+                letterSpacing = RetroTypography.titleLetterSpacingSp(0.7f, thaiBar).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -1051,13 +1071,14 @@ private fun ArticleCard(
                     )
                     Spacer(Modifier.width(10.dp))
                 }
+                val thaiContent = isRetroThaiLocale() || NewsLanguages.isThai(article.language)
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = article.title,
                         color = retro.text,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        lineHeight = 20.sp,
+                        fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thaiContent),
+                        lineHeight = RetroTypography.lineHeightSp(15f, 20f, thaiContent).sp,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1067,7 +1088,7 @@ private fun ArticleCard(
                             text = article.summary,
                             color = retro.textMuted,
                             fontSize = 12.sp,
-                            lineHeight = 16.sp,
+                            lineHeight = RetroTypography.lineHeightSp(12f, 16f, thaiContent).sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1151,10 +1172,10 @@ private fun ArticleCard(
     )
 }
 
-private fun levelFill(level: String, retro: RetroStyle): Color = when (level.uppercase()) {
-    "N5", "N4", "HSK 1", "HSK 2" -> retro.titleTeal
-    "N3", "HSK 3", "HSK 4" -> retro.titleYellow
-    else -> retro.titleBerry
+private fun levelFill(level: String, retro: RetroStyle): Color = when (newsLevelBand(level)) {
+    NewsLevelBand.FOUNDATION -> retro.titleTeal
+    NewsLevelBand.INTERMEDIATE -> retro.titleYellow
+    NewsLevelBand.ADVANCED -> retro.titleBerry
 }
 
 @Composable
@@ -1196,7 +1217,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.savedSectionContent(
         }
         return
     }
-    if (state.saved.any { !it.hasBody }) {
+    if (state.hasSavedNeedingDownload()) {
         item(key = "saved_hint") {
             Text(
                 text = stringResource(R.string.news_saved_download_hint),
@@ -1269,6 +1290,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.wordsSectionContent(
 @Composable
 private fun SavedWordCard(word: SavedWord, onRemove: () -> Unit) {
     val retro = LocalRetroStyle.current
+    val thaiContent = isRetroThaiLocale() || NewsLanguages.isThai(word.language)
     RetroWindow(
         titleBarColor = retro.titleTeal,
         modifier = Modifier.fillMaxWidth(),
@@ -1303,8 +1325,8 @@ private fun SavedWordCard(word: SavedWord, onRemove: () -> Unit) {
                         text = word.meaning,
                         color = retro.text,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 18.sp,
+                        fontWeight = RetroTypography.weight(FontWeight.SemiBold, thaiContent),
+                        lineHeight = RetroTypography.lineHeightSp(13f, 18f, thaiContent).sp,
                     )
                     Spacer(Modifier.height(4.dp))
                 }
@@ -1313,7 +1335,7 @@ private fun SavedWordCard(word: SavedWord, onRemove: () -> Unit) {
                         text = "“" + word.sentence + "”",
                         color = retro.textMuted,
                         fontSize = 12.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = RetroTypography.lineHeightSp(12f, 17f, thaiContent).sp,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1422,11 +1444,12 @@ private fun OfflineSummaryCard(
         },
         content = {
             Column(Modifier.padding(10.dp)) {
+                val thai = isRetroThaiLocale()
                 Text(
                     text = stringResource(R.string.news_offline_intro),
                     color = retro.text,
                     fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = RetroTypography.lineHeightSp(12f, 17f, thai).sp,
                 )
                 Spacer(Modifier.height(8.dp))
                 OfflineStatRow(
@@ -1465,14 +1488,15 @@ private fun OfflineSummaryCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val downloadableMissing = state.offlineDownloadableCount()
                     NewsActionButton(
                         label = if (state.downloadingSaved) {
                             stringResource(R.string.news_downloading)
                         } else {
-                            stringResource(R.string.news_offline_download_saved, info.savedArticlesMissingBody)
+                            stringResource(R.string.news_offline_download_saved, downloadableMissing)
                         },
                         onClick = onDownloadAllSaved,
-                        enabled = !state.downloadingSaved && info.savedArticlesMissingBody > 0,
+                        enabled = !state.downloadingSaved && downloadableMissing > 0,
                         fill = retro.titleYellow,
                         textColor = retro.titleInk,
                     )
@@ -1552,8 +1576,9 @@ private fun OfflineSavedRow(
     onDownload: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
-    val isEasy = state.sources.firstOrNull { it.id == article.sourceId }?.isEasy ?: (article.sourceId == NewsSources.NHK_EASY_ID)
+    val isEasy = state.isOfflineDownloadable(article)
     val needsDownload = !article.hasBody && isEasy
+    val thaiContent = isRetroThaiLocale() || NewsLanguages.isThai(article.language)
     RetroWindow(
         titleBarColor = if (needsDownload) retro.titleOrange else retro.titleYellow,
         modifier = Modifier.fillMaxWidth(),
@@ -1578,8 +1603,8 @@ private fun OfflineSavedRow(
                     text = article.title,
                     color = retro.text,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    lineHeight = 19.sp,
+                    fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thaiContent),
+                    lineHeight = RetroTypography.lineHeightSp(14f, 19f, thaiContent).sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable(role = Role.Button, onClick = onOpen),
@@ -1591,7 +1616,10 @@ private fun OfflineSavedRow(
                 ) {
                     if (article.hasBody) {
                         RetroPill(stringResource(R.string.news_offline_ready), fill = retro.panelSoft, textColor = retro.textMuted)
-                    } else {
+                    } else if (isEasy) {
+                        // RSS/custom-feed items cannot be fetched from the
+                        // publisher page; only easy-source articles show the
+                        // actionable "Needs download" state.
                         RetroPill(stringResource(R.string.news_offline_missing), fill = retro.titleOrange, textColor = retro.titleInk)
                     }
                     if (needsDownload) {
@@ -1726,7 +1754,7 @@ private fun AddSourceDialog(
             onImeAction = { submit() },
         )
         // Feed language drives tokenizer/pinyin hints, lookup and read-aloud;
-        // custom Chinese, Korean and English feeds need to select their language here.
+        // custom Chinese, Korean, Thai and English feeds select their language here.
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1739,6 +1767,7 @@ private fun AddSourceDialog(
                     "zh-Hant" -> stringResource(R.string.reader_language_zh_hant)
                     "ko" -> stringResource(R.string.reader_language_ko)
                     "en" -> stringResource(R.string.reader_language_en)
+                    "th" -> stringResource(R.string.reader_language_th)
                     else -> code
                 }
                 RetroChip(

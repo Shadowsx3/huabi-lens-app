@@ -199,7 +199,7 @@ object GbaTextAnalyzer {
 
     private val OCR_LANGUAGES = listOf(
         SourceLangId.JA, SourceLangId.ZH, SourceLangId.ZH_HANT, SourceLangId.KO,
-        SourceLangId.EN,
+        SourceLangId.TH, SourceLangId.EN,
     )
 
     /**
@@ -546,6 +546,7 @@ object GbaTextAnalyzer {
         add(SourceLangId.JA)
         add(SourceLangId.ZH)
         add(SourceLangId.KO)
+        add(SourceLangId.TH)
         add(SourceLangId.EN)
         return out
     }
@@ -554,6 +555,7 @@ object GbaTextAnalyzer {
         val kana: Int,
         val hangul: Int,
         val hanzi: Int,
+        val thai: Int,
         val latin: Int,
         val other: Int,
     ) {
@@ -569,6 +571,7 @@ object GbaTextAnalyzer {
         var kana = 0
         var hangul = 0
         var hanzi = 0
+        var thai = 0
         var latin = 0
         var other = 0
         var i = 0
@@ -579,11 +582,12 @@ object GbaTextAnalyzer {
                 isKanaCp(cp) -> kana++
                 isHangulCp(cp) -> hangul++
                 isHanziCp(cp) -> hanzi++
+                isThaiCp(cp) -> thai++
                 isLatinCp(cp) -> latin++
                 Character.isLetter(cp) -> other++
             }
         }
-        return ScriptCounts(kana, hangul, hanzi, latin, other)
+        return ScriptCounts(kana, hangul, hanzi, thai, latin, other)
     }
 
     /**
@@ -605,6 +609,12 @@ object GbaTextAnalyzer {
             SourceLangId.ZH ->
                 if (s.hanzi > 0 && s.kana == 0 && s.hangul == 0 && looksSimplifiedChinese(candidate.text)) {
                     SourceLangId.ZH
+                } else null
+            SourceLangId.TH ->
+                if (s.thai > 0 && s.kana == 0 && s.hangul == 0 && s.hanzi == 0 &&
+                    s.thai * 2 >= s.latin
+                ) {
+                    SourceLangId.TH
                 } else null
             else -> null
         }
@@ -672,6 +682,18 @@ object GbaTextAnalyzer {
             return AutoOcrChoice(resolved ?: SourceLangId.KO, hangulEntry.index)
         }
 
+        // 2b. Thai script from the Thai OCR pass: Thai's combining vowels and
+        // tone marks cannot come from the CJK or Latin passes, so any Thai
+        // reading that dominates its line wins before the Hanzi/Latin rules.
+        val thaiEntry = entries.filter {
+            it.candidate.language == SourceLangId.TH &&
+                it.s.thai > 0 && it.s.kana == 0 && it.s.hangul == 0 && it.s.hanzi == 0 &&
+                it.s.thai * 2 >= it.s.latin
+        }.maxByOrNull { it.s.thai }
+        if (thaiEntry != null) {
+            return AutoOcrChoice(SourceLangId.TH, thaiEntry.index)
+        }
+
         // 3. Hanzi-only text: Japanese kanji vs Simplified/Traditional Chinese.
         val hanziEntries = entries.filter { it.s.hanzi > 0 && it.s.kana == 0 && it.s.hangul == 0 }
         if (hanziEntries.isNotEmpty()) {
@@ -729,7 +751,7 @@ object GbaTextAnalyzer {
         }
 
         // 4. Latin-only text is English, preferring the Latin OCR pass.
-        val latinEntries = entries.filter { it.s.latin > 0 && it.s.cjk == 0 }
+        val latinEntries = entries.filter { it.s.latin > 0 && it.s.cjk == 0 && it.s.thai == 0 }
         if (latinEntries.isNotEmpty()) {
             val chosen = latinEntries.filter { it.candidate.language == SourceLangId.EN }
                 .maxByOrNull { it.s.latin }
@@ -744,7 +766,8 @@ object GbaTextAnalyzer {
                 SourceLangId.KO -> s.hangul * 3f - s.kana * 2f + s.latin * 0.2f
                 SourceLangId.JA -> s.kana * 3f + s.hanzi * 0.5f - s.hangul * 2f + s.latin * 0.2f
                 SourceLangId.ZH -> s.hanzi * 2f - s.kana * 2f - s.hangul * 2f + s.latin * 0.2f
-                else -> s.latin * 1.5f - s.kana - s.hangul - s.hanzi
+                SourceLangId.TH -> s.thai * 3f - s.kana * 2f - s.hangul * 2f - s.hanzi * 2f + s.latin * 0.2f
+                else -> s.latin * 1.5f - s.kana - s.hangul - s.hanzi - s.thai
             }
         } ?: return null
         val resolved = resolveOcrLanguage(
@@ -1365,14 +1388,20 @@ object GbaTextAnalyzer {
         val kana = s.kana
         val hangul = s.hangul
         val hanzi = s.hanzi
+        val thai = s.thai
         val latin = s.latin
         val cjk = s.cjk
-        if (cjk == 0 && latin == 0 && s.other == 0) return null
+        if (cjk == 0 && latin == 0 && thai == 0 && s.other == 0) return null
         // Hangul is a strong Korean signal even in mixed UI rows such as
         // "HP 회복", "ATK 50 힘" or "Exp 50 획득": a Latin stat label must not
         // flip the line to English while Korean syllables are present.
         if (hangul > 0 && kana == 0 && hanzi == 0) return SourceLangId.KO
         if (hangul > 0 && hangul * 2 >= latin) return SourceLangId.KO
+        // Thai works the same way for mixed Thai/Latin UI rows. Thai letters
+        // are never Hanzi, so check before the Hanzi-only fallback.
+        if (thai > 0 && kana == 0 && hangul == 0 && hanzi == 0 && thai * 2 >= latin) {
+            return SourceLangId.TH
+        }
         // Kana beats a Latin tie (HP 回復); a strict Latin majority still wins
         // for English labels with a stray CJK glyph (Save セーブ).
         if (kana > 0 && latin <= cjk) return SourceLangId.JA
@@ -1435,7 +1464,11 @@ object GbaTextAnalyzer {
         val lines = text.lines()
         val kept = lines.filterNot(::looksLikeLatinFurniture)
         if (kept.size == lines.size) return text
-        val hasCjk = kept.any { line -> line.any { c -> isKanaCp(c.code) || isHangulCp(c.code) || isHanziCp(c.code) } }
+        val hasCjk = kept.any { line ->
+            line.any { c ->
+                isKanaCp(c.code) || isHangulCp(c.code) || isHanziCp(c.code) || isThaiCp(c.code)
+            }
+        }
         return if (hasCjk) kept.joinToString("\n") else text
     }
 
@@ -1450,6 +1483,8 @@ object GbaTextAnalyzer {
         cp in 0x3400..0x4DBF || cp in 0x4E00..0x9FFF || cp in 0xF900..0xFAFF ||
             cp in 0x20000..0x2A6DF || cp in 0x2A700..0x2EBEF || cp in 0x30000..0x323AF ||
             cp == 0x3007
+
+    private fun isThaiCp(cp: Int): Boolean = GbaLanguageDetector.isThaiLetter(cp)
 
     private fun isLatinCp(cp: Int): Boolean =
         cp in 'A'.code..'Z'.code || cp in 'a'.code..'z'.code ||
@@ -2029,6 +2064,7 @@ object GbaTextAnalyzer {
         val matches = Regex(
             "[\\u3040-\\u30FF\\u4E00-\\u9FFF\\u3400-\\u4DBF\\uF900-\\uFAFF\\u3007" +
                 "\\uAC00-\\uD7A3\\u1100-\\u11FF\\u3130-\\u318F]+|" +
+                "[\\u0E00-\\u0E7F]+|" +
                 "[A-Za-z\\u00C0-\\u024F]+(?:['\\u2019][A-Za-z\\u00C0-\\u024F]+)*",
         ).findAll(text)
         return matches.mapIndexedNotNull { index, match ->
@@ -2036,8 +2072,11 @@ object GbaTextAnalyzer {
             if (surface.isEmpty()) null
             else {
                 val hangul = surface.any(::isHangul)
+                val thai = surface.any { it in '\u0E00'..'\u0E7F' }
                 val reading = if (hangul) KoreanRomanizer.romanize(surface) else ""
-                val key = if (hangul) surface
+                // Thai has no case and its lookup form is the surface itself
+                // (the Thai engine segments by dictionary, not whitespace).
+                val key = if (hangul || thai) surface
                 else com.huabi.lens.language.LatinEngine.normalizeLatinLookupKey(surface).lowercase()
                 Token(index, surface, key, reading)
             }
@@ -2167,11 +2206,14 @@ object GbaTextAnalyzer {
     /**
      * Convert a grammar point to the emulator's display model, keeping the
      * readings the UI shows when a note is tapped: pinyin for Chinese patterns
-     * and examples, and furigana-like readings for Japanese examples.
+     * and examples, Thai romanization for Thai patterns and examples (stored in
+     * the shared [GrammarPoint.romaji] and [GrammarExample.pinyin] slots), and
+     * furigana-like readings for Japanese examples.
      */
     internal fun grammarNoteFrom(point: GrammarPoint): GbaGrammarNote {
         val chinese = point.language == "zh"
-        val patternReading = if (chinese) {
+        val thai = point.language == "th" || point.langTag == "th"
+        val patternReading = if (chinese || thai) {
             point.romaji.ifBlank { point.reading }
         } else {
             point.reading.ifBlank { point.romaji }
@@ -2184,10 +2226,12 @@ object GbaTextAnalyzer {
             formation = point.formation.trim(),
             notes = point.notes.trim(),
             examples = point.examples.map { example ->
-                val reading = if (chinese) {
-                    example.pinyin.ifBlank { example.furigana }.trim()
-                } else {
-                    furiganaMarkupToReading(example.furigana).trim().let { text ->
+                val reading = when {
+                    // Thai examples carry their romanization in the pinyin
+                    // slot; never run Japanese furigana markup over them.
+                    thai -> example.pinyin.trim()
+                    chinese -> example.pinyin.ifBlank { example.furigana }.trim()
+                    else -> furiganaMarkupToReading(example.furigana).trim().let { text ->
                         if (text == example.ja.trim()) "" else text
                     }
                 }

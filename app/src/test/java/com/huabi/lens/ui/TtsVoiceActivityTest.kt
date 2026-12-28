@@ -725,8 +725,10 @@ class TtsVoiceActivityTest {
 
     private fun TtsVoiceActivity.autoPlayOnWords(): Boolean = uiState.autoPlayWords
     private fun TtsVoiceActivity.autoPlayOnOriginal(): Boolean = uiState.autoPlayOriginal
+    private fun TtsVoiceActivity.readSentenceOnTap(): Boolean = uiState.readSentenceOnTap
     private fun TtsVoiceActivity.tapAutoPlayWords() = setAutoPlayWords(!uiState.autoPlayWords)
     private fun TtsVoiceActivity.tapAutoPlayOriginal() = setAutoPlayOriginal(!uiState.autoPlayOriginal)
+    private fun TtsVoiceActivity.tapReadSentenceOnTap() = setReadSentenceOnTap(!uiState.readSentenceOnTap)
 
     @Test fun `the two Play automatically switches are off until flipped, and each is saved by its own tap with no Save`() {
         val page = open()
@@ -752,5 +754,22 @@ class TtsVoiceActivityTest {
         again.tapAutoPlayWords()
         assertFalse("off is saved the same way", prefs.autoPlayWords)
         assertTrue(prefs.autoPlayOriginal)
+    }
+
+    @Test fun `Read sentence on tap is on by default and is saved independently`() {
+        val page = open()
+        assertTrue("sentence-on-tap is on on a new install", page.readSentenceOnTap())
+        assertTrue(prefs.readSentenceOnTap)
+
+        page.tapReadSentenceOnTap()
+        assertFalse("saved by its own tap with no Save", prefs.readSentenceOnTap)
+        assertFalse("the other automatic rows stay off", prefs.autoPlayWords || prefs.autoPlayOriginal)
+
+        page.finish()
+        val again = open()
+        assertFalse("off is kept when the page reopens", again.readSentenceOnTap())
+
+        again.tapReadSentenceOnTap()
+        assertTrue(prefs.readSentenceOnTap)
     }
 }

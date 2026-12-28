@@ -1084,7 +1084,7 @@ private fun OcrProfileEditorDialog(
         },
     ) {
         Column(
-            Modifier.fillMaxWidth().heightIn(max = maxEditorHeight).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(

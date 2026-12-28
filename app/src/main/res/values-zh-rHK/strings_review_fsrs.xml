@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_fsrs_scheduling">複習安排</string>
+    <string name="review_fsrs_summary_fsrs">FSRS-7 · 目標記憶 %1$d%%</string>
+    <string name="review_fsrs_summary_classic">經典安排</string>
+    <string name="review_fsrs_title">複習安排</string>
+    <string name="review_fsrs_intro">FSRS-7 根據你可能遺忘的時間來安排複習，使用在此裝置上計算的官方最佳化權重。</string>
+    <string name="review_fsrs_enable">使用 FSRS-7 安排複習</string>
+    <string name="review_fsrs_disable_hint">關閉後，卡片將使用經典間隔安排。</string>
+    <string name="review_fsrs_retention">目標記憶率</string>
+    <string name="review_fsrs_retention_value">%1$d%%</string>
+    <string name="review_fsrs_retention_hint">目標越高，間隔越短，複習次數越多。</string>
+    <string name="review_fsrs_fuzz">稍微分散間隔</string>
+    <string name="review_fsrs_fuzz_hint">為 2.5 天及以上的間隔加入固定的小幅偏移，避免卡片全部堆在同一天。</string>
+    <string name="review_fsrs_show_intervals">在評分按鈕上顯示下次間隔</string>
+    <string name="review_fsrs_weights">權重</string>
+    <string name="review_fsrs_weights_default">官方最佳化參數</string>
+    <string name="review_fsrs_weights_custom">根據 %1$d 次複習個人化</string>
+    <string name="review_fsrs_optimize">最佳化權重</string>
+    <string name="review_fsrs_optimizing">正在擬合權重...</string>
+    <string name="review_fsrs_optimize_hint">至少需要 30 次複習，當中包含一些遺忘。僅使用此裝置上的複習記錄。</string>
+    <string name="review_fsrs_optimize_done">已根據 %1$d 次複習更新權重。</string>
+    <string name="review_fsrs_optimize_insufficient">複習記錄還不夠：目前 %1$d 次，需要 %2$d 次。</string>
+    <string name="review_fsrs_optimize_kept">你的記錄未能改善官方權重，因此保持不變。</string>
+    <string name="review_fsrs_optimize_failed">無法根據這些記錄擬合權重。</string>
+    <string name="review_fsrs_reset_weights">恢復官方權重</string>
+    <string name="review_fsrs_reset_done">已恢復官方權重。</string>
+    <string name="review_fsrs_reviews_available">%2$d 張卡片共 %1$d 次複習</string>
+    <string name="review_fsrs_close">完成</string>
+    <string name="review_grade_failed">無法儲存此評分，請重試。</string>
+    <string name="review_hours">%1$d 小時</string>
+</resources>

@@ -907,11 +907,19 @@ object GbaLibraryStore {
         val theme = GbaControlTheme.entries.firstOrNull { it.name == themeName } ?: defaults.controlTheme
         val filterName = obj.optNullableString("videoFilter")
         val filter = GbaVideoFilter.entries.firstOrNull { it.name == filterName } ?: defaults.videoFilter
+        val bindings = LinkedHashMap<String, String>()
+        obj.optJSONObject("controllerBindings")?.let { bindingObj ->
+            for (key in bindingObj.keys()) {
+                val value = bindingObj.optNullableString(key) ?: continue
+                bindings[key] = value
+            }
+        }
         return GbaSettings(
             controlTheme = theme,
             videoFilter = filter,
             haptics = obj.optBoolean("haptics", defaults.haptics),
             sound = obj.optBoolean("sound", defaults.sound),
+            controllerBindings = GbaControllerKeymap.sanitize(bindings),
         )
     }
 
@@ -982,13 +990,18 @@ object GbaLibraryStore {
         val root = JSONObject()
         root.put("version", LIBRARY_VERSION)
         val s = state.settings
+        val bindings = JSONObject()
+        for ((key, value) in GbaControllerKeymap.sanitize(s.controllerBindings)) {
+            bindings.put(key, value)
+        }
         root.put(
             "settings",
             JSONObject()
                 .put("controlTheme", s.controlTheme.name)
                 .put("videoFilter", s.videoFilter.name)
                 .put("haptics", s.haptics)
-                .put("sound", s.sound),
+                .put("sound", s.sound)
+                .put("controllerBindings", bindings),
         )
         val roms = JSONArray()
         for (record in state.records.values) {

@@ -261,17 +261,28 @@ internal object ConjugationSteps {
                 )
                 if (auxSurface != potential) {
                     val title = when {
+                        auxSurface.endsWith("ませんでした") -> "Polite past negative"
                         auxSurface.endsWith("ませんか") || auxSurface.endsWith("ません") -> "Polite negative / request"
+                        auxSurface.endsWith("ました") -> "Polite past"
                         auxSurface.endsWith("ますか") || auxSurface.endsWith("ます") -> "Polite form"
+                        auxSurface.endsWith("たくなかった") || auxSurface.endsWith("たかった") ||
+                            auxSurface.endsWith("たくない") || auxSurface.endsWith("たく") ||
+                            auxSurface.endsWith("たい") -> "たい-form of the helper"
                         auxSurface.endsWith("ない") || auxSurface.endsWith("なかった") -> "Negative"
                         auxSurface.endsWith("れば") || auxSurface.endsWith("りゃ") -> "Conditional ば"
                         else -> "Conjugate the helper"
                     }
                     val note = when (title) {
+                        "Polite past negative" ->
+                            "The potential helper takes polite past negative ませんでした: could not receive the favor / could not have someone do it."
                         "Polite negative / request" ->
                             "The potential helper is in its polite negative ません. In a question (ませんか) it asks \"could you ...?\" politely."
+                        "Polite past" ->
+                            "The potential helper takes polite past ました: could receive the favor (past)."
                         "Polite form" ->
                             "The potential helper takes polite ます; か makes it a request question (\"could you ...?\")."
+                        "たい-form of the helper" ->
+                            "The potential helper takes たい (want to): もらえる → もらえたい / いただける → いただけたい."
                         "Negative" -> "The potential helper is negative: ない = cannot receive the favor."
                         "Conditional ば" -> "The potential helper takes the ば conditional: れば = if ... can."
                         else -> "The helper is conjugated to \"${auxSurface}\" in the text."
@@ -429,7 +440,9 @@ internal object ConjugationSteps {
         if (!surface.startsWith(prefix)) return null
         val tail = surface.substring(prefix.length)
         val tails = listOf("よくなかった", "よくない", "よくて", "よかった", "よければ", "よさそう", "よすぎる", "よく", "よ")
-        if (tail !in tails) return null
+        val politeTail = if (tail.endsWith("です") && tail.removeSuffix("です") in tails) tail.removeSuffix("です") else null
+        val coreTail = politeTail ?: tail
+        if (coreTail !in tails) return null
         val r = kataToHira(reading.trim().ifEmpty { b })
         if (!r.endsWith("いい")) return null
         val kanaPrefix = r.dropLast(2)
@@ -441,7 +454,7 @@ internal object ConjugationSteps {
             "Change いい to よ", prefix + "よ", kanaPrefix + "よ",
             "いい is irregular: before endings its stem changes to よ (いい → よく / よかった / よくない).", null,
         )
-        val info: Triple<String, String, String?> = when (tail) {
+        val info: Triple<String, String, String?> = when (coreTail) {
             "よかった" -> Triple("Past tense", "かった is the past ending of an i-adjective: よかった = was good.", "〜かった")
             "よくない" -> Triple("Negative", "ない makes the i-adjective negative: よくない = is not good.", "〜ない")
             "よくなかった" -> Triple(
@@ -458,7 +471,10 @@ internal object ConjugationSteps {
             "よく" -> Triple("Adverbial く-form", "く turns the i-adjective into an adverb: よく = well / often.", null)
             else -> Triple("Form in the text", "This is a form of the irregular adjective いい.", null)
         }
-        add(info.first, prefix + tail, kanaPrefix + tail, info.second, info.third)
+        add(info.first, prefix + coreTail, kanaPrefix + coreTail, info.second, info.third)
+        if (politeTail != null) {
+            add("Polite form", prefix + tail, kanaPrefix + tail, "です makes the form polite.", "〜です")
+        }
         return steps
     }
 
@@ -492,9 +508,17 @@ internal object ConjugationSteps {
             }
             isIAdj -> {
                 if (!b.endsWith("い") || !r.endsWith("い")) return null
-                stemKanji = b.dropLast(1)
-                stemKana = r.dropLast(1)
-                stemNote = "i-adjective: drop い before そう (おいしい → おいしそう). いい is irregular: よさそう."
+                if (b.endsWith("いい") && r.endsWith("いい")) {
+                    // いい / かっこいい is irregular before そう: the stem is
+                    // よさ, not い (いい → よさそう, かっこいい → かっこよさそう).
+                    stemKanji = b.dropLast(2) + "よさ"
+                    stemKana = r.dropLast(2) + "よさ"
+                    stemNote = "いい is irregular before そう: its stem is よさ (いい → よさそう, かっこいい → かっこよさそう)."
+                } else {
+                    stemKanji = b.dropLast(1)
+                    stemKana = r.dropLast(1)
+                    stemNote = "i-adjective: drop い before そう (おいしい → おいしそう). いい is irregular: よさそう."
+                }
             }
             isNaAdj -> {
                 stemKanji = b
@@ -540,6 +564,7 @@ internal object ConjugationSteps {
         )
         if (tail.isNotEmpty()) {
             val info: Triple<String, String, String?> = when (tail) {
+                "だ" -> Triple("Plain copula だ", "だ closes the conjecture in the plain form: よさそうだ = it looks good.", "〜だ")
                 "です" -> Triple("Polite copula です", "です makes the conjecture polite.", "〜です")
                 "だった" -> Triple("Past tense", "だった is the past of the copula だ: it looked like ...", "〜た")
                 "でした" -> Triple("Polite past", "でした is the polite past of です: it looked like ...", "〜でした")
@@ -946,7 +971,13 @@ internal object ConjugationSteps {
             )
         }
         if (sn.contains("てもら") || sn.contains("でもら")) {
-            val te = surface.take(maxOf(1, (sn.indexOf("ても") + 2).coerceAtMost(surface.length)))
+            // てもらう starts at て; でもらう (読んでもらう) starts at で.
+            // The て-form ends with that て/で, so its length is index + 1.
+            val marker = if (sn.contains("てもら")) "てもら" else "でもら"
+            val at = sn.indexOf(marker)
+            if (at <= 0) return null
+            val teLen = (at + 1).coerceAtMost(surface.length)
+            val te = surface.take(teLen)
             return listOf(
                 ConjStep("Make the て-form", te, readFor(te),
                     "The て-form links the action to the helping verb もらう.", "〜て"),
@@ -991,86 +1022,101 @@ internal object ConjugationSteps {
         val stemSurface = surface.dropLast(tail.length)
         if (!looksCopula && lc.isNotEmpty()) return null
         if (looksCopula.not() && stemSurface != stemBase && stemSurface != kataToHira(stemBase)) return null
-        val noun = base.trim().let { if (it.endsWith("だ") && tail == "だ") it else it.removeSuffix("だ") }
+        val noun = base.trim().removeSuffix("だ")
         val kanaNoun = kataToHira(reading.trim().ifEmpty { noun }).let { if (it.endsWith("だ")) it.dropLast(1) else it }
         val useKana = sn.endsWith(tail) && stemSurface == kanaNoun
         val stemForm = if (useKana) kanaNoun else noun
+        val readingPrefix = if (useKana) "" else kanaNoun
         val steps = ArrayList<ConjStep>()
-        steps += ConjStep(
-            title = "Add the copula だ",
-            form = stemForm + "だ",
-            reading = if (useKana) "" else kanaNoun + "だ",
-            note = "だ is the plain copula (\"is\"): a noun or na-adjective + だ makes a statement. In polite speech だ → です.",
-            pattern = "〜だ",
-        )
-        val negativeTail = tail.contains("じゃ") || tail.contains("では")
-        var current = stemForm + "だ"
-        var currentReading = if (useKana) "" else kanaNoun + "だ"
-        if (negativeTail) {
-            current = stemForm + "じゃない"
-            currentReading = if (useKana) "" else kanaNoun + "じゃない"
-            steps += ConjStep(
-                title = "Make it negative",
-                form = current,
-                reading = currentReading,
-                note = "じゃない / ではない is the plain negative of だ (\"is not\"). じゃ is the casual spoken form of では.",
-                pattern = "〜じゃない",
-            )
+        fun add(title: String, form: String, kana: String, note: String, pattern: String?) {
+            steps += ConjStep(title, form, readOrEmpty(form, kana), note, pattern)
         }
-        if (tail.contains("なかった") || tail == "だった" || tail == "でした" ||
-            tail.contains("ありませんでした")
-        ) {
-            val pastForm = when {
-                tail.contains("なかった") -> stemForm + "じゃなかった"
-                tail == "でした" -> stemForm + "でした"
-                else -> stemForm + "だった"
+        add(
+            "Add the copula だ", stemForm + "だ", readingPrefix + "だ",
+            "だ is the plain copula (\"is\"): a noun or na-adjective + だ makes a statement. In polite speech だ → です.",
+            "〜だ",
+        )
+        // Keep the input's own negative spelling: では (formal) vs じゃ
+        // (casual), and polite ありません / ありませんでした vs plain
+        // ない / なかった. The old branch rewrote every past negative to
+        // plain だった and every ではありません to じゃありません.
+        val formalNegative = tail.contains("では")
+        val casualNegative = tail.contains("じゃ")
+        val negative = formalNegative || casualNegative
+        val conjunction = if (formalNegative) "では" else "じゃ"
+        var current = stemForm + "だ"
+        var currentKana = readingPrefix + "だ"
+        if (negative) {
+            val negForm = stemForm + conjunction + "ない"
+            val negKana = readingPrefix + conjunction + "ない"
+            val negNote = if (formalNegative) {
+                "ではない is the plain negative of だ (\"is not\"). では is the formal written form of casual じゃ."
+            } else {
+                "じゃない is the plain negative of だ (\"is not\"). じゃ is the casual spoken form of formal では."
             }
-            val pastReading = if (useKana) "" else kanaNoun + when {
-                tail.contains("なかった") -> "じゃなかった"
-                tail == "でした" -> "でした"
-                else -> "だった"
+            add("Make it negative", negForm, negKana, negNote, "〜じゃない")
+            current = negForm
+            currentKana = negKana
+            if (tail.contains("ありません")) {
+                val politeForm = stemForm + conjunction + "ありません"
+                val politeKana = readingPrefix + conjunction + "ありません"
+                add(
+                    "Polite negative", politeForm, politeKana,
+                    "${conjunction}ありません = is not (polite negative of です). Keep では for formal writing and じゃ for casual speech.",
+                    "〜じゃありません",
+                )
+                current = politeForm
+                currentKana = politeKana
+                if (tail.endsWith("でした")) {
+                    val pastForm = stemForm + conjunction + "ありませんでした"
+                    val pastKana = readingPrefix + conjunction + "ありませんでした"
+                    add(
+                        "Polite past negative", pastForm, pastKana,
+                        "ありませんでした is the polite past negative: was not (polite). It stays polite; it does not become だった.",
+                        "〜じゃありません",
+                    )
+                    current = pastForm
+                    currentKana = pastKana
+                }
+            } else if (tail.endsWith("なかった")) {
+                val pastForm = stemForm + conjunction + "なかった"
+                val pastKana = readingPrefix + conjunction + "なかった"
+                add(
+                    "Put it in the past", pastForm, pastKana,
+                    "なかった is the past of ない: ${conjunction}ない → ${conjunction}なかった (\"was not\").",
+                    "〜なかった",
+                )
+                current = pastForm
+                currentKana = pastKana
             }
-            steps += ConjStep(
-                title = "Put it in the past",
-                form = pastForm,
-                reading = pastReading,
-                note = if (negativeTail) "なかった is the past of ない: じゃない → じゃなかった (\"was not\")."
-                else if (tail == "でした") "でした is the polite past of です (\"was\")."
+        } else if (tail == "だった" || tail == "でした") {
+            val polite = tail == "でした"
+            val pastForm = stemForm + tail
+            val pastKana = readingPrefix + tail
+            add(
+                "Put it in the past", pastForm, pastKana,
+                if (polite) "でした is the polite past of です (\"was\")."
                 else "だった is the plain past of だ (\"was\").",
-                pattern = if (negativeTail) "〜なかった" else "〜だった",
+                if (polite) "〜でした" else "〜だった",
             )
             current = pastForm
-            currentReading = pastReading
-        } else if (tail == "じゃありません" || tail == "ではありません") {
-            val negPolite = stemForm + "じゃありません"
-            val negPoliteReading = if (useKana) "" else kanaNoun + "じゃありません"
-            steps += ConjStep(
-                title = "Polite negative",
-                form = negPolite,
-                reading = negPoliteReading,
-                note = "じゃありません = is not (polite).",
-                pattern = "〜じゃありません",
-            )
-            current = negPolite
-            currentReading = negPoliteReading
+            currentKana = pastKana
         } else if (tail == "です") {
-            val polite = stemForm + "です"
-            val politeReading = if (useKana) "" else kanaNoun + "です"
-            steps += ConjStep(
-                title = "Polite form",
-                form = polite,
-                reading = politeReading,
-                note = "です is the polite copula: だ → です.",
-                pattern = "〜です",
+            val politeForm = stemForm + "です"
+            val politeKana = readingPrefix + "です"
+            add(
+                "Polite form", politeForm, politeKana,
+                "です is the polite copula: だ → です.",
+                "〜です",
             )
-            current = polite
-            currentReading = politeReading
+            current = politeForm
+            currentKana = politeKana
         }
         if (surface != current) {
             steps += ConjStep(
                 title = "Written as in the text",
                 form = surface,
-                reading = currentReading,
+                reading = readOrEmpty(surface, currentKana),
                 note = "This is the exact form found in the sentence.",
             )
         }
@@ -1136,6 +1182,34 @@ internal object ConjugationSteps {
      *  ending it shares with the base's dictionary form. */
     private fun kanaFor(form: String, base: String, reading: String): String {
         val r = kataToHira(reading.trim().ifEmpty { base })
+        // 来る is the irregular kuru verb: the kanji 来 is read き in the
+        // masu/past/te forms (来た → きた), こ in the negative, potential,
+        // causative and volitional forms (来ない → こない, 来られる →
+        // こられる), く in 来れば, and こ in the imperative 来い. The generic
+        // shared-tail formula would read every 来X as くX (来た → くた).
+        if (base.endsWith("来る") && r.endsWith("くる")) {
+            val baseStem = base.removeSuffix("来る")
+            val readingStem = r.removeSuffix("くる")
+            if (form.startsWith(baseStem + "来")) {
+                val rest = form.substring(baseStem.length + 1)
+                val kuru = when {
+                    rest.startsWith("れば") -> "く"
+                    rest.startsWith("い") && rest.length == 1 -> "こ"
+                    rest.startsWith("ない") || rest.startsWith("なかった") ||
+                        rest.startsWith("なく") || rest.startsWith("ないで") ||
+                        rest.startsWith("なければ") || rest.startsWith("ねば") ||
+                        rest.startsWith("られ") || rest.startsWith("させ") ||
+                        rest.startsWith("よう") || rest.startsWith("まい") -> "こ"
+                    rest.startsWith("て") || rest.startsWith("た") ||
+                        rest.startsWith("ます") || rest.startsWith("ました") ||
+                        rest.startsWith("ません") || rest.startsWith("まして") ||
+                        rest.startsWith("たい") || rest.startsWith("たかった") ||
+                        rest.startsWith("たく") || rest.startsWith("なさい") -> "き"
+                    else -> null
+                }
+                if (kuru != null) return readingStem + kuru + rest
+            }
+        }
         val baseTail = kanaTail(base)
         val prefix = if (baseTail.isNotEmpty() && r.endsWith(baseTail)) r.dropLast(baseTail.length) else ""
         return prefix + kanaTail(form)
@@ -1156,17 +1230,18 @@ internal object ConjugationSteps {
         val forms = runCatching {
             JitenDeconjugator.instance(ctx).deconjugate(kataToHira(surface))
         }.getOrNull() ?: return null
-        val form = forms.asSequence()
-            .filter { it.process.isNotEmpty() && it.chain.size == it.process.size + 1 }
+        val candidates = forms.asSequence()
+            .filter { it.process.isNotEmpty() && it.chain.size >= 2 }
             .filter { it.text == base || kataToHira(it.text) == kataToHira(base) }
-            .minByOrNull { it.process.size + it.text.length } ?: return null
-        val chain = form.chain            // surface … base
-        val process = form.process        // surface-side first
-        val n = process.size
+            .sortedBy { it.process.size + it.text.length }
         data class Raw(val to: String, val detail: String)
-        val transitions = (0 until n).map { j ->
-            Raw(chain[n - j - 1], process[n - 1 - j])
+        var transitions: List<Raw> = emptyList()
+        for (form in candidates) {
+            val aligned = alignedChain(form.chain, form.process) ?: continue
+            transitions = aligned.map { (to, detail) -> Raw(to, detail) }
+            break
         }
+        if (transitions.isEmpty()) return null
         // Stem-only steps (the masu-stem or a sound-change stem) are building
         // blocks of the next ending, not an ending of their own: fold them
         // into the step that follows so the chain reads as real endings.
@@ -1187,6 +1262,53 @@ internal object ConjugationSteps {
             )
         }
         return steps.take(6)
+    }
+
+    /**
+     * Pairs each chain transition (dictionary form outward, ending at the
+     * looked-up surface) with the Jiten rule detail that produced it.
+     *
+     * JitenForm.chain is a LinkedHashSet of texts, so a rule that only
+     * normalises a tag without changing text (the godan mizenkei step
+     * 知らない → 知ら + (mizenkei) → 知る is the common one) leaves one
+     * process detail with no matching chain text. Requiring
+     * chain.size == process.size + 1 dropped every negative/adverbial chain
+     * to the generic "Resulting form" step; instead drop the no-op detail(s)
+     * when the chain is shorter than the process list.
+     */
+    private fun alignedChain(
+        chain: List<String>,
+        process: List<String>,
+    ): List<Pair<String, String>>? {
+        val transitionsCount = chain.size - 1
+        if (transitionsCount <= 0) return null
+        val details = ArrayList(process)
+        var excess = details.size - transitionsCount
+        if (excess < 0) return null
+        if (excess > 0) {
+            for (i in details.indices) {
+                if (excess == 0) break
+                if (details[i] == "(mizenkei)" || details[i] == "(unstressed infinitive)") {
+                    details.removeAt(i)
+                    excess--
+                }
+            }
+        }
+        if (excess > 0) {
+            var i = details.size - 1
+            while (i >= 0 && excess > 0) {
+                if (isStemDetail(details[i])) {
+                    details.removeAt(i)
+                    excess--
+                }
+                i--
+            }
+        }
+        if (details.size != transitionsCount) return null
+        // details run surface-side first; build dictionary form outward.
+        return (0 until transitionsCount).map { j ->
+            chain[transitionsCount - 1 - j] to details[transitionsCount - 1 - j]
+        }
     }
 
     private fun isStemDetail(detail: String): Boolean {

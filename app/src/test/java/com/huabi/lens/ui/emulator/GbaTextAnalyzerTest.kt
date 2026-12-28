@@ -408,4 +408,19 @@ class GbaTextAnalyzerTest {
         assertFalse(GbaTextAnalyzer.endsSentenceLine("and then..."))
         assertFalse(GbaTextAnalyzer.endsSentenceLine(""))
     }
+
+    @Test
+    fun `thai text survives OCR cleanup noise checks and fallback tokenization`() {
+        val thai = "สวัสดีครับ"
+        assertEquals(thai, GbaTextAnalyzer.cleanOcrText("  $thai  "))
+        assertEquals(thai, GbaTextAnalyzer.cleanGameItemForTest(thai))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest(thai))
+        assertFalse(GbaTextAnalyzer.isDecorativeOcrNoiseForTest("ฉันกินข้าวกับเพื่อนที่ร้าน"))
+
+        val tokens = GbaTextAnalyzer.fallbackTokensForTest("สวัสดีครับ ยินดีต้อนรับ")
+        assertEquals(listOf("สวัสดีครับ", "ยินดีต้อนรับ"), tokens.map { it.surface })
+        assertEquals(listOf("สวัสดีครับ", "ยินดีต้อนรับ"), tokens.map { it.lookupForm })
+        assertEquals(listOf("", ""), tokens.map { it.reading })
+        assertTrue(GbaTextAnalyzer.languageLabel(SourceLangId.TH).isNotBlank())
+    }
 }

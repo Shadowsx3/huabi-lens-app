@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anki deck export (.apkg): settings entry and export screen. -->
+<resources>
+    <string name="anki_export_section_title">Portable deck export</string>
+    <string name="anki_export_row_label">Export to Anki deck (.apkg)</string>
+    <string name="anki_export_section_hint">Save your review cards and looked-up words as a deck file you can open in your flashcard app.</string>
+    <string name="anki_export_workspace_hint">Open the Huabi Lens settings to export a deck file.</string>
+
+    <string name="anki_export_title">Export deck</string>
+    <string name="anki_export_intro">Create an Anki deck file (.apkg) from your review cards, word log and saved words. The file is built on this device and imports into Anki and AnkiDroid without an account.</string>
+    <string name="anki_export_loading">Reading your study data...</string>
+    <string name="anki_export_load_failed">Could not read your study data: %1$s</string>
+    <string name="anki_export_retry">Try again</string>
+
+    <string name="anki_export_section_source">What to include</string>
+    <string name="anki_export_review_title">Review deck cards</string>
+    <string name="anki_export_review_none">No review cards yet</string>
+    <string name="anki_export_review_count">%1$d cards in your review deck</string>
+    <string name="anki_export_wordlog_title">Word log and saved words</string>
+    <string name="anki_export_wordlog_none">No logged or saved words yet</string>
+    <string name="anki_export_wordlog_count">%1$d words from lookups and saved words</string>
+    <string name="anki_export_language_label">Language</string>
+    <string name="anki_export_language_all">All languages</string>
+    <string name="anki_export_scope_label">Cards to include</string>
+    <string name="anki_export_filter_all">All cards</string>
+    <string name="anki_export_filter_due">Due now</string>
+    <string name="anki_export_include_suspended_title">Include suspended cards</string>
+    <string name="anki_export_include_suspended_subtitle">Suspended cards arrive in Anki as suspended</string>
+    <string name="anki_export_preserve_schedule_title">Keep review schedule</string>
+    <string name="anki_export_preserve_schedule_subtitle">Carries due dates, ease and intervals over. Turn off to import every card as new.</string>
+
+    <string name="anki_export_section_options">Deck and options</string>
+    <string name="anki_export_deck_name_label">Deck name</string>
+    <string name="anki_export_deck_name_placeholder">Huabi Lens</string>
+    <string name="anki_export_deck_name_sanitized">Saved as: %1$s</string>
+    <string name="anki_export_file_pattern_hint">File name: %1$s</string>
+    <string name="anki_export_keep_decks_title">Keep review decks</string>
+    <string name="anki_export_keep_decks_subtitle">Review cards keep their deck names in Anki. Turn off to put everything in one deck.</string>
+    <string name="anki_export_reverse_title">Also create reversed cards</string>
+    <string name="anki_export_reverse_subtitle">Adds a Meaning to Word card for notes that have a meaning</string>
+
+    <string name="anki_export_summary_title">Summary</string>
+    <string name="anki_export_summary_counts">%1$d notes, %2$d cards, %3$d media files</string>
+    <string name="anki_export_summary_merged">%1$d words appeared in both sources and were merged into one note each</string>
+    <string name="anki_export_summary_decks">%1$d decks will be included</string>
+    <string name="anki_export_summary_empty">Choose at least one card or word to export.</string>
+
+    <string name="anki_export_preview_title">Sample card</string>
+    <string name="anki_export_preview_front">Front</string>
+    <string name="anki_export_preview_back">Back</string>
+    <string name="anki_export_preview_cloze">Cloze</string>
+    <string name="anki_export_preview_more">Showing 1 of %1$d notes</string>
+
+    <string name="anki_export_button">Export deck (.apkg)</string>
+    <string name="anki_export_exporting">Building deck...</string>
+    <string name="anki_export_saving">Saving a copy...</string>
+    <string name="anki_export_error_generic">Could not create the deck: %1$s</string>
+    <string name="anki_export_error_empty">There is nothing to export. Choose a source with at least one card or word.</string>
+    <string name="anki_export_save_failed">Could not save the file: %1$s</string>
+    <string name="anki_export_canceled">Export ready. Save a copy or share it to use it in your flashcard app.</string>
+    <string name="anki_export_file_missing">The export file is no longer available. Export the deck again.</string>
+    <string name="anki_export_no_file_picker">No file picker is available on this device. Use Share instead.</string>
+
+    <string name="anki_export_result_title">Deck ready</string>
+    <string name="anki_export_result_saved">Saved as %1$s</string>
+    <string name="anki_export_result_not_saved">Not saved yet</string>
+    <string name="anki_export_result_counts">%1$d notes, %2$d cards, %3$d media files, %4$s</string>
+    <string name="anki_export_result_file">File: %1$s</string>
+    <string name="anki_export_result_hint">Open the saved .apkg file in Anki or AnkiDroid to import this deck.</string>
+    <string name="anki_export_share">Share</string>
+    <string name="anki_export_open">Open</string>
+    <string name="anki_export_save_copy">Save a copy</string>
+    <string name="anki_export_share_chooser">Share deck</string>
+    <string name="anki_export_open_failed">No app on this device can open .apkg files. Save the file and open it from your flashcard app.</string>
+    <string name="anki_export_share_failed">No app is available to share the deck file.</string>
+    <string name="anki_export_toast_saved">Deck saved: %1$s</string>
+</resources>

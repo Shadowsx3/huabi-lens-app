@@ -4785,6 +4785,8 @@
          as in settings_header_auto_translate, during which nothing is read
          aloud. Small grey text, may wrap. -->
     <string name="tts_auto_play_original_subtitle">After a capture. Not during auto-translate.</string>
+    <string name="tts_read_sentence_on_tap_title">Read sentence on tap</string>
+    <string name="tts_read_sentence_on_tap_subtitle">Tap a word or sentence to hear its sentence</string>
 
     <!-- Scale labels under the speed slider: multiplier notation for the
          slow edge (2x slower) and fast edge (2x faster), plus the dot mark
@@ -5679,7 +5681,7 @@
 
     <!-- ══════════ Thanks & credits (fork addition) ══════════ -->
     <string name="thanks_credits_title">Thanks &amp; credits</string>
-    <string name="thanks_credits_summary">Open source we build on</string>
+    <string name="thanks_credits_summary">PlayTranslate and the open source we build on</string>
     <string name="thanks_credits_intro">Huabi Lens is built on open source projects, models and data sets. Thank you to their authors and contributors.</string>
     <string name="thanks_upstream_title">Open source licence</string>
     <string name="thanks_upstream_body">Huabi Lens is free software released under the GNU GPL v3. It uses its own name, package and icon, and is independent of any other app with similar features.</string>

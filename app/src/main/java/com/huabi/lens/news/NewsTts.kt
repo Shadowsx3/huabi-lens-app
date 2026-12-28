@@ -7,6 +7,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.huabi.lens.language.SourceLangId
+import com.huabi.lens.tts.ttsLocaleFor
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -246,7 +247,9 @@ class NewsTtsPlayer(context: Context) {
             SourceLangId.ZH -> Locale.SIMPLIFIED_CHINESE
             SourceLangId.ZH_HANT -> Locale.TRADITIONAL_CHINESE
             SourceLangId.KO -> Locale.KOREAN
-            else -> Locale.forLanguageTag(lang.code)
+            // Thai voices are region-tagged th-TH; keep news read-aloud on the
+            // same locale the shared engine uses.
+            else -> ttsLocaleFor(lang)
         }
     }
 }

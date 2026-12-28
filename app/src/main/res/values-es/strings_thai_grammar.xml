@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Guía de gramática tailandesa (modo tailandés de GrammarGuideActivity). -->
+    <string name="grammar_guide_title_thai">Guía de gramática tailandesa</string>
+    <string name="grammar_guide_summary_thai">Patrones esenciales de gramática tailandesa con ejemplos, de principiante a intermedio alto</string>
+    <string name="grammar_guide_empty_thai">Ningún punto de gramática tailandesa coincide con tu búsqueda.</string>
+    <string name="grammar_guide_attribution_thai">Guía original de gramática tailandesa. Los ejemplos incluyen una pronunciación romanizada.</string>
+</resources>

@@ -87,6 +87,9 @@ class GbaLibraryLogicTest {
         assertEquals("ko", gbaNormalizeLanguage("ko"))
         assertEquals("ko", gbaNormalizeLanguage("ko-KR"))
         assertEquals("ko", gbaNormalizeLanguage(" KO_kr "))
+        assertEquals("th", gbaNormalizeLanguage("th"))
+        assertEquals("th", gbaNormalizeLanguage("th-TH"))
+        assertEquals("th", gbaNormalizeLanguage(" TH_th "))
         assertNull(gbaNormalizeLanguage("fr"))
         assertNull(gbaNormalizeLanguage(""))
         assertNull(gbaNormalizeLanguage("   "))
@@ -136,11 +139,12 @@ class GbaLibraryLogicTest {
         assertEquals("zh-TW", gbaSelectedLanguageOverride("zh-Hant"))
         assertEquals("en", gbaSelectedLanguageOverride("en"))
         assertEquals("ko", gbaSelectedLanguageOverride("ko"))
+        assertEquals("th", gbaSelectedLanguageOverride("th-TH"))
     }
 
     @Test
     fun `language choices order and canonical tags`() {
-        assertEquals(listOf(null, "ja", "zh-CN", "zh-TW", "ko", "en"), GBA_LANGUAGE_CHOICES)
+        assertEquals(listOf(null, "ja", "zh-CN", "zh-TW", "ko", "th", "en"), GBA_LANGUAGE_CHOICES)
     }
 
     // -----------------------------------------------------------------------

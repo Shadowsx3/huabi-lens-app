@@ -150,9 +150,13 @@ class MaximalMatchThaiSegmenter(private val dict: ThaiWordTrie) : ThaiSegmenter 
         const val MAX_GRAPH_SIZE = 50
 
         /** Upstream `_PAT_NONTHAI` (verbose mode flattened): latin run | number |
-         *  spaces | newline | other non-Thai run. */
+         *  spaces | newline | other non-Thai run.
+         *
+         *  `\p{Nd}` mirrors Python's Unicode `\d` so Thai digits (๐-๙) with
+         *  grouping separators (๑,๒๕๐ / ๔๑,๔๒) stay one number token exactly as
+         *  PyThaiNLP newmm emits them; Java's default `\d` is ASCII-only. */
         val PAT_NONTHAI: Pattern = Pattern.compile(
-            "[-a-zA-Z]+|\\d+([,.]\\d+)*|[ \\t]+|\\r?\\n|[^\\u0E00-\\u0E7F \\t\\r\\n]+",
+            "[-a-zA-Z]+|\\p{Nd}+([,.]\\p{Nd}+)*|[ \\t]+|\\r?\\n|[^\\u0E00-\\u0E7F \\t\\r\\n]+",
         )
     }
 }
@@ -185,18 +189,76 @@ class ThaiWordTrie private constructor(private val root: Node) {
     }
 
     companion object {
+        private const val SARA_AM = '\u0E33'
+        private const val NIKHAHIT = '\u0E4D'
+        private const val SARA_AA = '\u0E32'
+
+        /** Invisible format chars that cannot be part of a matchable word. */
+        private val INVISIBLE = setOf(
+            '\u00AD', '\u200B', '\u200C', '\u200D', '\u200E', '\u200F', '\u2060', '\uFEFF',
+        )
+
         fun of(words: Iterable<String>): ThaiWordTrie {
             val root = Node()
-            for (w in words) {
-                if (w.isEmpty()) continue
-                var node = root
-                for (c in w) {
-                    val children = node.children ?: HashMap<Char, Node>(4).also { node.children = it }
-                    node = children.getOrPut(c) { Node() }
+            for (raw in words) {
+                val w = raw.trim().trimStart('\uFEFF')
+                // The wordlist is a plain word list: ignore blank entries,
+                // multi-word headword phrases (which would fuse across spaces
+                // and yield untappable tokens), control chars and invisible
+                // formatting characters.
+                val invalid = w.isEmpty() || w.any {
+                    it.isWhitespace() || it.code < 0x20 || it.code in 0x7F..0x9F || it in INVISIBLE
                 }
-                node.isWord = true
+                if (invalid) continue
+                insert(root, w)
+                // Android's NFKC expands SARA AM (ำ -> ํ + า). Index that
+                // decomposed spelling too so text normalized by the short-text
+                // classifier (or an OCR engine that emits decomposed vowels)
+                // still matches the same dictionary word. Verbatim contract is
+                // unaffected: the trie only decides boundaries; surfaces are
+                // substrings of the input.
+                if (w.indexOf(SARA_AM) >= 0) {
+                    val decomposed = StringBuilder(w.length + 4)
+                    for (c in w) {
+                        if (c == SARA_AM) {
+                            decomposed.append(NIKHAHIT).append(SARA_AA)
+                        } else {
+                            decomposed.append(c)
+                        }
+                    }
+                    insert(root, decomposed.toString())
+                    // Web/OCR Thai also writes the tone mark AFTER the
+                    // decomposed NIKHAHIT (นํ้า instead of NFKC's น้ํา for น้ำ).
+                    // Index that ordering as well so แม่นํ้า / นํ้า still match
+                    // their dictionary words instead of becoming unknown runs.
+                    val alt = StringBuilder(decomposed.length)
+                    var k = 0
+                    while (k < decomposed.length) {
+                        if (k + 2 < decomposed.length &&
+                            decomposed[k] in '\u0E48'..'\u0E4B' &&
+                            decomposed[k + 1] == NIKHAHIT &&
+                            decomposed[k + 2] == SARA_AA
+                        ) {
+                            alt.append(NIKHAHIT).append(decomposed[k]).append(SARA_AA)
+                            k += 3
+                        } else {
+                            alt.append(decomposed[k])
+                            k++
+                        }
+                    }
+                    if (alt.toString() != decomposed.toString()) insert(root, alt.toString())
+                }
             }
             return ThaiWordTrie(root)
+        }
+
+        private fun insert(root: Node, w: String) {
+            var node = root
+            for (c in w) {
+                val children = node.children ?: HashMap<Char, Node>(4).also { node.children = it }
+                node = children.getOrPut(c) { Node() }
+            }
+            node.isWord = true
         }
     }
 }

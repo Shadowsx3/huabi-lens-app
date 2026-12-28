@@ -3,6 +3,7 @@ package com.huabi.lens.ui
 import android.graphics.Rect
 import com.huabi.lens.OcrManager
 import com.huabi.lens.language.SentenceBoundaries
+import com.huabi.lens.language.THAI_RANGE
 import com.huabi.lens.language.TextOrientation
 import kotlin.math.abs
 import kotlin.math.max
@@ -33,9 +34,17 @@ internal object OcrSentenceCutter {
     private val END_PUNCTUATION = setOf(
         '.', '!', '?', '\u2026',
         '\u3002', '\uFF01', '\uFF1F', '\uFF0E',
+        '\u0E5A', '\u0E5B', // Thai angkhankhu / khomut
     )
     private val CLOSERS = setOf(
         '」', '』', '）', ')', '】', '〕', '〉', '》', '”', '’', '"', '\'',
+    )
+
+    /** Thai words that typically need a following complement; a line ending in
+     *  one is mid-clause, so row-splitting keeps the next line attached. */
+    private val THAI_CONTINUATION_WORDS = listOf(
+        "และ", "แต่", "หรือ", "เพราะ", "ซึ่ง", "ที่", "ของ", "ใน", "กับ",
+        "ให้", "ว่า", "เพื่อ", "เมื่อ", "ถ้า", "จาก", "โดย", "เป็น", "คือ", "จะ",
     )
 
     private data class Span(
@@ -192,6 +201,10 @@ internal object OcrSentenceCutter {
         val last = t.last()
         if (last in "、，,：:;；") return true
         if (last in "「『（(【[〈《“") return true
+        // Thai: ๆ repeats the preceding word and connective/preposition words
+        // expect a complement, so a visual row ending in one continues.
+        if (last == 'ๆ') return true
+        if (THAI_CONTINUATION_WORDS.any { t.endsWith(it) }) return true
         return last in "のをにはがでとおへやてばしも"
     }
 
@@ -228,10 +241,85 @@ internal object OcrSentenceCutter {
     }
 
     /** End offsets (exclusive, trailing closing quotes included) of
-     *  sentences. Delegates to the app-wide quote-aware boundary scanner so
-     *  OCR, reader, capture and suggestions all agree on the same cuts. */
-    internal fun sentenceEnds(text: String, start: Int = 0, end: Int = text.length): List<Int> =
-        SentenceBoundaries.ends(text, start, end, breakOnNewline = false, ellipsisAsBoundary = true)
+     *  sentences. Delegates to the shared quote-aware boundary scanner so
+     *  OCR, reader, capture and suggestions all agree on the same cuts, with a
+     *  Thai-only adjustment layered on top: Thai section marks ๚/๛ cut, and
+     *  the shared scanner's Thai period rules (unspaced Thai-to-Thai cuts,
+     *  dotted abbreviations, decimals, dot runs and URLs) are kept intact.
+     *  Non-Thai text returns the shared scanner's boundaries verbatim. */
+    internal fun sentenceEnds(text: String, start: Int = 0, end: Int = text.length): List<Int> {
+        val base = SentenceBoundaries.ends(
+            text, start, end, breakOnNewline = false, ellipsisAsBoundary = true,
+        )
+        val from = start.coerceIn(0, text.length)
+        val limit = end.coerceIn(from, text.length)
+        if (!containsThai(text, from, limit)) return base
+        return thaiAdjustedEnds(text, from, limit, base)
+    }
+
+    private fun containsThai(text: String, start: Int, end: Int): Boolean {
+        var i = start
+        while (i < end) {
+            if (text[i] in THAI_RANGE) return true
+            i++
+        }
+        return false
+    }
+
+    private fun thaiAdjustedEnds(
+        text: String,
+        start: Int,
+        end: Int,
+        base: List<Int>,
+    ): List<Int> {
+        val out = ArrayList<Int>(base.size + 2)
+        // Keep the shared scanner's cuts (unspaced Thai periods, decimals,
+        // dot runs, URLs, section marks ๚/๛, quote attributions) except a
+        // period inside a dotted Thai abbreviation ("พ.ศ.", "ม.ค.", "มี.ค.").
+        for (b in base) {
+            if (b <= start || b > end) continue
+            val dot = periodAtBoundary(text, b, start)
+            if (dot >= 0 && isThaiAbbrevPeriod(text, dot, start, end)) continue
+            if (out.isEmpty() || out.last() != b) out.add(b)
+        }
+        return out
+    }
+
+    /** Index of a period that produced boundary [b] (skipping trailing closers),
+     *  or -1 when the boundary did not end in a period. */
+    private fun periodAtBoundary(text: String, b: Int, start: Int): Int {
+        var i = b - 1
+        while (i >= start && i < text.length && text[i] in CLOSERS) i--
+        return if (i >= start && i < text.length && text[i] == '.') i else -1
+    }
+
+    private fun isThaiLetterOrMark(c: Char): Boolean =
+        c in THAI_RANGE && (c.isLetter() || !c.isLetterOrDigit())
+
+    /**
+     * Dotted Thai abbreviation heuristic for a period at [dot]:
+     *  - the segment before the dot is 1-2 Thai characters;
+     *  - a later dot of the same abbreviation (previous char '.') always stays;
+     *  - a single-letter segment followed directly by Thai text is an
+     *    abbreviation ("พ.ศ.", "จ.เชียงใหม่", "ด.ช.");
+     *  - a two-character segment is an abbreviation only when followed by a
+     *    one-letter segment and dot ("มี.ค.", "เม.ย.").
+     * Ordinary sentence-final words ("ไป.", "ดี.") return false.
+     */
+    private fun isThaiAbbrevPeriod(text: String, dot: Int, start: Int, end: Int): Boolean {
+        if (dot < start || dot >= end || text[dot] != '.') return false
+        var segStart = dot
+        while (segStart > start && isThaiLetterOrMark(text[segStart - 1])) segStart--
+        val segLen = dot - segStart
+        if (segLen !in 1..2) return false
+        if (segStart > start && text[segStart - 1] == '.') return segLen == 1
+        val next = dot + 1
+        if (next >= end || text[next] !in THAI_RANGE) return false
+        if (segLen == 1) return true
+        var j = next
+        while (j < end && isThaiLetterOrMark(text[j])) j++
+        return j - next == 1 && j < end && text[j] == '.'
+    }
 
     private fun isLatinPeriodBoundary(text: String, index: Int): Boolean {
         val next = index + 1

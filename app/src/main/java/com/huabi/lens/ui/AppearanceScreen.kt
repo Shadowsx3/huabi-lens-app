@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,10 +27,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,11 +43,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huabi.lens.R
 import com.huabi.lens.ui.retro.LocalRetroStyle
+import com.huabi.lens.ui.retro.panelAccent
 import com.huabi.lens.ui.retro.PixelRule
 import com.huabi.lens.ui.retro.RetroSupportButton
 import com.huabi.lens.ui.retro.RetroSupportScaffold
 import com.huabi.lens.ui.retro.RetroSupportSwitchRow
 import com.huabi.lens.ui.retro.RetroSupportWindow
+import com.huabi.lens.ui.retro.RetroTypography
+import com.huabi.lens.ui.retro.isRetroThaiLocale
+import com.huabi.lens.ui.retro.onFillInk
 
 /** One language row in the Fonts card: label plus its imported file name, if any. */
 data class AppearanceFontSlot(
@@ -72,6 +81,7 @@ fun AppearanceScreen(
     onRemoveFont: (String) -> Unit = {},
 ) {
     val retro = LocalRetroStyle.current
+    val thaiUi = isRetroThaiLocale()
     RetroSupportScaffold(
         title = stringResource(R.string.settings_cell_appearance),
         titleBarColor = retro.titlePink,
@@ -94,12 +104,26 @@ fun AppearanceScreen(
                     onThemeModeSelected = onThemeModeSelected,
                 )
                 PixelRule(color = retro.divider)
-                Text(
-                    stringResource(R.string.pt_accent_label),
-                    color = retro.text,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.pt_accent_label),
+                        color = retro.text,
+                        fontSize = 13.sp,
+                        lineHeight = RetroTypography.lineHeightSp(13f, 20f, thaiUi).sp,
+                        fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thaiUi),
+                    )
+                    Text(
+                        stringResource(state.accent.displayName),
+                        color = retro.panelAccent,
+                        fontSize = 13.sp,
+                        lineHeight = RetroTypography.lineHeightSp(13f, 20f, thaiUi).sp,
+                        fontWeight = RetroTypography.weight(FontWeight.Bold, thaiUi),
+                    )
+                }
                 AccentPicker(
                     current = state.accent,
                     onAccentSelected = onAccentSelected,
@@ -132,20 +156,21 @@ fun AppearanceScreen(
                         stringResource(R.string.settings_fonts_subtitle),
                         color = retro.textMuted,
                         fontSize = 12.5.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = RetroTypography.lineHeightSp(12.5f, 19f, thaiUi).sp,
                     )
                     if (!fontMessage.isNullOrBlank()) {
                         Text(
                             text = fontMessage,
                             color = retro.text,
                             fontSize = 12.5.sp,
-                            lineHeight = 17.sp,
+                            lineHeight = RetroTypography.lineHeightSp(12.5f, 19f, thaiUi).sp,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(9.dp))
                                 .background(retro.panelInset)
                                 .border(1.5.dp, retro.ink.copy(alpha = 0.55f), RoundedCornerShape(9.dp))
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
                         )
                         PixelRule(color = retro.divider)
                     }
@@ -170,43 +195,84 @@ private fun FontSlotRow(
     onRemove: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thaiUi = isRetroThaiLocale()
+    val stacked = RetroTypography.stackPairedButtons(LocalDensity.current.fontScale)
+    val importLabel = stringResource(
+        if (slot.customName != null) R.string.settings_fonts_replace else R.string.settings_fonts_import,
+    )
+    val removeLabel = stringResource(R.string.settings_fonts_remove)
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(
             text = slot.label,
             color = retro.text,
             fontSize = 13.5.sp,
-            fontWeight = FontWeight.ExtraBold,
+            lineHeight = RetroTypography.lineHeightSp(13.5f, 20f, thaiUi).sp,
+            fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thaiUi),
         )
         Text(
             text = slot.customName ?: stringResource(R.string.settings_fonts_system),
             color = if (slot.customName != null) retro.text else retro.textMuted,
             fontSize = 11.5.sp,
-            lineHeight = 15.sp,
+            lineHeight = RetroTypography.lineHeightSp(11.5f, 17.5f, thaiUi).sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (slot.customName != null) {
+        if (slot.key == HuabiFonts.SLOT_TH) {
+            // Thai vowels and tone marks stack above and below the letter, so
+            // the Thai slot explains what to look for when marks crowd or clip.
+            Text(
+                stringResource(R.string.ui_polish_thai_font_hint),
+                color = retro.textMuted,
+                fontSize = 12.sp,
+                lineHeight = RetroTypography.lineHeightSp(12f, 18f, thaiUi).sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(retro.panelInset)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+        }
+        if (stacked) {
+            // Large font scales: give each label its own full-width row so
+            // long translated action names wrap cleanly instead of crowding.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (slot.customName != null) {
+                    RetroSupportButton(
+                        text = removeLabel,
+                        onClick = onRemove,
+                        modifier = Modifier.fillMaxWidth(),
+                        iconRes = R.drawable.ic_delete,
+                    )
+                }
                 RetroSupportButton(
-                    text = stringResource(R.string.settings_fonts_remove),
-                    onClick = onRemove,
-                    modifier = Modifier.weight(1f),
-                    iconRes = R.drawable.ic_delete,
+                    text = importLabel,
+                    onClick = onImport,
+                    modifier = Modifier.fillMaxWidth(),
+                    primary = slot.customName == null,
+                    iconRes = R.drawable.ic_folder,
                 )
             }
-            RetroSupportButton(
-                text = stringResource(
-                    if (slot.customName != null) R.string.settings_fonts_replace
-                    else R.string.settings_fonts_import,
-                ),
-                onClick = onImport,
-                modifier = Modifier.weight(1f),
-                primary = slot.customName == null,
-                iconRes = R.drawable.ic_folder,
-            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (slot.customName != null) {
+                    RetroSupportButton(
+                        text = removeLabel,
+                        onClick = onRemove,
+                        modifier = Modifier.weight(1f),
+                        iconRes = R.drawable.ic_delete,
+                    )
+                }
+                RetroSupportButton(
+                    text = importLabel,
+                    onClick = onImport,
+                    modifier = Modifier.weight(1f),
+                    primary = slot.customName == null,
+                    iconRes = R.drawable.ic_folder,
+                )
+            }
         }
     }
 }
@@ -217,6 +283,7 @@ private fun ThemeModePicker(
     onThemeModeSelected: (ThemeMode) -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thaiUi = isRetroThaiLocale()
     val modes = listOf(
         ThemeMode.SYSTEM to stringResource(R.string.pt_theme_mode_system),
         ThemeMode.DARK to stringResource(R.string.pt_theme_mode_dark),
@@ -250,11 +317,13 @@ private fun ThemeModePicker(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     label,
-                    color = if (selected) com.huabi.lens.ui.retro.onFillInk(retro.accent) else retro.text,
+                    color = if (selected) onFillInk(retro.accent) else retro.text,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = RetroTypography.lineHeightSp(12f, 18f, thaiUi).sp,
+                    fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thaiUi),
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(2.dp))
@@ -334,10 +403,12 @@ private fun AccentPicker(
 ) {
     val retro = LocalRetroStyle.current
     val accents = AccentColor.values().toList()
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        modifier = Modifier.selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         accents.chunked(4).forEach { rowAccents ->
             Row(
-                modifier = Modifier.selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 rowAccents.forEach { accent ->
@@ -367,7 +438,18 @@ private fun AccentPicker(
                                 .clip(CircleShape)
                                 .background(swatch)
                                 .border(1.5.dp, retro.ink, CircleShape),
-                        )
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // A tick, not colour alone, marks the chosen accent.
+                            if (selected) {
+                                Icon(
+                                    painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    tint = onFillInk(swatch),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -72,6 +72,48 @@ class ReaderSentenceEditorTest {
         assertEquals("word", done.senses.first().definition)
     }
 
+    private class LanguageRecordingHook : ReaderSentenceTranslationHook {
+        val calls = mutableListOf<Pair<String, SourceLangId?>>()
+
+        override suspend fun translate(
+            ctx: Context,
+            sentence: String,
+            targetLang: String,
+        ): ReaderSentenceTranslationResult = ReaderSentenceTranslationResult.Unavailable
+
+        override suspend fun translate(
+            ctx: Context,
+            sentence: String,
+            targetLang: String,
+            sourceLangId: SourceLangId?,
+        ): ReaderSentenceTranslationResult {
+            calls += sentence to sourceLangId
+            return ReaderSentenceTranslationResult.Text("Hello.")
+        }
+    }
+
+    @Test
+    fun `thai sentence edit routes to thai translation and skips japanese grammar`() = runBlocking {
+        val hook = LanguageRecordingHook()
+        val thai = "สวัสดีครับ.ผมชื่อสมชาย."
+        val edited = beginSentenceEdit(model(sentence = "สวัสดีครับ."), thai)
+        val done = finishSentenceEdit(
+            appCtx = ctx,
+            model = edited,
+            newSentence = thai,
+            sentenceHook = hook,
+            targetLang = "en",
+            effectiveLangId = SourceLangId.TH,
+        )
+        assertEquals(thai, hook.calls.single().first)
+        // Thai text always uses the Thai translator even if the book metadata
+        // language was different.
+        assertEquals(SourceLangId.TH, hook.calls.single().second)
+        assertEquals("Hello.", done.sentenceTranslation)
+        assertFalse(done.sentenceTranslationLoading)
+        assertTrue(done.sentenceGrammarLines.isEmpty())
+    }
+
     @Test
     fun `finish edit handles unavailable translation without losing the sentence`() = runBlocking {
         val hook = RecordingHook(ReaderSentenceTranslationResult.Unavailable)

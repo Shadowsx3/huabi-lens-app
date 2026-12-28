@@ -21,12 +21,15 @@ import com.huabi.lens.language.HintTextKind
 import com.huabi.lens.language.SourceLanguageEngines
 import com.huabi.lens.language.hintAnnotations
 import com.huabi.lens.language.SourceLanguageProfiles
+import com.huabi.lens.media.MediaExport
 import com.huabi.lens.model.OcrProvenance
 import com.huabi.lens.model.TranslationResult
 import com.huabi.lens.ocr.registry.OcrModelManager
 import com.huabi.lens.themeColor
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Locale
 
 /** A results section card's fill at [alpha] (0 to 1) of the theme's card
@@ -114,6 +117,27 @@ class TranslationSectionBinder(
         ctx.getString(R.string.header_action_read_aloud),
         ctx.getString(R.string.cd_read_original_aloud),
     )
+    // Save / share for the result on show: Save image writes the capture's
+    // screenshot to Pictures, Save audio synthesizes the original's speech
+    // to Music, and Share sends whichever the result carries (the image when
+    // there is one, else the synthesized audio). Offered only while the
+    // result on show has something to act on and the Original card shows, so
+    // a header with no result stays exactly as it was.
+    private val saveImage = HeaderAction(
+        View.generateViewId(), R.drawable.ic_save,
+        ctx.getString(R.string.media_action_save_image),
+        ctx.getString(R.string.media_cd_save_image),
+    )
+    private val saveAudio = HeaderAction(
+        View.generateViewId(), R.drawable.ic_download,
+        ctx.getString(R.string.media_action_save_audio),
+        ctx.getString(R.string.media_cd_save_audio),
+    )
+    private val shareMedia = HeaderAction(
+        View.generateViewId(), R.drawable.ic_send,
+        ctx.getString(R.string.media_action_share_image),
+        ctx.getString(R.string.media_cd_share_image),
+    )
     private val edit = HeaderAction(
         R.id.btnEditOriginal, R.drawable.ic_edit,
         ctx.getString(R.string.header_action_edit),
@@ -186,23 +210,56 @@ class TranslationSectionBinder(
         for (a in listOf(showOnScreen, showOnScreenInSource, textSize, textSizeInSource)) {
             a.available = false
         }
+        // No result bound yet: the media actions stay out of the header (and
+        // out of the fold math) until a result with an image or text lands.
+        saveImage.available = false
+        saveAudio.available = false
+        shareMedia.available = false
         // The Original header takes the two whole-result actions at its
         // tail, so they are the first to fold behind ⋯ in the busier header.
         sentenceAnki.available = false
         closePanel.available = false
         sourceRow.setActions(
-            listOf(speak, furigana, edit, showOnScreenInSource, textSizeInSource, sourceEye),
+            listOf(
+                speak, saveAudio, saveImage, shareMedia, furigana, edit,
+                showOnScreenInSource, textSizeInSource, sourceEye,
+            ),
             R.id.btnMoreOriginal,
         )
         targetRow.setActions(
             listOf(copyTranslation, sentenceAnki, showOnScreen, textSize, targetEye, closePanel),
             R.id.btnMoreTranslation,
         )
+        for (mediaAction in listOf(saveAudio, saveImage, shareMedia)) {
+            enlargeHeaderTarget(sourceRow, mediaAction)
+        }
         sourceRow.onMoreClick = ::toggleOverflow
         targetRow.onMoreClick = ::toggleOverflow
     }
 
+    /** The new media actions get a 44dp touch target (the older header icons
+     *  keep their compact 36x32 look) without changing the row's own code. */
+    private fun enlargeHeaderTarget(row: SectionHeaderRow, action: HeaderAction) {
+        val view = row.findViewById<View>(action.viewId) ?: return
+        val size = (44f * ctx.resources.displayMetrics.density + 0.5f).toInt()
+        view.minimumWidth = size
+        view.minimumHeight = size
+        val lp = view.layoutParams ?: return
+        if (lp.width in 1 until size) lp.width = size
+        if (lp.height in 1 until size) lp.height = size
+        view.layoutParams = lp
+    }
+
     private var speaker: OriginalSpeaker? = null
+
+    /** Screenshot path of the result bound last, the source for Save image
+     *  and Share image; null when the result has none (or is only a
+     *  Translating placeholder). */
+    private var boundScreenshotPath: String? = null
+
+    /** The one media save/share job in flight (save image, save audio or
+     *  share); a second tap while it runs is ignored. */
+    private var mediaJob: Job? = null
 
     /** The header actions the controller cursor can reach, filtered to what's
      *  currently on screen: each header's inline actions, its ⋯ while
@@ -434,6 +491,21 @@ class TranslationSectionBinder(
         cardOriginal.visibility = if (hidden) View.GONE else View.VISIBLE
         edit.available = editAvailable && !hidden
         speak.available = !hidden
+        // Media actions follow the result bound and the Original card:
+        // Save image needs an existing screenshot file, Save audio needs
+        // original text, Share takes the image when there is one and the
+        // synthesized audio otherwise.
+        val hasText = displayedSourceText().isNotBlank()
+        val hasImage = !hidden && boundScreenshotPath?.let { File(it).isFile } == true
+        saveImage.available = hasImage
+        saveAudio.available = !hidden && hasText
+        shareMedia.available = hasImage || (!hidden && hasText)
+        shareMedia.label = ctx.getString(
+            if (hasImage) R.string.media_action_share_image else R.string.media_action_share_audio,
+        )
+        shareMedia.contentDescription = ctx.getString(
+            if (hasImage) R.string.media_cd_share_image else R.string.media_cd_share_audio,
+        )
         val hintKind = SourceLanguageProfiles[prefs.sourceLangId].hintTextKind
         val hasHintText = hintKind != HintTextKind.NONE
         furigana.available = !hidden && hasHintText
@@ -688,6 +760,7 @@ class TranslationSectionBinder(
         canReOcr: Boolean = result.screenshotPath != null,
         picking: Boolean = false,
     ) {
+        boundScreenshotPath = result.screenshotPath
         bindSource(result.segments)
         bindSourceOcr(result.ocrProvenance, canReOcr = canReOcr)
         bindTargetReady(result, picking)
@@ -706,6 +779,7 @@ class TranslationSectionBinder(
         segments: List<com.huabi.lens.model.TextSegment>,
         ocrProvenance: OcrProvenance? = null,
     ) {
+        boundScreenshotPath = null
         bindSource(segments)
         bindSourceOcr(ocrProvenance, canReOcr = false)
         setTargetTranslatingPlaceholder()
@@ -860,6 +934,84 @@ class TranslationSectionBinder(
         }
         speaker = s
         speak.onClick = { s.toggle() }
+        saveImage.onClick = { saveBoundImage() }
+        saveAudio.onClick = { saveBoundAudio() }
+        shareMedia.onClick = { shareBoundMedia() }
+    }
+
+    /** Run one media action alone, keeping its header button in the accent
+     *  state until it settles, then show the localized result. A share that
+     *  opened the sheet is its own feedback. */
+    private fun runMediaAction(
+        action: HeaderAction,
+        block: suspend () -> MediaExport.Outcome,
+    ) {
+        if (mediaJob?.isActive == true) return
+        mediaJob = scope.launch {
+            action.active = true
+            try {
+                val outcome = block()
+                if (outcome !is MediaExport.Outcome.Shared) {
+                    MediaExport.showToast(ctx.applicationContext, outcome)
+                }
+            } finally {
+                action.active = false
+            }
+        }
+    }
+
+    /** Save the bound result's screenshot to Pictures/Huabi Lens. */
+    private fun saveBoundImage() {
+        val source = boundScreenshotPath?.let { File(it) }?.takeIf { it.isFile }
+        if (source == null) {
+            MediaExport.showToast(
+                ctx.applicationContext,
+                MediaExport.Outcome.Failed(R.string.media_save_no_image),
+            )
+            return
+        }
+        runMediaAction(saveImage) {
+            MediaExport.saveImageFromFile(ctx.applicationContext, source)
+        }
+    }
+
+    /** Synthesize the bound original's speech and save it to Music/Huabi Lens. */
+    private fun saveBoundAudio() {
+        val text = displayedSourceText().trim()
+        if (text.isEmpty()) {
+            MediaExport.showToast(
+                ctx.applicationContext,
+                MediaExport.Outcome.Failed(R.string.media_tts_no_text),
+            )
+            return
+        }
+        runMediaAction(saveAudio) {
+            MediaExport.saveSpeechFromText(ctx.applicationContext, text, prefs.sourceLangId)
+        }
+    }
+
+    /** Share the bound screenshot when there is one, else the synthesized
+     *  audio of the bound original. */
+    private fun shareBoundMedia() {
+        val chooser = ctx.getString(R.string.media_share_chooser)
+        val image = boundScreenshotPath?.let { File(it) }?.takeIf { it.isFile }
+        if (image != null) {
+            runMediaAction(shareMedia) {
+                MediaExport.shareImageFile(ctx, image, chooser)
+            }
+            return
+        }
+        val text = displayedSourceText().trim()
+        if (text.isEmpty()) {
+            MediaExport.showToast(
+                ctx.applicationContext,
+                MediaExport.Outcome.Failed(R.string.media_save_no_content),
+            )
+            return
+        }
+        runMediaAction(shareMedia) {
+            MediaExport.shareSpeechFromText(ctx, text, prefs.sourceLangId, chooser)
+        }
     }
 
     /** A new capture's original [text] has arrived ([captureOriginalToRead]):

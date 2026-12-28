@@ -33,6 +33,7 @@ object HuabiFonts {
     const val SLOT_ZH_HANS = "zh-Hans"
     const val SLOT_ZH_HANT = "zh-Hant"
     const val SLOT_KO = "ko"
+    const val SLOT_TH = "th"
 
     private const val MAX_FONT_BYTES = 40L * 1024L * 1024L
 
@@ -45,6 +46,7 @@ object HuabiFonts {
         Slot(SLOT_ZH_HANS, R.string.settings_font_language_zh_hans),
         Slot(SLOT_ZH_HANT, R.string.settings_font_language_zh_hant),
         Slot(SLOT_KO, R.string.settings_font_language_ko),
+        Slot(SLOT_TH, R.string.settings_font_language_th),
     )
 
     enum class ImportError { UNREADABLE, TOO_LARGE, NOT_A_FONT, INVALID_FONT }
@@ -97,6 +99,7 @@ object HuabiFonts {
                 if (traditional) SLOT_ZH_HANT else SLOT_ZH_HANS
             }
             t.startsWith("es") -> SLOT_ES
+            t.startsWith("th") -> SLOT_TH
             else -> SLOT_EN
         }
     }
@@ -133,7 +136,15 @@ object HuabiFonts {
                 }
             }
             val base = runCatching { Typeface.createFromFile(file) }.getOrNull() ?: return null
-            val tf = if (bold) runCatching { Typeface.create(base, Typeface.BOLD) }.getOrDefault(base) else base
+            // Thai marks stack above and below the base letter. Many Thai fonts
+            // ship a single weight, and synthetic bold thickens the loops and
+            // closes tone marks, so keep the designed weight for the Thai slot
+            // and let the system font's real bold handle empty slots.
+            val tf = if (bold && slot != SLOT_TH) {
+                runCatching { Typeface.create(base, Typeface.BOLD) }.getOrDefault(base)
+            } else {
+                base
+            }
             typefaceCache[key] = CachedTypeface(file.absolutePath, stamp, size, tf)
             return tf
         }

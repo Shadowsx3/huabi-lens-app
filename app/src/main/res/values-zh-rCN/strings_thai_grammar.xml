@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- 泰语语法指南（GrammarGuideActivity 泰语模式）。 -->
+    <string name="grammar_guide_title_thai">泰语语法指南</string>
+    <string name="grammar_guide_summary_thai">核心泰语语法模式与例句，从入门到中高级</string>
+    <string name="grammar_guide_empty_thai">没有符合搜索条件的泰语语法点。</string>
+    <string name="grammar_guide_attribution_thai">原创泰语语法指南。例句附有罗马音注音。</string>
+</resources>

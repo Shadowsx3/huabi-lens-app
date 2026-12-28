@@ -29,7 +29,11 @@ import android.net.Uri
  *      * `marks.json` merges by id via the store's import (bookmarks and
  *        highlights added unless the same id exists with a newer or equal
  *        `createdAt`).
- *      * `lookup_log.json`, `reading_stats.json`, `hidden_words.sqlite`
+ *      * `review_deck.json` merges via the review store's import: new cards
+ *        are added and an existing card is replaced only when the archived
+ *        copy has a strictly newer `updatedAt` (schedules travel with it).
+ *      * `review_history.json`, `lookup_log.json`, `reading_stats.json`,
+ *        `hidden_words.sqlite`
  *        (with its companions), `news_cache/state.json`, the reader
  *        library index files, emulator `library.json`, saves, states,
  *        dialog logs and core saves have no merge semantic in their

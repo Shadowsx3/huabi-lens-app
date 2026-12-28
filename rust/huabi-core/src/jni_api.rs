@@ -12,8 +12,17 @@
 //!   explicitly with `nativeReleaseMatcher`.
 
 use crate::engine::{MatcherMeta, MatcherSet, RawVariant};
-use jni::objects::{JBooleanArray, JIntArray, JObject, JObjectArray, JString};
-use jni::sys::{jboolean, jint, jintArray, jlong, jobjectArray, JNI_FALSE, JNI_TRUE};
+use crate::fsrs::{
+    clip_weights, encode_step_outcome, initial_memory, next_interval_for_stability,
+    next_interval_for_state, optimize_weights, retrievability, scale_memory_to_interval,
+    schedule_all, schedule_step, validate_weights, CardState, FsrsState, MemoryState,
+    OptimizeOptions, OptimizeStatus, Parameters, Rating, ReviewEvent, SchedulerConfig,
+    DEFAULT_WEIGHTS, PARAM_LEN, S_MAX, S_MIN, STEP_RESULT_LEN,
+};
+use jni::objects::{JBooleanArray, JDoubleArray, JIntArray, JObject, JObjectArray, JString};
+use jni::sys::{
+    jboolean, jdouble, jdoubleArray, jint, jintArray, jlong, jobjectArray, JNI_FALSE, JNI_TRUE,
+};
 use jni::JNIEnv;
 use std::collections::{HashMap, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -134,6 +143,32 @@ fn new_filled_int_array<'local>(
     if !values.is_empty() {
         env.set_int_array_region(&arr, 0, values)
             .map_err(|e| format!("set_int_array_region: {e}"))?;
+    }
+    Ok(arr)
+}
+
+fn read_double_array(env: &mut JNIEnv, arr: &JDoubleArray) -> Result<Vec<f64>, String> {
+    let len = env
+        .get_array_length(arr)
+        .map_err(|e| format!("get_array_length(double[]): {e}"))?;
+    let mut buf = vec![0.0f64; len.max(0) as usize];
+    if !buf.is_empty() {
+        env.get_double_array_region(arr, 0, &mut buf)
+            .map_err(|e| format!("get_double_array_region: {e}"))?;
+    }
+    Ok(buf)
+}
+
+fn new_filled_double_array<'local>(
+    env: &mut JNIEnv<'local>,
+    values: &[f64],
+) -> Result<JDoubleArray<'local>, String> {
+    let arr = env
+        .new_double_array(values.len() as jint)
+        .map_err(|e| format!("new_double_array: {e}"))?;
+    if !values.is_empty() {
+        env.set_double_array_region(&arr, 0, values)
+            .map_err(|e| format!("set_double_array_region: {e}"))?;
     }
     Ok(arr)
 }
@@ -425,6 +460,823 @@ pub extern "system" fn Java_com_huabi_lens_nativebridge_HuabiNative_nativeKorean
             std::ptr::null_mut()
         }
     }
+}
+
+// ===========================================================================
+// Sentence-boundary exports for com.huabi.lens.nativebridge.HuabiNative
+// ===========================================================================
+//
+// The Kotlin `SentenceBoundaries` / `JapaneseSentenceSplitter` wrappers pass
+// the Java String directly (no Kotlin char[] copy) and receive a flat `int[]`
+// of UTF-16 offsets. The JNI layer reads the Java String's UTF-16 code units
+// directly via GetStringLength/GetStringRegion, so offsets are exact Kotlin
+// String indices (surrogate pairs and lone surrogates included) with no
+// intermediate modified-UTF-8 decode. Every entry point catches panics and
+// throws `IllegalStateException` on failure, matching the grammar exports.
+
+fn read_jstring_utf16(env: &mut JNIEnv, text: &JString) -> Result<Vec<u16>, String> {
+    use jni::sys::{jchar, JNIEnv as RawJniEnv};
+    let raw_ptr = env.get_raw();
+    if raw_ptr.is_null() {
+        return Err("null JNIEnv".to_string());
+    }
+    // `get_raw` returns `*mut sys::JNIEnv` where `sys::JNIEnv` is itself a
+    // pointer to the JNI function table; JNI functions take that outer
+    // pointer as the environment argument.
+    let table = unsafe {
+        let raw_env: RawJniEnv = *raw_ptr;
+        if raw_env.is_null() {
+            return Err("null JNI function table".to_string());
+        }
+        &*raw_env
+    };
+    let len_fn = table
+        .GetStringLength
+        .ok_or_else(|| "JNI GetStringLength unavailable".to_string())?;
+    let len = unsafe { len_fn(raw_ptr, text.as_raw()) };
+    if len <= 0 {
+        return Ok(Vec::new());
+    }
+    let mut buf: Vec<u16> = vec![0u16; len as usize];
+    let region_fn = table
+        .GetStringRegion
+        .ok_or_else(|| "JNI GetStringRegion unavailable".to_string())?;
+    unsafe {
+        region_fn(
+            raw_ptr,
+            text.as_raw(),
+            0,
+            len,
+            buf.as_mut_ptr() as *mut jchar,
+        );
+    }
+    Ok(buf)
+}
+
+fn finish_int_array(
+    env: &mut JNIEnv,
+    outcome: std::thread::Result<Result<Vec<jint>, String>>,
+    what: &str,
+) -> jintArray {
+    match outcome {
+        Ok(Ok(values)) => match new_filled_int_array(env, &values) {
+            Ok(arr) => arr.into_raw(),
+            Err(msg) => {
+                throw(env, format!("huabi_core {what} failed: {msg}"));
+                std::ptr::null_mut()
+            }
+        },
+        Ok(Err(msg)) => {
+            throw(env, format!("huabi_core {what} failed: {msg}"));
+            std::ptr::null_mut()
+        }
+        Err(payload) => {
+            throw(
+                env,
+                format!(
+                    "huabi_core {what} panicked: {}",
+                    panic_message(payload)
+                ),
+            );
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// `SentenceBoundaries.ends`: terminal end offsets (UTF-16), excluding a
+/// trailing unterminated piece.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_HuabiNative_nativeSentenceEnds<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    text: JString<'local>,
+    start: jint,
+    end: jint,
+    break_on_newline: jboolean,
+    ellipsis_as_boundary: jboolean,
+) -> jintArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Vec<jint>, String> {
+        let units = read_jstring_utf16(&mut env, &text)?;
+        Ok(crate::sentence::sentence_ends_units(
+            &units,
+            start,
+            end,
+            break_on_newline != 0,
+            ellipsis_as_boundary != 0,
+        ))
+    }));
+    finish_int_array(&mut env, outcome, "sentenceEnds")
+}
+
+/// `SentenceBoundaries.ranges` as flat `[start, end, ...]` (end-exclusive).
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_HuabiNative_nativeSentenceRanges<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    text: JString<'local>,
+    start: jint,
+    end: jint,
+    break_on_newline: jboolean,
+    ellipsis_as_boundary: jboolean,
+) -> jintArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Vec<jint>, String> {
+        let units = read_jstring_utf16(&mut env, &text)?;
+        Ok(crate::sentence::sentence_ranges_units(
+            &units,
+            start,
+            end,
+            break_on_newline != 0,
+            ellipsis_as_boundary != 0,
+        ))
+    }));
+    finish_int_array(&mut env, outcome, "sentenceRanges")
+}
+
+/// `JapaneseSentenceSplitter.split` as flat `[start, end, ...]` slices
+/// (trimmed, non-empty, end-exclusive).
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_HuabiNative_nativeSentenceSlices<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    text: JString<'local>,
+) -> jintArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Vec<jint>, String> {
+        let units = read_jstring_utf16(&mut env, &text)?;
+        Ok(crate::sentence::sentence_slices_units(&units))
+    }));
+    finish_int_array(&mut env, outcome, "sentenceSlices")
+}
+
+// ===========================================================================
+// FSRS-7 exports for com.huabi.lens.nativebridge.FsrsNative
+// ===========================================================================
+//
+// Every function below wraps its body in `catch_unwind`. Invalid inputs throw
+// `java/lang/IllegalArgumentException`; panics and JNI/environment failures
+// throw `java/lang/IllegalStateException`. No function aborts the process.
+// Array-returning functions return a null reference when a Java exception is
+// pending. The Kotlin wrapper (`FsrsNative.kt`) checks the library on load and
+// rethrows load failures, so these entry points are only reached with the
+// native library present.
+//
+// Result conventions (see `crate::fsrs::encode_step_outcome` for the step
+// layout): all numeric fields are returned as `double`, including integer
+// fields (epoch milliseconds are exact in IEEE-754 doubles); NaN marks an
+// absent optional value (`retrievabilityBefore`, `lastReviewedAtMs`).
+
+fn throw_illegal_argument(env: &mut JNIEnv, msg: String) {
+    let _ = env.throw_new("java/lang/IllegalArgumentException", msg.as_str());
+}
+
+fn finish_double_array(
+    env: &mut JNIEnv,
+    outcome: std::thread::Result<Result<Option<Vec<f64>>, String>>,
+    what: &str,
+) -> jdoubleArray {
+    match outcome {
+        Ok(Ok(Some(values))) => match new_filled_double_array(env, &values) {
+            Ok(arr) => arr.into_raw(),
+            Err(msg) => {
+                throw(env, format!("huabi_core {what} failed: {msg}"));
+                std::ptr::null_mut()
+            }
+        },
+        // Explicit "no result" outcome (e.g. optimizer insufficient data).
+        Ok(Ok(None)) => std::ptr::null_mut(),
+        Ok(Err(msg)) => {
+            throw_illegal_argument(env, format!("huabi_core {what}: {msg}"));
+            std::ptr::null_mut()
+        }
+        Err(payload) => {
+            throw(
+                env,
+                format!("huabi_core {what} panicked: {}", panic_message(payload)),
+            );
+            std::ptr::null_mut()
+        }
+    }
+}
+
+fn finish_double(
+    env: &mut JNIEnv,
+    outcome: std::thread::Result<Result<f64, String>>,
+    what: &str,
+) -> jdouble {
+    match outcome {
+        Ok(Ok(value)) => value,
+        Ok(Err(msg)) => {
+            throw_illegal_argument(env, format!("huabi_core {what}: {msg}"));
+            0.0
+        }
+        Err(payload) => {
+            throw(
+                env,
+                format!("huabi_core {what} panicked: {}", panic_message(payload)),
+            );
+            0.0
+        }
+    }
+}
+
+fn finish_jint(
+    env: &mut JNIEnv,
+    outcome: std::thread::Result<Result<jint, String>>,
+    what: &str,
+) -> jint {
+    match outcome {
+        Ok(Ok(value)) => value,
+        Ok(Err(msg)) => {
+            throw_illegal_argument(env, format!("huabi_core {what}: {msg}"));
+            0
+        }
+        Err(payload) => {
+            throw(
+                env,
+                format!("huabi_core {what} panicked: {}", panic_message(payload)),
+            );
+            0
+        }
+    }
+}
+
+fn finish_jboolean(
+    env: &mut JNIEnv,
+    outcome: std::thread::Result<Result<bool, String>>,
+    what: &str,
+) -> jboolean {
+    match outcome {
+        Ok(Ok(true)) => JNI_TRUE,
+        Ok(Ok(false)) => JNI_FALSE,
+        Ok(Err(msg)) => {
+            throw_illegal_argument(env, format!("huabi_core {what}: {msg}"));
+            JNI_FALSE
+        }
+        Err(payload) => {
+            throw(
+                env,
+                format!("huabi_core {what} panicked: {}", panic_message(payload)),
+            );
+            JNI_FALSE
+        }
+    }
+}
+
+fn read_validated_weights(env: &mut JNIEnv, weights: &JDoubleArray) -> Result<[f64; PARAM_LEN], String> {
+    let raw = read_double_array(env, weights)?;
+    let params = Parameters::from_weights(&raw, false)?;
+    Ok(*params.weights())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_card_from_jni(
+    card_id: String,
+    state: jint,
+    stability: f64,
+    stability_fast: f64,
+    difficulty: f64,
+    due_at_ms: jlong,
+    last_reviewed_at_ms: jlong,
+    last_rating: jint,
+    reps: jint,
+    lapses: jint,
+    learning_step: jint,
+    scheduled_days: f64,
+    created_at_ms: jlong,
+) -> Result<CardState, String> {
+    let state = FsrsState::from_code(state)
+        .ok_or_else(|| format!("unknown FSRS state code {state} (expected 0..=3)"))?;
+    let last_rating = if last_rating == 0 {
+        None
+    } else {
+        Some(
+            Rating::from_value(last_rating)
+                .ok_or_else(|| format!("unknown lastRating {last_rating} (expected 0..=4)"))?,
+        )
+    };
+    // Negative lastReviewedAtMs is the JNI sentinel for "never reviewed".
+    let last_reviewed_at_ms = if last_reviewed_at_ms < 0 {
+        None
+    } else {
+        Some(last_reviewed_at_ms)
+    };
+    let card = CardState {
+        card_id,
+        state,
+        stability,
+        stability_fast,
+        difficulty,
+        due_at_ms,
+        last_reviewed_at_ms,
+        last_rating,
+        reps,
+        lapses,
+        learning_step,
+        scheduled_days,
+        created_at_ms,
+    };
+    card.validate()?;
+    Ok(card)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_config_from_jni(
+    weights: &[f64; PARAM_LEN],
+    desired_retention: f64,
+    learning_steps: Vec<f64>,
+    relearning_steps: Vec<f64>,
+    graduating_interval_days: f64,
+    allow_model_override: bool,
+    enable_fuzz: bool,
+    maximum_interval_days: f64,
+) -> Result<SchedulerConfig, String> {
+    let parameters = Parameters::from_weights(weights, false)?;
+    let config = SchedulerConfig {
+        desired_retention,
+        learning_steps,
+        relearning_steps,
+        graduating_interval_days,
+        allow_model_override,
+        enable_fuzz,
+        maximum_interval_days,
+        parameters,
+    };
+    config.validate()?;
+    Ok(config)
+}
+
+/// Returns the Rust engine identity string.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsVersion<'local>(
+    env: JNIEnv<'local>,
+    _this: JObject<'local>,
+) -> JString<'local> {
+    let text = catch_unwind(|| {
+        format!(
+            "FSRS-7 (final, 34 weights, dual-stability); huabi-core {}",
+            env!("CARGO_PKG_VERSION")
+        )
+    })
+    .unwrap_or_else(|_| "unknown".to_string());
+    env.new_string(text).unwrap_or_default()
+}
+
+/// Returns the official optimized FSRS-7 default weights (34 doubles).
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsDefaultWeights<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+) -> jdoubleArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Option<Vec<f64>>, String> {
+        Ok(Some(DEFAULT_WEIGHTS.to_vec()))
+    }));
+    finish_double_array(&mut env, outcome, "fsrsDefaultWeights")
+}
+
+/// Clips a 34-value weights array to the FSRS-7 bounds and cross-parameter
+/// rules; throws `IllegalArgumentException` when the length is not 34 or any
+/// value is non-finite.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsClipWeights<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    weights: JDoubleArray<'local>,
+) -> jdoubleArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Option<Vec<f64>>, String> {
+        let raw = read_double_array(&mut env, &weights)?;
+        let clipped = clip_weights(&raw)?;
+        Ok(Some(clipped.to_vec()))
+    }));
+    finish_double_array(&mut env, outcome, "fsrsClipWeights")
+}
+
+/// Returns true when the array has 34 finite weights satisfying all bounds.
+/// Never throws for a syntactically valid array.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsValidateWeights<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    weights: JDoubleArray<'local>,
+) -> jboolean {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<bool, String> {
+        let raw = read_double_array(&mut env, &weights)?;
+        Ok(validate_weights(&raw).is_ok())
+    }));
+    finish_jboolean(&mut env, outcome, "fsrsValidateWeights")
+}
+
+/// Initial memory state `[stability, stabilityFast, difficulty]` for a first
+/// rating 1..=4.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsInitialMemory<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    rating: jint,
+    weights: JDoubleArray<'local>,
+) -> jdoubleArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Option<Vec<f64>>, String> {
+        let rating = Rating::from_value(rating)
+            .ok_or_else(|| format!("unknown FSRS rating {rating} (expected 1..=4)"))?;
+        let weights = read_validated_weights(&mut env, &weights)?;
+        let memory = initial_memory(&weights, rating);
+        Ok(Some(vec![
+            memory.stability,
+            memory.stability_fast,
+            memory.difficulty,
+        ]))
+    }));
+    finish_double_array(&mut env, outcome, "fsrsInitialMemory")
+}
+
+/// Symmetric-state recall prediction `(S, S_f = S, D = 5)` with the official
+/// default weights at `elapsedDays` (fractional days). Negative elapsed time
+/// counts as zero; non-finite arguments throw `IllegalArgumentException`.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsPredictRetrievability<
+    'local,
+>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    stability: jdouble,
+    elapsed_days: jdouble,
+) -> jdouble {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<f64, String> {
+        if !stability.is_finite() {
+            return Err(format!("stability must be finite; got {stability}"));
+        }
+        if !elapsed_days.is_finite() {
+            return Err(format!("elapsedDays must be finite; got {elapsed_days}"));
+        }
+        let s = stability.clamp(S_MIN, S_MAX);
+        let memory = MemoryState {
+            stability: s,
+            stability_fast: s,
+            difficulty: 5.0,
+        };
+        Ok(retrievability(&DEFAULT_WEIGHTS, &memory, elapsed_days))
+    }));
+    finish_double(&mut env, outcome, "fsrsPredictRetrievability")
+}
+
+/// Full-state recall prediction with explicit memory state and weights.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsRetrievability<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    stability: jdouble,
+    stability_fast: jdouble,
+    difficulty: jdouble,
+    elapsed_days: jdouble,
+    weights: JDoubleArray<'local>,
+) -> jdouble {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<f64, String> {
+        let weights = read_validated_weights(&mut env, &weights)?;
+        let memory = MemoryState::new(stability, stability_fast, difficulty)?;
+        if !elapsed_days.is_finite() {
+            return Err(format!("elapsedDays must be finite; got {elapsed_days}"));
+        }
+        Ok(retrievability(&weights, &memory, elapsed_days))
+    }));
+    finish_double(&mut env, outcome, "fsrsRetrievability")
+}
+
+/// Whole-day interval for a single stability using the symmetric state and
+/// official default weights: `floor(fractionalIntervalDays)` in `0..=36500`.
+/// Use `nativeFsrsNextIntervalDays` when fractional days are needed.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsNextInterval<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    stability: jdouble,
+    desired_retention: jdouble,
+) -> jint {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<jint, String> {
+        let days =
+            next_interval_for_stability(&DEFAULT_WEIGHTS, stability, desired_retention)?;
+        Ok(days.floor().clamp(0.0, S_MAX) as jint)
+    }));
+    finish_jint(&mut env, outcome, "fsrsNextInterval")
+}
+
+/// Fractional interval in days for a single stability (symmetric state
+/// `(S, S, 5)`) with explicit weights.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsNextIntervalDays<
+    'local,
+>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    stability: jdouble,
+    desired_retention: jdouble,
+    weights: JDoubleArray<'local>,
+) -> jdouble {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<f64, String> {
+        let weights = read_validated_weights(&mut env, &weights)?;
+        next_interval_for_stability(&weights, stability, desired_retention)
+    }));
+    finish_double(&mut env, outcome, "fsrsNextIntervalDays")
+}
+
+/// Fractional interval in days at which the supplied memory state reaches
+/// `desiredRetention`, with explicit weights.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsNextIntervalForMemory<
+    'local,
+>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    stability: jdouble,
+    stability_fast: jdouble,
+    difficulty: jdouble,
+    desired_retention: jdouble,
+    weights: JDoubleArray<'local>,
+) -> jdouble {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<f64, String> {
+        let weights = read_validated_weights(&mut env, &weights)?;
+        let memory = MemoryState::new(stability, stability_fast, difficulty)?;
+        next_interval_for_state(&weights, &memory, desired_retention)
+    }));
+    finish_double(&mut env, outcome, "fsrsNextIntervalForMemory")
+}
+
+/// Scales a neutral stability shape to `intervalDays` at `targetRetention`
+/// (SM-2 migration helper; `fsrs-rs` `scale_memory_state_to_interval`).
+/// Returns `[stability, stabilityFast, difficulty]`.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsScaleMemoryToInterval<
+    'local,
+>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    interval_days: jdouble,
+    target_retention: jdouble,
+    difficulty: jdouble,
+    shape_stability: jdouble,
+    shape_stability_fast: jdouble,
+    weights: JDoubleArray<'local>,
+) -> jdoubleArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Option<Vec<f64>>, String> {
+        let weights = read_validated_weights(&mut env, &weights)?;
+        let state = scale_memory_to_interval(
+            &weights,
+            interval_days,
+            target_retention,
+            difficulty,
+            shape_stability,
+            shape_stability_fast,
+        )?;
+        Ok(Some(vec![
+            state.stability,
+            state.stability_fast,
+            state.difficulty,
+        ]))
+    }));
+    finish_double_array(&mut env, outcome, "fsrsScaleMemoryToInterval")
+}
+
+/// Grades a card once. Returns the 22-slot step result layout documented on
+/// `fsrs::STEP_RESULT_LEN`. `lastReviewedAtMs < 0` means "never reviewed";
+/// `lastRating == 0` means "no previous rating".
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsStep<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    card_id: JString<'local>,
+    state: jint,
+    stability: jdouble,
+    stability_fast: jdouble,
+    difficulty: jdouble,
+    due_at_ms: jlong,
+    last_reviewed_at_ms: jlong,
+    last_rating: jint,
+    reps: jint,
+    lapses: jint,
+    learning_step: jint,
+    scheduled_days: jdouble,
+    created_at_ms: jlong,
+    rating: jint,
+    now_ms: jlong,
+    weights: JDoubleArray<'local>,
+    desired_retention: jdouble,
+    learning_steps_minutes: JDoubleArray<'local>,
+    relearning_steps_minutes: JDoubleArray<'local>,
+    graduating_interval_days: jdouble,
+    allow_model_override: jboolean,
+    enable_fuzz: jboolean,
+    maximum_interval_days: jdouble,
+) -> jdoubleArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Option<Vec<f64>>, String> {
+        let card_id: String = env
+            .get_string(&card_id)
+            .map_err(|e| format!("get_string(cardId): {e}"))?
+            .into();
+        let weights = read_validated_weights(&mut env, &weights)?;
+        let learning_steps = read_double_array(&mut env, &learning_steps_minutes)?;
+        let relearning_steps = read_double_array(&mut env, &relearning_steps_minutes)?;
+        let rating = Rating::from_value(rating)
+            .ok_or_else(|| format!("unknown FSRS rating {rating} (expected 1..=4)"))?;
+        let card = build_card_from_jni(
+            card_id,
+            state,
+            stability,
+            stability_fast,
+            difficulty,
+            due_at_ms,
+            last_reviewed_at_ms,
+            last_rating,
+            reps,
+            lapses,
+            learning_step,
+            scheduled_days,
+            created_at_ms,
+        )?;
+        let config = build_config_from_jni(
+            &weights,
+            desired_retention,
+            learning_steps,
+            relearning_steps,
+            graduating_interval_days,
+            allow_model_override != 0,
+            enable_fuzz != 0,
+            maximum_interval_days,
+        )?;
+        let result = schedule_step(&card, rating, now_ms, &config)?;
+        Ok(Some(encode_step_outcome(&result).to_vec()))
+    }));
+    finish_double_array(&mut env, outcome, "fsrsStep")
+}
+
+/// Computes all four grade outcomes in Again, Hard, Good, Easy order; returns
+/// 4 * 22 doubles (four concatenated `nativeFsrsStep` layouts).
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsPreview<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    card_id: JString<'local>,
+    state: jint,
+    stability: jdouble,
+    stability_fast: jdouble,
+    difficulty: jdouble,
+    due_at_ms: jlong,
+    last_reviewed_at_ms: jlong,
+    last_rating: jint,
+    reps: jint,
+    lapses: jint,
+    learning_step: jint,
+    scheduled_days: jdouble,
+    created_at_ms: jlong,
+    now_ms: jlong,
+    weights: JDoubleArray<'local>,
+    desired_retention: jdouble,
+    learning_steps_minutes: JDoubleArray<'local>,
+    relearning_steps_minutes: JDoubleArray<'local>,
+    graduating_interval_days: jdouble,
+    allow_model_override: jboolean,
+    enable_fuzz: jboolean,
+    maximum_interval_days: jdouble,
+) -> jdoubleArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Option<Vec<f64>>, String> {
+        let card_id: String = env
+            .get_string(&card_id)
+            .map_err(|e| format!("get_string(cardId): {e}"))?
+            .into();
+        let weights = read_validated_weights(&mut env, &weights)?;
+        let learning_steps = read_double_array(&mut env, &learning_steps_minutes)?;
+        let relearning_steps = read_double_array(&mut env, &relearning_steps_minutes)?;
+        let card = build_card_from_jni(
+            card_id,
+            state,
+            stability,
+            stability_fast,
+            difficulty,
+            due_at_ms,
+            last_reviewed_at_ms,
+            last_rating,
+            reps,
+            lapses,
+            learning_step,
+            scheduled_days,
+            created_at_ms,
+        )?;
+        let config = build_config_from_jni(
+            &weights,
+            desired_retention,
+            learning_steps,
+            relearning_steps,
+            graduating_interval_days,
+            allow_model_override != 0,
+            enable_fuzz != 0,
+            maximum_interval_days,
+        )?;
+        let results = schedule_all(&card, now_ms, &config)?;
+        let mut flat = Vec::with_capacity(4 * STEP_RESULT_LEN);
+        for result in &results {
+            flat.extend_from_slice(&encode_step_outcome(result));
+        }
+        Ok(Some(flat))
+    }));
+    finish_double_array(&mut env, outcome, "fsrsPreview")
+}
+
+/// Fits FSRS-7 weights on flattened review sequences.
+///
+/// * `elapsedDays`: fractional days since the previous review for each event
+///   (the first event of a sequence must be present; its elapsed value is
+///   ignored, pass `0.0`).
+/// * `ratings`: grades `1..=4` for each event.
+/// * `sequenceLens`: number of events per card, concatenated in order; every
+///   length must be > 0 and the sum must equal the array lengths.
+/// * `maxEvaluations`: positive objective-evaluation budget.
+///
+/// Returns 34 fitted weights, or `null` when the history is insufficient for
+/// optimization (too few trainable events / successes / lapses). Malformed
+/// arrays throw `IllegalArgumentException`.
+#[no_mangle]
+pub extern "system" fn Java_com_huabi_lens_nativebridge_FsrsNative_nativeFsrsOptimizeWeights<'local>(
+    mut env: JNIEnv<'local>,
+    _this: JObject<'local>,
+    elapsed_days: JDoubleArray<'local>,
+    ratings: JIntArray<'local>,
+    sequence_lens: JIntArray<'local>,
+    max_evaluations: jint,
+) -> jdoubleArray {
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Option<Vec<f64>>, String> {
+        if max_evaluations <= 0 {
+            return Err(format!(
+                "maxEvaluations must be > 0; got {max_evaluations}"
+            ));
+        }
+        let elapsed = read_double_array(&mut env, &elapsed_days)?;
+        let ratings = read_int_array(&mut env, &ratings)?;
+        let lens = read_int_array(&mut env, &sequence_lens)?;
+        if elapsed.len() != ratings.len() {
+            return Err(format!(
+                "elapsedDays length {} != ratings length {}",
+                elapsed.len(),
+                ratings.len()
+            ));
+        }
+        let mut sequences: Vec<Vec<ReviewEvent>> = Vec::with_capacity(lens.len());
+        let mut offset = 0usize;
+        for (seq_index, &len) in lens.iter().enumerate() {
+            if len <= 0 {
+                return Err(format!(
+                    "sequenceLens[{seq_index}] must be > 0; got {len}"
+                ));
+            }
+            let len = len as usize;
+            let end = offset
+                .checked_add(len)
+                .ok_or_else(|| "sequenceLens sum overflows".to_string())?;
+            if end > ratings.len() {
+                return Err(format!(
+                    "sequenceLens sum exceeds event count at sequence {seq_index}"
+                ));
+            }
+            let mut seq = Vec::with_capacity(len);
+            for i in offset..end {
+                let rating = ratings[i];
+                if Rating::from_value(rating).is_none() {
+                    return Err(format!("ratings[{i}] must be in 1..=4; got {rating}"));
+                }
+                if !elapsed[i].is_finite() {
+                    return Err(format!("elapsedDays[{i}] must be finite"));
+                }
+                if elapsed[i] < 0.0 {
+                    return Err(format!(
+                        "elapsedDays[{i}] must be >= 0; got {}",
+                        elapsed[i]
+                    ));
+                }
+                seq.push(ReviewEvent {
+                    elapsed_days: elapsed[i],
+                    rating: rating as u8,
+                });
+            }
+            sequences.push(seq);
+            offset = end;
+        }
+        if offset != ratings.len() {
+            return Err(format!(
+                "sequenceLens sum {offset} != event count {}",
+                ratings.len()
+            ));
+        }
+        let options = OptimizeOptions {
+            max_evaluations: max_evaluations as usize,
+            ..OptimizeOptions::default()
+        };
+        let result = optimize_weights(&sequences, &options)?;
+        match result.status {
+            OptimizeStatus::InsufficientData => Ok(None),
+            OptimizeStatus::Optimized | OptimizeStatus::KeptInitialNoImprovement => {
+                Ok(Some(result.weights.to_vec()))
+            }
+        }
+    }));
+    finish_double_array(&mut env, outcome, "fsrsOptimizeWeights")
 }
 
 #[cfg(test)]

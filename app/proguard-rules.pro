@@ -91,7 +91,10 @@
 # JNI looks up Java_com_huabi_lens_nativebridge_HuabiNative_native* by exact
 # class and method name, so R8 must not rename or strip the bridge.
 -keep class com.huabi.lens.nativebridge.HuabiNative { *; }
--keepclasseswithmembernames class com.huabi.lens.nativebridge.HuabiNative {
+-keep class com.huabi.lens.nativebridge.FsrsNative { *; }
+-keep class com.huabi.lens.nativebridge.ThaiGrammarNative { *; }
+-keep class com.huabi.lens.nativebridge.ChineseGrammarNative { *; }
+-keepclasseswithmembernames class com.huabi.lens.nativebridge.** {
     native <methods>;
 }
 

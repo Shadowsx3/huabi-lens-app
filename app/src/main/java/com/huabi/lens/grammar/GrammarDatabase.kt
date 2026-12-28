@@ -414,25 +414,35 @@ object GrammarDatabase {
     /**
      * Grammar points for [language]: Japanese uses the bundled JLPT matcher
      * ([matchSentence]); Simplified and Traditional Chinese use
-     * [ChineseGrammarDatabase], with Traditional display for [SourceLangId.ZH_HANT].
+     * [ChineseGrammarDatabase], with Traditional display for [SourceLangId.ZH_HANT];
+     * Thai uses the pure-Kotlin [ThaiGrammarDatabase].
      * Other source languages have no grammar library yet and return empty.
      * A null language preserves the historical Japanese behavior.
+     *
+     * Thai matching never touches [context], so it is safe to pass null for
+     * [SourceLangId.TH] (pure-JVM callers and tests). Japanese still requires
+     * a real Context and fails loudly when it is missing.
      */
     fun matchForLanguage(
-        context: Context,
+        context: Context?,
         text: String,
         max: Int = 6,
         language: SourceLangId?,
     ): List<GrammarPoint> = when (language) {
-        null, SourceLangId.JA -> matchSentence(context, text, max)
+        null, SourceLangId.JA -> matchSentence(
+            context ?: throw IllegalArgumentException("Japanese grammar matching requires a Context"),
+            text,
+            max,
+        )
         SourceLangId.ZH -> ChineseGrammarDatabase.matchSentence(text, max, preferTraditional = false)
         SourceLangId.ZH_HANT -> ChineseGrammarDatabase.matchSentence(text, max, preferTraditional = true)
+        SourceLangId.TH -> ThaiGrammarDatabase.matchSentence(text, max)
         else -> emptyList()
     }
 
     /** Language-aware [annotationsFor]. */
     fun annotationsForLanguage(
-        context: Context,
+        context: Context?,
         text: String,
         max: Int = 4,
         language: SourceLangId?,
@@ -488,7 +498,12 @@ object GrammarDatabase {
 
     private fun contextualVariants(id: String): List<BuiltRegex> = when (id) {
         "ba" -> listOf(
-            BuiltRegex("[けせてねべめれげ]ば", 2, false, CONTEXT_BA),
+            // Full godan e-row + ば (買えば, 書けば, 泳げば, 話せば, 待てば,
+            // 死ねば, 遊べば, 読めば, 帰れば); れば also covers ichidan and
+            // i-adjective ければ. えば requires the preceding kana/kanji so
+            // the adverb 例えば / たとえば is not reported as a conditional;
+            // the regex dialect supports no lookbehind.
+            BuiltRegex("(?:[けげせぜてでねへべぺめれ]ば|[^と例]えば)", 2, false, CONTEXT_BA),
         )
         "kata" -> listOf(
             BuiltRegex("[いきぎしじちぢにひびぴみりえけげせぜてでねべめれ]方", 2, false, "context:kata"),
@@ -508,10 +523,8 @@ object GrammarDatabase {
         else -> emptyList()
     }
 
-    private val slashSplit = Regex("\\s*/\\s*")
-
     private fun splitAlternatives(pattern: String): List<String> =
-        pattern.split(slashSplit).map { it.trim() }.filter { it.isNotEmpty() }
+        splitPatternAlternatives(pattern)
 
     /**
      * Common polite, past, negative and contracted forms for dictionary-form
@@ -528,7 +541,11 @@ object GrammarDatabase {
         "ずにはすまない" to listOf("ずにはすまなかった", "ずにはすみません", "ないではすまなかった"),
         "ずにはおかない" to listOf("ずにはおかなかった", "ずにはおきません", "ないではおかなかった"),
         "ことができる" to listOf("ことができます", "ことができた", "ことができました", "ことができない", "ことができません", "ことができなかった"),
-        "たことがある" to listOf("たことがあります", "たことがあった", "たことがありません", "たことがありませんでした"),
+        "たことがある" to listOf(
+            "たことがあります", "たことがあった", "たことがありません", "たことがありませんでした",
+            "たことがない", "たことがなく", "たことがなくて", "たことがあって", "たことがあり",
+            "たことがあれば", "たことがあろう",
+        ),
         "かもしれない" to listOf("かもしれません", "かもしれなかった", "かもしれないです"),
         "なければならない" to listOf(
             "なければなりません", "なければならなかった", "なければいけない", "なければいけません", "なければいけなかった",
@@ -543,7 +560,9 @@ object GrammarDatabase {
         ),
         "ている" to listOf(
             "ています", "ていた", "ていました", "ていない", "ていません", "ていなかった",
+            "ていて", "ていれば", "ていよう", "ていましたら", "ており", "ております", "ておって", "ておった",
             "てる", "てた", "てて", "てます", "てました", "てない", "てなかった", "てなくて", "てれば", "てりゃ",
+            "でいて", "でいれば", "でいよう", "でいましたら", "でおり", "でおります", "でおって", "でおった",
             "でる", "でた", "でて", "でます", "でました", "でない", "でなかった", "でなくて", "でれば", "でりゃ",
         ),
         "ていない" to listOf(
@@ -569,7 +588,10 @@ object GrammarDatabase {
         ),
         "てみる" to listOf(
             "てみます", "てみた", "てみました", "てみて", "てみない", "てみなかった", "てみよう", "てみれば",
-            "でみます", "でみた", "でみて", "でみない",
+            "てみたい", "てみたかった", "てみたく", "てみたくて", "てみたくない", "てみたくなかった",
+            "てみろ", "てみなさい", "てみたいです", "てみましょう",
+            "でみます", "でみた", "でみました", "でみて", "でみない", "でみなかった", "でみよう",
+            "でみたい", "でみたかった", "でみたく", "でみたくない",
         ),
         "てくる" to listOf(
             "てきます", "てきた", "てきました", "てきて", "てこない", "てこなかった", "てこよう", "てくれば",
@@ -617,10 +639,22 @@ object GrammarDatabase {
         "らしい" to listOf("らしいです", "らしかった", "らしく", "らしくて"),
         "はずだ" to listOf("はずです", "はずだった", "はずでした", "はずで"),
         "つもり" to listOf("つもりだ", "つもりです", "つもりだった", "つもりでした", "つもりで"),
-        "ことにする" to listOf("ことにします", "ことにした", "ことにしました", "ことにして"),
-        "ことになる" to listOf("ことになります", "ことになりました", "ことになった", "ことになって"),
-        "ようになる" to listOf("ようになります", "ようになりました", "ようになった", "ようになって"),
-        "ようにする" to listOf("ようにします", "ようにしました", "ようにした", "ようにして"),
+        "ことにする" to listOf(
+            "ことにします", "ことにした", "ことにしました", "ことにして", "ことにしよう",
+            "ことにしない", "ことにしなかった", "ことにすれば", "ことにしておく",
+        ),
+        "ことになる" to listOf(
+            "ことになります", "ことになりました", "ことになった", "ことになって", "ことになろう",
+            "ことになれば", "ことにならない", "ことにならなかった",
+        ),
+        "ようになる" to listOf(
+            "ようになります", "ようになりました", "ようになった", "ようになって", "ようになろう",
+            "ようになれば", "ようにならない", "ようにならなかった",
+        ),
+        "ようにする" to listOf(
+            "ようにします", "ようにしました", "ようにした", "ようにして", "ようにしよう",
+            "ようにしない", "ようにしなかった", "ようにすれば",
+        ),
         "に違いない" to listOf("に違いなかった", "に違いありません", "に違いありませんでした"),
         "わけにはいかない" to listOf("わけにはいきません", "わけにはいかなかった", "わけにはいきませんでした"),
         "なくてもいい" to listOf("なくてもいいです", "なくてもよかった", "なくてもいいんだ"),
@@ -755,4 +789,34 @@ object GrammarDatabase {
     }
 
     private fun levelRank(level: String): Int = LEVELS.indexOf(level).let { if (it < 0) LEVELS.size else it }
+}
+
+/**
+ * Splits a written grammar pattern on top-level `/` alternatives while
+ * keeping a slash inside a usage qualifier such as
+ * 〜らしい（hearsay/conjecture） intact. Splitting inside that qualifier used
+ * to turn it into two broken patterns with the English letters compiled as
+ * mandatory literals, so 〜らしい never matched anything in real text.
+ */
+internal fun splitPatternAlternatives(pattern: String): List<String> {
+    val out = ArrayList<String>()
+    val sb = StringBuilder()
+    var depth = 0
+    for (c in pattern) {
+        when (c) {
+            '(', '（' -> { depth++; sb.append(c) }
+            ')', '）' -> { if (depth > 0) depth--; sb.append(c) }
+            '/' -> if (depth == 0) {
+                val part = sb.toString().trim()
+                if (part.isNotEmpty()) out.add(part)
+                sb.setLength(0)
+            } else {
+                sb.append(c)
+            }
+            else -> sb.append(c)
+        }
+    }
+    val tail = sb.toString().trim()
+    if (tail.isNotEmpty()) out.add(tail)
+    return out
 }

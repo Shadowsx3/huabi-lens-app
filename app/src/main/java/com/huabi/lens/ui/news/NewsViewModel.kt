@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -173,7 +174,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val appContext: Context = app.applicationContext
     private val prefs = Prefs(app)
-    /** Korean learners start with Korean feeds; everyone else keeps Japanese. */
+    /** Korean, Thai and Chinese learners start with their own feeds; others keep Japanese. */
     private val builtInSources: List<NewsSource> = NewsSources.defaultsFor(prefs.sourceLangId)
     private val repo: NewsRepository = NewsRepository.open(app, builtInSources = builtInSources)
     private val readerSettings = NewsReaderSettings(app)
@@ -181,8 +182,9 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     private val tts = NewsTtsPlayer(app)
     private val grammarMatcher: (String, Int) -> List<GrammarPoint> = NewsTextAnalyzer.grammarMatcher(appContext)
 
-    // Seed the first frame with the language-aware built-ins so a Korean
-    // learner never sees the Japanese feeds flash before restore completes.
+    // Seed the first frame with the language-aware built-ins so a Korean,
+    // Thai or Chinese learner never sees the Japanese feeds flash before
+    // restore completes.
     private val _state = MutableStateFlow(NewsUiState(sources = builtInSources))
     val state: StateFlow<NewsUiState> = _state.asStateFlow()
 
@@ -250,11 +252,15 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
                     sources.map { source ->
                         async {
                             _state.update { s ->
+                                if (s.sources.none { it.id == source.id }) return@update s
                                 val current = s.syncBySource[source.id] ?: SourceSyncState()
                                 s.copy(syncBySource = s.syncBySource + (source.id to current.copy(loading = true, error = null)))
                             }
                             val result = repo.refreshFeed(source, force = force)
                             _state.update { s ->
+                                // A custom feed removed while its refresh was in
+                                // flight must not reappear in the state maps.
+                                if (s.sources.none { it.id == source.id }) return@update s
                                 val previous = s.syncBySource[source.id]
                                 val sync = SourceSyncState(
                                     loading = false,
@@ -285,11 +291,13 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     private fun refreshSingle(source: NewsSource, force: Boolean) {
         viewModelScope.launch {
             _state.update { s ->
+                if (s.sources.none { it.id == source.id }) return@update s
                 val current = s.syncBySource[source.id] ?: SourceSyncState()
                 s.copy(syncBySource = s.syncBySource + (source.id to current.copy(loading = true, error = null)))
             }
             val result = repo.refreshFeed(source, force = force)
             _state.update { s ->
+                if (s.sources.none { it.id == source.id }) return@update s
                 val previous = s.syncBySource[source.id]
                 val sync = SourceSyncState(
                     loading = false,
@@ -313,7 +321,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Explicit refresh (button): ignores TTL and refetches every source. */
     fun refresh() {
-        if (_state.value.refreshing) return
+        if (_state.value.syncLoading()) return
         refreshAll(force = true)
     }
 
@@ -388,7 +396,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val source = repo.addCustomSource(name, url, language)
                 applySnapshot(repo.snapshot(), repo.sources())
-                _state.update { it.copy(selectedSourceId = source.id, section = NewsSection.TODAY) }
+                _state.update { it.selectNewCustomSource(source.id) }
                 refreshSingle(source, force = true)
             } catch (e: CancellationException) {
                 throw e
@@ -402,13 +410,13 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repo.removeCustomSource(sourceId)
             val sources = repo.sources()
+            // Remember whether this feed was selected before applySnapshot
+            // drops the removed id from the sources list; otherwise leftover
+            // date/page filters would survive when falling back to all feeds.
+            val removedSelected = _state.value.selectedSourceId == sourceId
             applySnapshot(repo.snapshot(), sources)
             _state.update { s ->
-                s.copy(
-                    selectedSourceId = if (s.selectedSourceId == sourceId) null else s.selectedSourceId,
-                    articlesBySource = s.articlesBySource - sourceId,
-                    syncBySource = s.syncBySource - sourceId,
-                )
+                s.afterCustomSourceRemoved(sourceId, wasSelected = removedSelected)
             }
             refreshOfflineInfo()
         }
@@ -425,8 +433,13 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
             _reader.value?.let { r ->
                 if (r.article.id == updated.id) {
                     _reader.value = r.copy(
-                        article = r.article.copy(saved = updated.saved, savedAt = updated.savedAt),
-                        offlineReady = updated.saved && r.article.hasBody,
+                        article = r.article.copy(
+                            saved = updated.saved,
+                            savedAt = updated.savedAt,
+                            paragraphs = if (r.article.paragraphs.isEmpty()) updated.paragraphs else r.article.paragraphs,
+                            bodyHtml = if (r.article.bodyHtml.isBlank()) updated.bodyHtml else r.article.bodyHtml,
+                        ),
+                        offlineReady = updated.saved && (r.article.hasBody || updated.hasBody),
                     )
                 }
             }
@@ -485,6 +498,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     fun clearFeedCache() {
         viewModelScope.launch {
             repo.clearFeedCache()
+            _state.update { it.copy(offlineReport = null) }
             refreshOfflineInfo()
             applySnapshot(repo.snapshot(), _state.value.sources)
         }
@@ -494,6 +508,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repo.clearArticleCache(keepSaved = keepSaved)
             applySnapshot(repo.snapshot(), _state.value.sources)
+            _state.update { it.copy(offlineReport = null) }
             refreshOfflineInfo()
         }
     }
@@ -535,7 +550,10 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
             loadingArticle = !article.hasBody,
             analysisLoading = true,
             fontSizeStep = readerSettings.fontSizeStep,
-            showReadings = readerSettings.showReadingsFor(article.language),
+            // Read-aloud reading rows only exist for Japanese/Chinese. A stale
+            // saved "on" choice for Thai/Korean must not open blank ruby rows
+            // now that the Readings switch is hidden for those scripts.
+            showReadings = readerSettings.showReadingsInReaderFor(article.language),
             wordSpacing = readerSettings.wordSpacingFor(article.language),
             offlineReady = article.saved && article.hasBody,
         )
@@ -642,6 +660,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     /** Toggle furigana/pinyin; the choice is remembered per language across articles and restarts. */
     fun toggleReadings() {
         val current = _reader.value ?: return
+        if (!NewsReaderSettings.supportsReadings(current.article.language)) return
         val next = !current.showReadings
         readerSettings.setShowReadings(current.article.language, next)
         _reader.update { it?.copy(showReadings = next) }
@@ -666,8 +685,13 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
             _reader.update { r ->
                 if (r == null || r.article.id != articleId) return@update r
                 r.copy(
-                    article = r.article.copy(saved = updated.saved, savedAt = updated.savedAt),
-                    offlineReady = updated.saved && r.article.hasBody,
+                    article = r.article.copy(
+                        saved = updated.saved,
+                        savedAt = updated.savedAt,
+                        paragraphs = if (r.article.paragraphs.isEmpty()) updated.paragraphs else r.article.paragraphs,
+                        bodyHtml = if (r.article.bodyHtml.isBlank()) updated.bodyHtml else r.article.bodyHtml,
+                    ),
+                    offlineReady = updated.saved && (r.article.hasBody || updated.hasBody),
                 )
             }
         }
@@ -683,21 +707,35 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
             val result = repo.downloadArticleForOffline(cur.article)
             applySnapshot(repo.snapshot(), _state.value.sources)
             refreshOfflineInfo()
+            val downloaded = result.article
+            val stored = _state.value.saved.firstOrNull { it.id == articleId }
+            val hasBody = downloaded.hasBody || stored?.hasBody == true
+            val saved = stored?.saved ?: downloaded.saved
+            val ready = saved && hasBody
+            val needsDocument = _reader.value?.let { r ->
+                r.article.id == articleId && r.document == null && downloaded.hasBody
+            } == true
             _reader.update { r ->
                 if (r == null || r.article.id != articleId) return@update r
-                val stored = _state.value.saved.firstOrNull { it.id == articleId }
-                val ready = result.error == null && (stored?.saved ?: false)
+                // Use the freshly downloaded article (paragraphs/bodyHtml) so
+                // the reader shows the body immediately instead of keeping the
+                // old headline-only copy. A stale error banner is cleared once
+                // a readable body exists.
+                val merged = (if (downloaded.hasBody) downloaded else r.article).copy(
+                    saved = saved,
+                    savedAt = stored?.savedAt ?: downloaded.savedAt,
+                    read = true,
+                )
                 r.copy(
                     downloadingOffline = false,
-                    articleError = if (result.error != null && !result.article.hasBody) result.error else r.articleError,
-                    article = r.article.copy(
-                        saved = stored?.saved ?: result.article.saved,
-                        savedAt = stored?.savedAt ?: result.article.savedAt,
-                        read = true,
-                    ),
-                    offlineReady = ready && (r.article.hasBody || result.article.hasBody),
+                    loadingArticle = if (downloaded.hasBody) false else r.loadingArticle,
+                    analysisLoading = if (needsDocument) true else r.analysisLoading,
+                    articleError = if (result.error != null && !hasBody) result.error else null,
+                    article = merged,
+                    offlineReady = ready,
                 )
             }
+            if (needsDocument) loadReaderArticle(downloaded, forceRefresh = false)
         }
     }
 
@@ -749,8 +787,13 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
             } catch (_: Exception) {
                 SentenceTranslationUi.Failed
             }
+            // A translator may ignore cancellation and still return after the
+            // learner hid this sentence (or started a new attempt). Never let
+            // that stale result overwrite the current state.
+            if (!isActive) return@launch
             _reader.update { r ->
                 if (r == null || r.article.id != articleId) return@update r
+                if (r.translations[sentence.index] !is SentenceTranslationUi.Loading) return@update r
                 r.copy(translations = r.translations + (sentence.index to state))
             }
         }
@@ -793,8 +836,10 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (_: Exception) {
                     SentenceTranslationUi.Failed
                 }
+                if (!isActive) break
                 val after = _reader.value
-                if (after == null || after.article.id != articleId) break
+                if (after == null || after.article.id != articleId || !after.showAllTranslations) break
+                if (after.translations[sentence.index] !is SentenceTranslationUi.Loading) continue
                 _reader.value = after.copy(translations = after.translations + (sentence.index to state))
             }
         }
@@ -806,11 +851,16 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     fun onWordTap(token: ReaderToken, sentence: String) {
         if (!token.isWord) return
         val cur = _reader.value ?: return
+        if (prefs.readSentenceOnTap) speakSentenceOnTap(sentence)
         lookupJob?.cancel()
         val lookupId = ++lastLookupId
         val articleId = cur.article.id
         val form = token.lookupForm.ifBlank { token.surface }
-        _reader.value = cur.copy(
+        // Re-read the state after speakSentenceOnTap: the single-sentence
+        // read sets activeSentence/activeWordToken/speech synchronously, and
+        // copying the pre-speech snapshot here would wipe that highlight out.
+        val latest = _reader.value?.takeIf { it.article.id == articleId } ?: cur
+        _reader.value = latest.copy(
             wordCard = WordCardUi(token = token, sentence = sentence, loading = true, word = token.surface.ifBlank { form }),
             vocabOpen = false,
         )
@@ -990,6 +1040,65 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun playFromSentence(sentenceIndex: Int) {
         startSpeechFrom(sentenceIndex)
+    }
+
+    /**
+     * Read just the tapped sentence aloud once (the "Read sentence on tap"
+     * default-on behavior). It keeps the same karaoke highlight as full
+     * playback but stops after this one sentence instead of continuing the
+     * whole article while the learner is reading the lookup card.
+     */
+    fun speakSentenceOnTap(sentenceText: String) {
+        val cur = _reader.value ?: return
+        val text = sentenceText.trim()
+        if (text.isEmpty()) return
+        val sentences = cur.document?.sentences.orEmpty()
+        val index = sentences.indexOfFirst { it.text.trim() == text }
+        val sentence = sentences.getOrNull(index)
+        val articleId = cur.article.id
+        val lang = articleLang(cur.article.language)
+        val rate = cur.speech.rate
+        val gen = ++speechGeneration
+        speechJob?.cancel()
+        speechJob = null
+        tts.stop()
+        _reader.value = cur.copy(
+            activeSentence = sentence?.index,
+            activeWordToken = null,
+            speech = cur.speech.copy(status = SpeechStatus.PLAYING),
+        )
+        speechJob = viewModelScope.launch {
+            val textMap = sentence?.let { KaraokeTextMap.of(it) }
+            val onRange: (Int, Int) -> Unit = { rangeStart, rangeEnd ->
+                if (gen == speechGeneration && sentence != null && textMap != null) {
+                    val spokenWord = textMap.wordTokenAt(rangeStart, rangeEnd)
+                    if (spokenWord != null) {
+                        _reader.update { r ->
+                            if (r != null && r.article.id == articleId && r.activeSentence == sentence.index) {
+                                r.copy(activeWordToken = spokenWord)
+                            } else {
+                                r
+                            }
+                        }
+                    }
+                }
+            }
+            val outcome = tts.speak(sentence?.text ?: text, lang, rate, onRange)
+            if (gen != speechGeneration) return@launch
+            val live = _reader.value
+            if (live != null && live.article.id == articleId) {
+                val status = when (outcome) {
+                    NewsTtsOutcome.Spoken -> SpeechStatus.IDLE
+                    NewsTtsOutcome.Unavailable, NewsTtsOutcome.LanguageUnsupported -> SpeechStatus.UNAVAILABLE
+                    NewsTtsOutcome.Error -> SpeechStatus.ERROR
+                }
+                _reader.value = live.copy(
+                    activeSentence = null,
+                    activeWordToken = null,
+                    speech = live.speech.copy(status = status),
+                )
+            }
+        }
     }
 
     fun stopSpeech() {
@@ -1181,9 +1290,10 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Engine for the article's language, when the app has a language engine
      * for it and its pack is installed. Chinese still needs its shared ZH
-     * pack for either variant; other languages without an engine fall back to
-     * the plain/regex reader. Both Chinese variants (including zh-TW/zh-HK/
-     * zh-MO) resolve to the right tokenizer/hint variant.
+     * pack for either variant; Thai uses the TH pack's dictionary segmenter;
+     * other languages without an engine fall back to the plain/regex reader.
+     * Both Chinese variants (including zh-TW/zh-HK/zh-MO) resolve to the right
+     * tokenizer/hint variant.
      */
     private fun engineForLanguage(language: String): SourceLanguageEngine? {
         val id = when (NewsLanguages.sourceLangId(language)) {
@@ -1191,6 +1301,7 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
             SourceLangId.ZH -> SourceLangId.ZH
             SourceLangId.ZH_HANT -> SourceLangId.ZH_HANT
             SourceLangId.KO -> SourceLangId.KO
+            SourceLangId.TH -> SourceLangId.TH
             else -> return null
         }
         return try {
@@ -1208,6 +1319,32 @@ class NewsViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 // ------------------------------------------------------------ derived lists
+
+/**
+ * State after adding a custom feed: select it on Today, and clear every
+ * leftover filter (date, page, search) that would hide the new feed's
+ * articles and look like an empty feed.
+ */
+fun NewsUiState.selectNewCustomSource(sourceId: String): NewsUiState = copy(
+    selectedSourceId = sourceId,
+    section = NewsSection.TODAY,
+    searchQuery = "",
+    selectedDateEpochDay = null,
+    feedPage = 0,
+)
+
+/** State after removing a custom feed and its cached articles. */
+fun NewsUiState.afterCustomSourceRemoved(
+    sourceId: String,
+    wasSelected: Boolean = selectedSourceId == sourceId,
+): NewsUiState = copy(
+    selectedSourceId = if (wasSelected) null else selectedSourceId,
+    searchQuery = if (wasSelected) "" else searchQuery,
+    selectedDateEpochDay = if (wasSelected) null else selectedDateEpochDay,
+    feedPage = if (wasSelected) 0 else feedPage,
+    articlesBySource = articlesBySource - sourceId,
+    syncBySource = syncBySource - sourceId,
+)
 
 private fun NewsUiState.matchesSearch(article: NewsArticle): Boolean =
     NewsSearch.matchesArticle(article, searchQuery)

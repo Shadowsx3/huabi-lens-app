@@ -43,12 +43,14 @@ import com.huabi.lens.reader.BookDocument
 import com.huabi.lens.language.SourceLanguageEngines
 import com.huabi.lens.reader.analysis.AnalysisTokenizer
 import com.huabi.lens.reader.analysis.BookPrepPlan
+import com.huabi.lens.reader.analysis.BookVocabularyReport
 import com.huabi.lens.reader.analysis.IPlusOneCandidate
 import com.huabi.lens.reader.analysis.IPlusOneConfig
 import com.huabi.lens.reader.analysis.IPlusOneFinder
 import com.huabi.lens.reader.analysis.ReaderVocabularyAnalyzer
 import com.huabi.lens.reader.analysis.ReaderVocabularyConfig
 import com.huabi.lens.reader.analysis.ReadingInsightsFormatter
+import com.huabi.lens.reader.analysis.ReadingReadiness
 import com.huabi.lens.reader.study.KnowledgeStatus
 import kotlin.math.roundToInt
 import com.huabi.lens.reader.study.WordKnowledgeStore
@@ -57,6 +59,37 @@ import com.huabi.lens.ui.retro.panelAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/**
+ * Localized insights wording. The analyzer's English labels stay available
+ * for Markdown/export consumers, while the on-screen sheet reads these string
+ * resources so Spanish, Chinese and Thai UIs never show English prose.
+ */
+private fun localizedReadiness(ctx: android.content.Context, readiness: ReadingReadiness): String =
+    ctx.getString(
+        when (readiness) {
+            ReadingReadiness.READY -> R.string.reader_polish_readiness_ready
+            ReadingReadiness.SUPPORTED -> R.string.reader_polish_readiness_supported
+            ReadingReadiness.CHALLENGING -> R.string.reader_polish_readiness_challenging
+            ReadingReadiness.EMPTY -> R.string.reader_polish_readiness_empty
+        },
+    )
+
+private fun localizedReadingTime(ctx: android.content.Context, minutes: Int): String =
+    if (minutes <= 0) {
+        ctx.getString(R.string.reader_polish_time_zero)
+    } else {
+        ctx.getString(R.string.reader_polish_time_minutes, minutes)
+    }
+
+private fun localizedLevelEstimate(ctx: android.content.Context, report: BookVocabularyReport): String {
+    if (report.contentTokens <= 0) return ctx.getString(R.string.reader_polish_level_empty)
+    val lang = report.lang.trim().lowercase(java.util.Locale.ROOT)
+    if (!lang.startsWith("ja")) return ctx.getString(R.string.reader_polish_level_not_japanese)
+    val level = report.estimatedJlptLevel?.takeIf { it.isNotBlank() }
+        ?: ctx.getString(R.string.reader_polish_level_unknown)
+    return ctx.getString(R.string.reader_polish_level_estimate, level)
+}
 
 /**
  * Pre-reading / reading insights for the current book: coverage and known
@@ -227,11 +260,15 @@ internal fun ReaderBookInsightsDialog(
                             color = retro.textMuted, fontSize = 12.sp, lineHeight = 17.sp,
                         )
                         Text(
-                            p.readinessLabel,
+                            localizedReadiness(appCtx, p.readiness),
                             color = retro.panelAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            appCtx.getString(R.string.reader_insights_estimate, r.levelEstimateLabel, p.readingTime.label),
+                            appCtx.getString(
+                                R.string.reader_insights_estimate,
+                                localizedLevelEstimate(appCtx, r),
+                                localizedReadingTime(appCtx, p.readingTime.minutes),
+                            ),
                             color = retro.textHint, fontSize = 11.sp, lineHeight = 15.sp,
                         )
 

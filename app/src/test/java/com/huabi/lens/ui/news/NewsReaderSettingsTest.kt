@@ -36,6 +36,8 @@ class NewsReaderSettingsTest {
         assertFalse("Korean starts with readings off", settings.showReadingsFor("ko"))
         assertFalse("Korean region starts with readings off", settings.showReadingsFor("ko-KR"))
         assertFalse("English starts with readings off", settings.showReadingsFor("en"))
+        assertFalse("Thai starts with readings off", settings.showReadingsFor("th"))
+        assertFalse("Thai region starts with readings off", settings.showReadingsFor("th-TH"))
         assertFalse("Unknown language starts with readings off", settings.showReadingsFor("xx"))
         assertFalse("Missing language starts with readings off", settings.showReadingsFor(null))
     }
@@ -49,7 +51,38 @@ class NewsReaderSettingsTest {
         assertTrue("Korean uses normal word spaces by default", settings.wordSpacingFor("ko"))
         assertTrue("Korean region uses normal word spaces by default", settings.wordSpacingFor("ko-KR"))
         assertTrue("English uses normal word spaces by default", settings.wordSpacingFor("en"))
+        assertFalse("Thai starts with extra word gaps off", settings.wordSpacingFor("th"))
+        assertFalse("Thai region starts with extra word gaps off", settings.wordSpacingFor("th-TH"))
         assertFalse("Missing language has no extra word gaps", settings.wordSpacingFor(null))
+    }
+
+    @Test
+    fun readingsToggleOnlyOfferedForJapaneseAndChinese() {
+        // The reader hides the Readings switch for scripts that never show readings.
+        assertTrue(NewsReaderSettings.supportsReadings("ja"))
+        assertTrue(NewsReaderSettings.supportsReadings("ja-JP"))
+        assertTrue(NewsReaderSettings.supportsReadings("zh"))
+        assertTrue(NewsReaderSettings.supportsReadings("zh-CN"))
+        assertTrue(NewsReaderSettings.supportsReadings("zh-Hant"))
+        assertTrue(NewsReaderSettings.supportsReadings("zh-HK"))
+        assertFalse(NewsReaderSettings.supportsReadings("th"))
+        assertFalse(NewsReaderSettings.supportsReadings("th-TH"))
+        assertFalse(NewsReaderSettings.supportsReadings("ko"))
+        assertFalse(NewsReaderSettings.supportsReadings("ko-KR"))
+        assertFalse(NewsReaderSettings.supportsReadings("en"))
+        assertFalse(NewsReaderSettings.supportsReadings("xx"))
+        assertFalse(NewsReaderSettings.supportsReadings(null))
+
+        // A stale saved override (from before the toggle was hidden) is ignored
+        // by the reader for a script that has no readings, so Thai/Korean can
+        // never open with blank furigana rows.
+        val settings = NewsReaderSettings(ctx)
+        settings.setShowReadings("th", true)
+        assertTrue(settings.showReadingsFor("th"))
+        assertFalse(settings.showReadingsInReaderFor("th"))
+        assertTrue(settings.showReadingsInReaderFor("ja"))
+        assertTrue(settings.showReadingsInReaderFor("zh-Hant"))
+        assertFalse(settings.showReadingsInReaderFor("en"))
     }
 
     @Test

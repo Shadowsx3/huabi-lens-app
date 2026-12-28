@@ -42,6 +42,34 @@ fun ThanksCreditsScreen(onBack: () -> Unit) {
         RetroSupportNote(stringResource(R.string.thanks_credits_intro))
 
         RetroSupportWindow(
+            title = stringResource(R.string.thanks_playtranslate_title),
+            titleBarColor = retro.titleOrange,
+            iconRes = R.drawable.ic_volunteer_activism,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
+            ) {
+                Text(
+                    stringResource(R.string.thanks_playtranslate_body),
+                    color = retro.text,
+                    fontSize = 13.5.sp,
+                    lineHeight = 20.sp,
+                )
+                Spacer(Modifier.height(12.dp))
+                RetroSupportButton(
+                    text = stringResource(R.string.thanks_playtranslate_button),
+                    onClick = {
+                        runCatching { uriHandler.openUri("https://github.com/dominostars/playtranslate") }
+                    },
+                    iconRes = R.drawable.ic_open_in_new,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        RetroSupportWindow(
             title = stringResource(R.string.thanks_upstream_title),
             titleBarColor = retro.titlePink,
             iconRes = R.drawable.ic_volunteer_activism,

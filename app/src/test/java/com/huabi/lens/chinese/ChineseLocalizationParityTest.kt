@@ -24,8 +24,8 @@ class ChineseLocalizationParityTest {
 
     private val baseDir = File("src/main/res/values")
     private val locales = listOf(
-        "zh-rCN" to File("src/main/res/values-zh-rCN/strings.xml"),
-        "zh-rHK" to File("src/main/res/values-zh-rHK/strings.xml"),
+        "zh-rCN" to File("src/main/res/values-zh-rCN"),
+        "zh-rHK" to File("src/main/res/values-zh-rHK"),
     )
 
     private val percentPlaceholder = Regex("%(?:\\d+\\$)?[A-Za-z%]")
@@ -60,16 +60,35 @@ class ChineseLocalizationParityTest {
         return out
     }
 
-    private fun duplicateNames(file: File): List<String> {
-        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+    private fun stringFiles(dir: File): List<File> {
+        check(dir.isDirectory) { "Expected locale directory ${dir.absolutePath}" }
+        return dir.listFiles { f: File ->
+            f.isFile && f.name.startsWith("strings") && f.name.endsWith(".xml")
+        }?.sortedBy { it.name } ?: emptyList()
+    }
+
+    private fun localeEntries(dir: File): Map<String, Entry> {
+        val out = LinkedHashMap<String, Entry>()
+        val files = stringFiles(dir)
+        check(files.isNotEmpty()) { "No strings*.xml files in ${dir.absolutePath}" }
+        for (file in files) {
+            out.putAll(parseXml(file))
+        }
+        return out
+    }
+
+    private fun duplicateNames(dir: File): List<String> {
         val seen = HashSet<String>()
         val dups = ArrayList<String>()
-        val nodes = doc.documentElement.childNodes
-        for (i in 0 until nodes.length) {
-            val node = nodes.item(i) as? Element ?: continue
-            if (node.tagName != "string" && node.tagName != "plurals") continue
-            val name = node.getAttribute("name")
-            if (!seen.add(name)) dups.add(name)
+        for (file in stringFiles(dir)) {
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            val nodes = doc.documentElement.childNodes
+            for (i in 0 until nodes.length) {
+                val node = nodes.item(i) as? Element ?: continue
+                if (node.tagName != "string" && node.tagName != "plurals") continue
+                val name = node.getAttribute("name")
+                if (!seen.add(name)) dups.add(name)
+            }
         }
         return dups
     }
@@ -107,10 +126,10 @@ class ChineseLocalizationParityTest {
         assertTrue(expectedStrings.size > 2000)
         assertTrue(expectedPlurals.isNotEmpty())
 
-        for ((tag, file) in locales) {
-            assertTrue("$tag file missing: ${file.absolutePath}", file.isFile)
-            val locale = parseXml(file)
-            assertEquals("$tag has duplicate keys", emptyList<String>(), duplicateNames(file))
+        for ((tag, dir) in locales) {
+            assertTrue("$tag directory missing: ${dir.absolutePath}", dir.isDirectory)
+            val locale = localeEntries(dir)
+            assertEquals("$tag has duplicate keys", emptyList<String>(), duplicateNames(dir))
 
             val missingStrings = (expectedStrings - locale.keys).sorted()
             assertEquals("$tag is missing base strings", emptyList<String>(), missingStrings)
@@ -132,8 +151,8 @@ class ChineseLocalizationParityTest {
 
     @Test fun placeholdersMatchEnglishForEveryStringAndPlural() {
         val base = baseEntries()
-        for ((tag, file) in locales) {
-            val locale = parseXml(file)
+        for ((tag, dir) in locales) {
+            val locale = localeEntries(dir)
             val mismatches = ArrayList<String>()
             for ((key, baseEntry) in base) {
                 if (!baseEntry.translatable) continue
@@ -193,9 +212,14 @@ class ChineseLocalizationParityTest {
             "console_system_name_ps1", "console_system_name_psp", "emulator_language_ko",
             "reader_anki_button",
             "ocr_catalog_profile_summary",
+            "settings_font_language_en", "settings_font_language_es", "settings_font_language_ja",
+            "settings_font_language_ko", "settings_font_language_th",
+            "settings_font_language_zh_hans", "settings_font_language_zh_hant",
+            "deck_studio_deck_chip", "reader_language_th", "recap_word_lookups",
+            "review_fsrs_retention_value", "ui_polish_tts_speed_slow", "word_context_gloss_jlpt",
         )
-        for ((tag, file) in locales) {
-            val locale = parseXml(file)
+        for ((tag, dir) in locales) {
+            val locale = localeEntries(dir)
             val blank = locale.filterValues { entry ->
                 entry.values.values.any { it.isBlank() }
             }.keys.sorted()
@@ -216,8 +240,8 @@ class ChineseLocalizationParityTest {
         val base = baseEntries()
         assertEquals("Huabi Lens", base.getValue("app_name").values.getValue(""))
         assertFalse(base.getValue("app_name").translatable)
-        for ((tag, file) in locales) {
-            val locale = parseXml(file)
+        for ((tag, dir) in locales) {
+            val locale = localeEntries(dir)
             val value = locale["app_name"]?.values?.get("")
             if (value != null) assertEquals("$tag app_name must stay Huabi Lens", "Huabi Lens", value)
         }

@@ -90,6 +90,39 @@ class JapaneseSentenceSplitterTest {
     }
 
     @Test
+    fun `quoted speech followed by などといって stays with its reporting clause`() {
+        assertSlices(
+            "「どうかと思ったら、大丈夫だ」などといって帰るものがあった。次の文。",
+            "「どうかと思ったら、大丈夫だ」などといって帰るものがあった。",
+            "次の文。",
+        )
+    }
+
+    @Test
+    fun `closing quote from an earlier wrapped line stays with its sentence`() {
+        // Aozora/wrapped prose can open 「 on one line and close it on a later
+        // line; the splitter runs line by line, so an orphan 」 must not become
+        // a separator-less slice of its own.
+        assertSlices("の泥を落してください。」", "の泥を落してください。」")
+    }
+
+    @Test
+    fun `terminator after a closed parenthetical stays in the same slice`() {
+        assertSlices(
+            "（もっともこれは空虚な言葉でもなかったのですから）。最後に発議しました。",
+            "（もっともこれは空虚な言葉でもなかったのですから）。",
+            "最後に発議しました。",
+        )
+    }
+
+    @Test
+    fun `unclosed quote does not swallow the rest of a paragraph`() {
+        // No closing 」 exists on this line, so sentence punctuation inside the
+        // quotation still splits instead of producing one giant slice.
+        assertSlices("「一行目。二行目。", "「一行目。", "二行目。")
+    }
+
+    @Test
     fun `blank and punctuation-only input is handled without losing text`() {
         assertEquals(emptyList<SentenceSlice>(), JapaneseSentenceSplitter.split(""))
         assertEquals(emptyList<SentenceSlice>(), JapaneseSentenceSplitter.split("   \n\t"))

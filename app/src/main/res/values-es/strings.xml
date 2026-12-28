@@ -2049,6 +2049,8 @@
     <string name="tts_auto_play_original_title">Texto original</string>
 
     <string name="tts_auto_play_original_subtitle">Al hacer una captura, pero no durante la traducción automática.</string>
+    <string name="tts_read_sentence_on_tap_title">Leer frase al tocar</string>
+    <string name="tts_read_sentence_on_tap_subtitle">Toca una palabra o frase para escuchar su frase</string>
 
     <string name="tts_no_engine_dialog_title">Sin texto a voz</string>
 
@@ -2568,7 +2570,7 @@
 
     <!-- ══════════ Gracias y créditos (añadido del fork) ══════════ -->
     <string name="thanks_credits_title">Gracias y créditos</string>
-    <string name="thanks_credits_summary">Código abierto en el que nos basamos</string>
+    <string name="thanks_credits_summary">PlayTranslate y el código abierto en el que nos basamos</string>
     <string name="thanks_credits_intro">Huabi Lens se basa en proyectos de código abierto, modelos y conjuntos de datos. Gracias a sus autores y colaboradores.</string>
     <string name="thanks_upstream_title">Licencia de código abierto</string>
     <string name="thanks_upstream_body">Huabi Lens es software libre publicado bajo la licencia GNU GPL v3. Usa su propio nombre, paquete e icono, y es independiente de cualquier otra app con funciones similares.</string>

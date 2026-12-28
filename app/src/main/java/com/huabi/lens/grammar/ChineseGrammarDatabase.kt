@@ -1,6 +1,7 @@
 package com.huabi.lens.grammar
 
 import com.huabi.lens.language.ChineseScriptVariant
+import com.huabi.lens.nativebridge.ChineseGrammarNative
 import com.huabi.lens.translation.ChineseScriptConverter
 import java.util.Locale
 
@@ -9,32 +10,23 @@ import java.util.Locale
  * Simplified and Traditional readers.
  *
  * Matching runs on a Simplified normalization of the sentence (OpenCC
- * Traditional to Simplified) so every pattern is declared once. Returned
- * points carry the exact surface that triggered them in [GrammarPoint.anchor]
- * so cards can highlight the construction in the original sentence. Display
+ * Traditional to Simplified) so every pattern is declared once. The rules and
+ * accept predicates live in Rust (`rust/huabi-core/src/chinese_grammar.rs`,
+ * compiled once in `libhuabi_core`) and are reached through
+ * [ChineseGrammarNative]; there is no Kotlin matching fallback. This object
+ * keeps the grammar catalog, display strings and guide search. Returned points
+ * carry the exact surface that triggered them in [GrammarPoint.anchor] so
+ * cards can highlight the construction in the original sentence. Display
  * strings and examples are converted to Traditional when the reader is on
  * [ChineseScriptVariant.TRADITIONAL] (or one of its regional variants).
- *
- * Pure Kotlin plus the pure-Java OpenCC converter: no Android Context and no
- * native matcher, so it is fully unit-testable and works offline.
  */
+
 object ChineseGrammarDatabase {
 
     const val LANGUAGE = "zh"
 
     /** Grade bands used by the Chinese grammar guide. */
     val LEVELS: List<String> = listOf("HSK 1", "HSK 2", "HSK 3", "HSK 4", "HSK 5", "HSK 6")
-
-    private const val CJK = "[\\u4e00-\\u9fff]"
-    private const val NOT_END = "[^。！？!?，,；;：:\\n]"
-    private const val NOT_SENT = "[^。！？!?\\n]"
-
-    private class Rule(
-        val regex: Regex,
-        val priority: Int = 50,
-        val anchorGroup: Int = 0,
-        val accept: (String, MatchResult) -> Boolean = { _, _ -> true },
-    )
 
     private class Entry(
         val id: String,
@@ -46,7 +38,6 @@ object ChineseGrammarDatabase {
         val notes: String,
         val tags: List<String>,
         val examples: List<Example>,
-        val rules: List<Rule>,
     )
 
     private class Example(
@@ -54,13 +45,6 @@ object ChineseGrammarDatabase {
         val pinyin: String,
         val en: String,
     )
-
-    private fun rule(
-        source: String,
-        priority: Int = 50,
-        anchorGroup: Int = 0,
-        accept: (String, MatchResult) -> Boolean = { _, _ -> true },
-    ) = Rule(Regex(source), priority, anchorGroup, accept)
 
     private fun ex(zh: String, pinyin: String, en: String) = Example(zh, pinyin, en)
 
@@ -74,11 +58,8 @@ object ChineseGrammarDatabase {
         notes: String,
         tags: List<String>,
         examples: List<Example>,
-        vararg rules: Rule,
-    ) = Entry(id, pattern, pinyin, level, meaning, formation, notes, tags, examples, rules.toList())
+    ) = Entry(id, pattern, pinyin, level, meaning, formation, notes, tags, examples)
 
-    // High-priority structural patterns (100+), conjunctions (90), aspects
-    // and models (70-85), particles/adverbs (40-65).
     private val ENTRIES: List<Entry> = listOf(
         entry(
             id = "zh-shi-de-focus",
@@ -93,7 +74,6 @@ object ChineseGrammarDatabase {
                 ex("我是昨天来的。", "Wǒ shì zuótiān lái de.", "It was yesterday that I came."),
                 ex("他是坐飞机去的北京。", "Tā shì zuò fēijī qù de Běijīng.", "He went to Beijing by plane."),
             ),
-            rule("""是[^。！？!?\n]{1,24}的(?=[。！？!?，,\s]|$)""", priority = 120),
         ),
         entry(
             id = "zh-ba-construction",
@@ -108,8 +88,6 @@ object ChineseGrammarDatabase {
                 ex("我把书放在桌子上了。", "Wǒ bǎ shū fàng zài zhuōzi shang le.", "I put the book on the table."),
                 ex("请把窗户打开。", "Qǐng bǎ chuānghu dǎkāi.", "Please open the window."),
             ),
-            rule("""把$NOT_END{1,10}(?:放|拿|送|给|开|关|写|做|吃|喝|看|听|说|交|还|带|洗|打|卖|买|借|搬|修|改|翻译|用完|做好|吃完|看完|写完|送|忘|记|擦|扫|关掉|打开|放在|放到|送给|交给|借给|翻开|收好|准备好)""", priority = 130),
-            rule("""把[我你他她它咱这那]""", priority = 126),
         ),
         entry(
             id = "zh-bei-passive",
@@ -124,7 +102,6 @@ object ChineseGrammarDatabase {
                 ex("我的手机被偷了。", "Wǒ de shǒujī bèi tōu le.", "My phone was stolen."),
                 ex("门被风关上了。", "Mén bèi fēng guān shàng le.", "The door was closed by the wind."),
             ),
-            rule("""被(?:[^。！？!?，,\n]{1,6})?(?:打|抓|吃|喝|拿|偷|骗|批评|表扬|邀请|告诉|发现|看见|听见|选|派|叫|让|给|关|开|修|弄|杀|咬|踢|骂|罚|拦|困|感动|吓|急|难住|问|找到|偷走|打破|关上|打开|弄坏)""", priority = 125),
         ),
         entry(
             id = "zh-shi-haishi",
@@ -139,7 +116,6 @@ object ChineseGrammarDatabase {
                 ex("你是学生还是老师？", "Nǐ shì xuésheng háishì lǎoshī?", "Are you a student or a teacher?"),
                 ex("我们坐地铁还是坐公交车？", "Wǒmen zuò dìtiě háishì zuò gōngjiāochē?", "Shall we take the subway or the bus?"),
             ),
-            rule("""是$NOT_END{1,14}还是""", priority = 118),
         ),
         entry(
             id = "zh-yinwei-suoyi",
@@ -154,8 +130,6 @@ object ChineseGrammarDatabase {
                 ex("因为下雨了，所以我没去公园。", "Yīnwèi xiàyǔ le, suǒyǐ wǒ méi qù gōngyuán.", "Because it rained, I did not go to the park."),
                 ex("因为太贵，所以我没有买。", "Yīnwèi tài guì, suǒyǐ wǒ méiyǒu mǎi.", "It was too expensive, so I did not buy it."),
             ),
-            rule("""因为$NOT_SENT{1,40}所以""", priority = 112),
-            rule("""因为$NOT_END{1,24}""", priority = 94),
         ),
         entry(
             id = "zh-suiran-danshi",
@@ -170,8 +144,6 @@ object ChineseGrammarDatabase {
                 ex("虽然天气很冷，但是我还是去跑步了。", "Suīrán tiānqì hěn lěng, dànshì wǒ háishi qù pǎobù le.", "Although the weather was cold, I still went running."),
                 ex("虽然很累，可是他很开心。", "Suīrán hěn lèi, kěshì tā hěn kāixīn.", "Although he was tired, he was happy."),
             ),
-            rule("""(?:虽然|虽说|尽管)$NOT_SENT{1,36}(?:但是|可是|不过|还是|然而)""", priority = 112),
-            rule("""(?:虽然|虽说|尽管)$NOT_END{1,24}""", priority = 92),
         ),
         entry(
             id = "zh-ruguo-jiu",
@@ -186,8 +158,6 @@ object ChineseGrammarDatabase {
                 ex("如果明天有时间，我就去看你。", "Rúguǒ míngtiān yǒu shíjiān, wǒ jiù qù kàn nǐ.", "If I have time tomorrow, I will come to see you."),
                 ex("要是你不喜欢，就告诉我。", "Yàoshi nǐ bù xǐhuan, jiù gàosu wǒ.", "If you do not like it, just tell me."),
             ),
-            rule("""(?:如果|要是|假如|若是)$NOT_SENT{1,36}(?:就|那么)""", priority = 110),
-            rule("""(?:如果|要是|假如|若是)$NOT_END{1,24}""", priority = 92),
         ),
         entry(
             id = "zh-zhiyao-jiu",
@@ -202,7 +172,6 @@ object ChineseGrammarDatabase {
                 ex("只要努力，就一定能学会。", "Zhǐyào nǔlì, jiù yí dìng néng xuéhuì.", "As long as you work hard, you can certainly learn it."),
                 ex("只要不下雨，我们就去爬山。", "Zhǐyào bú xiàyǔ, wǒmen jiù qù páshān.", "As long as it does not rain, we will go hiking."),
             ),
-            rule("""只要$NOT_SENT{1,34}就""", priority = 112),
         ),
         entry(
             id = "zh-zhiyou-cai",
@@ -217,8 +186,6 @@ object ChineseGrammarDatabase {
                 ex("只有多练习，才能说好中文。", "Zhǐyǒu duō liànxí, cáinéng shuō hǎo Zhōngwén.", "Only by practicing more can you speak Chinese well."),
                 ex("只有他有钥匙。", "Zhǐyǒu tā yǒu yàoshi.", "Only he has the key."),
             ),
-            rule("""只有$NOT_SENT{1,34}才""", priority = 112),
-            rule("""只有$NOT_END{1,20}""", priority = 90),
         ),
         entry(
             id = "zh-budan-erqie",
@@ -233,7 +200,6 @@ object ChineseGrammarDatabase {
                 ex("他不但会说英语，而且会说日语。", "Tā búdàn huì shuō Yīngyǔ, érqiě huì shuō Rìyǔ.", "He can speak not only English but also Japanese."),
                 ex("这件事不仅重要，而且很紧急。", "Zhè jiàn shì bùjǐn zhòngyào, érqiě hěn jǐnjí.", "This matter is not only important but also urgent."),
             ),
-            rule("""(?:不但|不仅|不只)$NOT_SENT{1,30}(?:而且|并且|还|也)""", priority = 108),
         ),
         entry(
             id = "zh-jiran-jiu",
@@ -248,7 +214,6 @@ object ChineseGrammarDatabase {
                 ex("既然你来了，就一起吃饭吧。", "Jìrán nǐ lái le, jiù yìqǐ chīfàn ba.", "Since you are here, let us eat together."),
                 ex("既然决定了，就不要放弃。", "Jìrán juédìng le, jiù búyào fàngqì.", "Since you have decided, do not give up."),
             ),
-            rule("""既然$NOT_SENT{1,30}就""", priority = 108),
         ),
         entry(
             id = "zh-wulun-dou",
@@ -263,7 +228,6 @@ object ChineseGrammarDatabase {
                 ex("无论多忙，他都会坚持读书。", "Wúlùn duō máng, tā dōu huì jiānchí dúshū.", "No matter how busy he is, he keeps reading."),
                 ex("不管天气怎么样，我们都要出发。", "Bùguǎn tiānqì zěnmeyàng, wǒmen dōu yào chūfā.", "No matter what the weather is like, we will set off."),
             ),
-            rule("""(?:无论|不管|不论)$NOT_SENT{1,32}(?:都|也)""", priority = 106),
         ),
         entry(
             id = "zh-jishi-ye",
@@ -278,7 +242,6 @@ object ChineseGrammarDatabase {
                 ex("即使下雨，我也会去。", "Jíshǐ xiàyǔ, wǒ yě huì qù.", "Even if it rains, I will go."),
                 ex("哪怕再难，我们也要试试。", "Nǎpà zài nán, wǒmen yě yào shìshi.", "Even if it is harder still, we still want to try."),
             ),
-            rule("""(?:即使|哪怕|纵然)$NOT_SENT{1,30}(?:也|都)""", priority = 106),
         ),
         entry(
             id = "zh-chule-yiwai",
@@ -293,8 +256,6 @@ object ChineseGrammarDatabase {
                 ex("除了汉语以外，他还会说法语。", "Chúle Hànyǔ yǐwài, tā hái huì shuō Fǎyǔ.", "Besides Chinese, he can also speak French."),
                 ex("除了周末，我每天都很忙。", "Chúle zhōumò, wǒ měitiān dōu hěn máng.", "Except for weekends, I am busy every day."),
             ),
-            rule("""除了$NOT_SENT{1,28}(?:以外|之外)$NOT_SENT{1,18}(?:还|也|都)""", priority = 104),
-            rule("""除了$NOT_END{1,24}(?:以外|之外)""", priority = 88),
         ),
         entry(
             id = "zh-yibian-yibian",
@@ -309,8 +270,6 @@ object ChineseGrammarDatabase {
                 ex("他一边听音乐，一边写作业。", "Tā yìbiān tīng yīnyuè, yìbiān xiě zuòyè.", "He listens to music while doing homework."),
                 ex("我们一边走，一边聊天吧。", "Wǒmen yìbiān zǒu, yìbiān liáotiān ba.", "Let us chat while we walk."),
             ),
-            rule("""一边$NOT_SENT{1,26}一边""", priority = 104),
-            rule("""一面$NOT_SENT{1,26}一面""", priority = 104),
         ),
         entry(
             id = "zh-yi-jiu",
@@ -325,7 +284,8 @@ object ChineseGrammarDatabase {
                 ex("我一回家就睡觉。", "Wǒ yì huí jiā jiù shuìjiào.", "As soon as I get home, I go to sleep."),
                 ex("他一紧张就说不出话。", "Tā yì jǐnzhāng jiù shuōbuchū huà.", "Whenever he gets nervous, he cannot speak."),
             ),
-            rule("""一$NOT_SENT{1,12}就$CJK""", priority = 102),
+            // 一…就…: do not match 一个/一些/一样/一边 etc, and allow at most
+            // one clause comma (我一回家，就睡觉) without crossing further.
         ),
         entry(
             id = "zh-xian-zai",
@@ -340,7 +300,6 @@ object ChineseGrammarDatabase {
                 ex("我先洗手，再吃饭。", "Wǒ xiān xǐshǒu, zài chīfàn.", "I wash my hands first, then eat."),
                 ex("先做完作业，然后去玩。", "Xiān zuòwán zuòyè, ránhòu qù wán.", "Finish the homework first, then go play."),
             ),
-            rule("""先$NOT_SENT{1,18}(?:再|然后)""", priority = 100),
         ),
         entry(
             id = "zh-lian-dou",
@@ -355,7 +314,6 @@ object ChineseGrammarDatabase {
                 ex("他连自己的名字都不会写。", "Tā lián zìjǐ de míngzi dōu bú huì xiě.", "He cannot even write his own name."),
                 ex("连小孩子也知道这个道理。", "Lián xiǎoháizi yě zhīdào zhège dàolǐ.", "Even a child knows this truth."),
             ),
-            rule("""连$NOT_SENT{1,14}(?:都|也)""", priority = 96),
         ),
         entry(
             id = "zh-chufei",
@@ -370,7 +328,6 @@ object ChineseGrammarDatabase {
                 ex("除非你替我值班，否则我不能去。", "Chúfēi nǐ tì wǒ zhíbān, fǒuzé wǒ bùnéng qù.", "Unless you cover my shift, I cannot go."),
                 ex("除非下雨，否则比赛照常进行。", "Chúfēi xiàyǔ, fǒuzé bǐsài zhàocháng jìnxíng.", "Unless it rains, the match will go ahead as usual."),
             ),
-            rule("""除非$NOT_SENT{1,24}(?:否则|不然|才)""", priority = 96),
         ),
         entry(
             id = "zh-yiwei-zhe",
@@ -385,7 +342,6 @@ object ChineseGrammarDatabase {
                 ex("我们以质量为中心。", "Wǒmen yǐ zhìliàng wéi zhōngxīn.", "We take quality as the center."),
                 ex("他以朋友的身份参加了会议。", "Tā yǐ péngyou de shēnfèn cānjiā le huìyì.", "He attended the meeting as a friend."),
             ),
-            rule("""以$NOT_END{1,12}为$CJK""", priority = 90),
         ),
         entry(
             id = "zh-de-possessive",
@@ -400,7 +356,6 @@ object ChineseGrammarDatabase {
                 ex("这是我的书。", "Zhè shì wǒ de shū.", "This is my book."),
                 ex("漂亮的花开了。", "Piàoliang de huā kāi le.", "The beautiful flowers have bloomed."),
             ),
-            rule("的", priority = 48),
         ),
         entry(
             id = "zh-de-complement",
@@ -415,7 +370,6 @@ object ChineseGrammarDatabase {
                 ex("他说得很快。", "Tā shuō de hěn kuài.", "He speaks very quickly."),
                 ex("她高兴得跳了起来。", "Tā gāoxìng de tiào le qǐlái.", "She was so happy that she jumped up."),
             ),
-            rule("""${CJK}得(?=[很太非常真快慢好早晚多亮清楚开心高兴完懂见])""", priority = 84),
         ),
         entry(
             id = "zh-di-adverbial",
@@ -430,8 +384,6 @@ object ChineseGrammarDatabase {
                 ex("他认真地学习。", "Tā rènzhēn de xuéxí.", "He studies seriously."),
                 ex("请慢慢地走。", "Qǐng mànmàn de zǒu.", "Please walk slowly."),
             ),
-            rule("""(?:认真|高兴|努力|轻轻|慢慢|快快|静静|清楚|热情|突然|渐渐|仔细|小声|大声|开心|飞快|反复|悄悄)地$CJK""", priority = 82),
-            rule("($CJK)\\1地$CJK", priority = 80),
         ),
         entry(
             id = "zh-shi-copula",
@@ -446,7 +398,6 @@ object ChineseGrammarDatabase {
                 ex("他是我的朋友。", "Tā shì wǒ de péngyou.", "He is my friend."),
                 ex("我是学生。", "Wǒ shì xuésheng.", "I am a student."),
             ),
-            rule("是", priority = 62),
         ),
         entry(
             id = "zh-you-existence",
@@ -461,8 +412,6 @@ object ChineseGrammarDatabase {
                 ex("我有一本书。", "Wǒ yǒu yì běn shū.", "I have a book."),
                 ex("教室里有很多学生。", "Jiàoshì lǐ yǒu hěn duō xuésheng.", "There are many students in the classroom."),
             ),
-            rule("没有", priority = 78),
-            rule("有", priority = 58),
         ),
         entry(
             id = "zh-zai-location",
@@ -477,7 +426,6 @@ object ChineseGrammarDatabase {
                 ex("他现在在家里。", "Tā xiànzài zài jiālǐ.", "He is at home now."),
                 ex("我们在图书馆学习。", "Wǒmen zài túshūguǎn xuéxí.", "We study in the library."),
             ),
-            rule("""在(?:桌子|椅子|家|家里|学校|公司|房间|公园|银行|医院|超市|图书馆|教室|这里|那里|哪儿|楼上|楼下|外面|里面|上面|下面|旁边|前面|后面|左边|右边|中间|北京|上海|中国|日本|家)""", priority = 64),
         ),
         entry(
             id = "zh-zai-progressive",
@@ -492,8 +440,6 @@ object ChineseGrammarDatabase {
                 ex("他正在打电话呢。", "Tā zhèngzài dǎ diànhuà ne.", "He is making a phone call right now."),
                 ex("我在看书。", "Wǒ zài kànshū.", "I am reading."),
             ),
-            rule("""正在$NOT_END{1,10}(?:呢)?""", priority = 86),
-            rule("""(?<![现正存实内潜在])在(?:看|吃|说|写|读|听|学|做|想|等|找|玩|睡|工作|开会|打电话|上网|做饭|洗|打扫|休息)""", priority = 76),
         ),
         entry(
             id = "zh-le-aspect",
@@ -508,8 +454,6 @@ object ChineseGrammarDatabase {
                 ex("我昨天买了一本书。", "Wǒ zuótiān mǎi le yì běn shū.", "I bought a book yesterday."),
                 ex("下雨了。", "Xià yǔ le.", "It has started to rain."),
             ),
-            rule("""(?:吃|看|买|去|来|做|写|说|听|学|用|喝|开|关|拿|放|洗|打|问|答|找|见|买|看)了""", priority = 74),
-            rule("""了(?=[。！？!?，,\s]|$)""", priority = 70),
         ),
         entry(
             id = "zh-guo-experience",
@@ -524,7 +468,6 @@ object ChineseGrammarDatabase {
                 ex("我去过北京。", "Wǒ qùguò Běijīng.", "I have been to Beijing."),
                 ex("我没吃过这个菜。", "Wǒ méi chīguò zhège cài.", "I have never eaten this dish."),
             ),
-            rule("""(?:去|吃|看|听|学|做|见|用|读|写|买|喝|玩|住|试|问|说|想|开|坐|参加|到)过(?!来|去|程|于|年)""", priority = 80),
         ),
         entry(
             id = "zh-zhe-state",
@@ -539,7 +482,6 @@ object ChineseGrammarDatabase {
                 ex("门开着。", "Mén kāizhe.", "The door is open."),
                 ex("他拿着一本书。", "Tā názhe yì běn shū.", "He is holding a book."),
             ),
-            rule("""(?:看|坐|穿|拿|开|笑|站|躺|写|放|带|挂|睡|等|听|说|聊|忙|玩|戴|关|留|跟)着""", priority = 80),
         ),
         entry(
             id = "zh-hui-ability",
@@ -554,7 +496,6 @@ object ChineseGrammarDatabase {
                 ex("我会说中文。", "Wǒ huì shuō Zhōngwén.", "I can speak Chinese."),
                 ex("明天会下雨。", "Míngtiān huì xiàyǔ.", "It will rain tomorrow."),
             ),
-            rule("""(?<![开社会机误领聚])会(?![议员计])""", priority = 72),
         ),
         entry(
             id = "zh-neng-ability",
@@ -569,7 +510,6 @@ object ChineseGrammarDatabase {
                 ex("他今天不能来上课。", "Tā jīntiān bùnéng lái shàngkè.", "He cannot come to class today."),
                 ex("我能帮你。", "Wǒ néng bāng nǐ.", "I can help you."),
             ),
-            rule("""(?<!可)能(?![力量])""", priority = 68),
         ),
         entry(
             id = "zh-keyi-permission",
@@ -584,7 +524,6 @@ object ChineseGrammarDatabase {
                 ex("我可以进来吗？", "Wǒ kěyǐ jìnlái ma?", "May I come in?"),
                 ex("你可以坐地铁去。", "Nǐ kěyǐ zuò dìtiě qù.", "You can take the subway there."),
             ),
-            rule("可以", priority = 74),
         ),
         entry(
             id = "zh-yao-want",
@@ -599,7 +538,6 @@ object ChineseGrammarDatabase {
                 ex("我要一杯茶。", "Wǒ yào yì bēi chá.", "I want a cup of tea."),
                 ex("明天我们要考试。", "Míngtiān wǒmen yào kǎoshì.", "We will have an exam tomorrow."),
             ),
-            rule("""(?<!重|不|只|需|主)要(?![求是点])""", priority = 66),
         ),
         entry(
             id = "zh-xiang-want",
@@ -614,7 +552,6 @@ object ChineseGrammarDatabase {
                 ex("我想去中国旅行。", "Wǒ xiǎng qù Zhōngguó lǚxíng.", "I want to travel to China."),
                 ex("我想你了。", "Wǒ xiǎng nǐ le.", "I miss you."),
             ),
-            rule("想(?![法])", priority = 64),
         ),
         entry(
             id = "zh-yinggai",
@@ -629,7 +566,6 @@ object ChineseGrammarDatabase {
                 ex("你应该多休息。", "Nǐ yīnggāi duō xiūxi.", "You should rest more."),
                 ex("我们明天应该早点出发。", "Wǒmen míngtiān yīnggāi zǎodiǎn chūfā.", "We should set off earlier tomorrow."),
             ),
-            rule("应该", priority = 72),
         ),
         entry(
             id = "zh-bixu-dei",
@@ -644,8 +580,6 @@ object ChineseGrammarDatabase {
                 ex("我们必须遵守规则。", "Wǒmen bìxū zūnshǒu guīzé.", "We must follow the rules."),
                 ex("我得走了。", "Wǒ děi zǒu le.", "I have to go now."),
             ),
-            rule("必须", priority = 74),
-            rule("""(?<=[我你他她它咱]们?)得(?=$CJK)""", priority = 70),
         ),
         entry(
             id = "zh-bie-prohibition",
@@ -660,7 +594,6 @@ object ChineseGrammarDatabase {
                 ex("别忘了带伞。", "Bié wàng le dài sǎn.", "Do not forget to bring an umbrella."),
                 ex("请不要在教室里吃东西。", "Qǐng búyào zài jiàoshì lǐ chī dōngxi.", "Please do not eat in the classroom."),
             ),
-            rule("""(?:别|不要|不用|不必)$CJK""", priority = 78),
         ),
         entry(
             id = "zh-bu-negation",
@@ -675,7 +608,6 @@ object ChineseGrammarDatabase {
                 ex("我不喝咖啡。", "Wǒ bù hē kāfēi.", "I do not drink coffee."),
                 ex("今天不冷。", "Jīntiān bù lěng.", "It is not cold today."),
             ),
-            rule("不(?=$CJK)", priority = 52),
         ),
         entry(
             id = "zh-mei-negation",
@@ -690,8 +622,6 @@ object ChineseGrammarDatabase {
                 ex("我昨天没有去学校。", "Wǒ zuótiān méiyǒu qù xuéxiào.", "I did not go to school yesterday."),
                 ex("他没有告诉我。", "Tā méiyǒu gàosu wǒ.", "He did not tell me."),
             ),
-            rule("没有", priority = 76),
-            rule("没(?=$CJK)", priority = 64),
         ),
         entry(
             id = "zh-hen-adjective",
@@ -706,7 +636,6 @@ object ChineseGrammarDatabase {
                 ex("今天很热。", "Jīntiān hěn rè.", "It is very hot today."),
                 ex("她很高兴。", "Tā hěn gāoxìng.", "She is very happy."),
             ),
-            rule("很$CJK", priority = 66),
         ),
         entry(
             id = "zh-tai-exclamation",
@@ -721,7 +650,6 @@ object ChineseGrammarDatabase {
                 ex("这个太贵了。", "Zhège tài guì le.", "This is too expensive."),
                 ex("太好了！", "Tài hǎo le!", "Great!"),
             ),
-            rule("""太$NOT_END{0,8}了""", priority = 74),
         ),
         entry(
             id = "zh-zui-superlative",
@@ -736,7 +664,6 @@ object ChineseGrammarDatabase {
                 ex("这是我最喜欢的电影。", "Zhè shì wǒ zuì xǐhuan de diànyǐng.", "This is my favorite movie."),
                 ex("他跑得最快。", "Tā pǎo de zuì kuài.", "He runs the fastest."),
             ),
-            rule("最$CJK", priority = 66),
         ),
         entry(
             id = "zh-bi-comparison",
@@ -751,8 +678,6 @@ object ChineseGrammarDatabase {
                 ex("他比我高。", "Tā bǐ wǒ gāo.", "He is taller than me."),
                 ex("今天比昨天冷一点儿。", "Jīntiān bǐ zuótiān lěng yìdiǎnr.", "Today is a little colder than yesterday."),
             ),
-            rule("""$CJK{1,6}比$CJK{1,6}(?:更|还|多|少|大|小|高|低|快|慢|好|早|晚|漂亮|聪明|贵|便宜|远|近|冷|热|忙|累|喜欢|爱|想|能|快乐|高兴)""", priority = 84),
-            rule("""(?<![如较赛对])比(?=$CJK)""", priority = 70),
         ),
         entry(
             id = "zh-compare-yiyang",
@@ -767,7 +692,6 @@ object ChineseGrammarDatabase {
                 ex("我的书跟你的书一样。", "Wǒ de shū gēn nǐ de shū yíyàng.", "My book is the same as yours."),
                 ex("他和我一样高。", "Tā hé wǒ yíyàng gāo.", "He is as tall as I am."),
             ),
-            rule("""(?:跟|和|同)$NOT_END{1,12}一样""", priority = 88),
         ),
         entry(
             id = "zh-yue-yue",
@@ -782,8 +706,6 @@ object ChineseGrammarDatabase {
                 ex("天气越来越冷了。", "Tiānqì yuèláiyuè lěng le.", "The weather is getting colder and colder."),
                 ex("他越说越快。", "Tā yuè shuō yuè kuài.", "The more he speaks, the faster he speaks."),
             ),
-            rule("""越来越$NOT_END{0,8}""", priority = 84),
-            rule("""越$NOT_SENT{1,12}越$NOT_SENT{1,8}""", priority = 82),
         ),
         entry(
             id = "zh-measure-word",
@@ -798,7 +720,6 @@ object ChineseGrammarDatabase {
                 ex("我想买两本书。", "Wǒ xiǎng mǎi liǎng běn shū.", "I want to buy two books."),
                 ex("这张桌子很大。", "Zhè zhāng zhuōzi hěn dà.", "This table is very big."),
             ),
-            rule("""(?:这|那|哪|一|二|两|三|四|五|六|七|八|九|十|几|多少|半|每)(?:个|位|本|张|只|条|件|杯|瓶|次|天|年|点|块|元|口|双|台|辆|间|层|岁|分钟|小时|周|个月)""", priority = 80),
         ),
         entry(
             id = "zh-liang-two",
@@ -813,7 +734,6 @@ object ChineseGrammarDatabase {
                 ex("我们班有两个学生。", "Wǒmen bān yǒu liǎng gè xuésheng.", "There are two students in our class."),
                 ex("他买了两个苹果。", "Tā mǎi le liǎng gè píngguǒ.", "He bought two apples."),
             ),
-            rule("""两(?:个|位|本|张|只|条|件|杯|瓶|次|天|年|点|块|元|口|双|台|辆|间|层|岁|分钟|小时|周|百|千|万)""", priority = 86),
         ),
         entry(
             id = "zh-question-ma",
@@ -828,7 +748,6 @@ object ChineseGrammarDatabase {
                 ex("你是老师吗？", "Nǐ shì lǎoshī ma?", "Are you a teacher?"),
                 ex("他明天会来吗？", "Tā míngtiān huì lái ma?", "Will he come tomorrow?"),
             ),
-            rule("吗[？?]?", priority = 82),
         ),
         entry(
             id = "zh-question-word",
@@ -843,7 +762,6 @@ object ChineseGrammarDatabase {
                 ex("你叫什么名字？", "Nǐ jiào shénme míngzi?", "What is your name?"),
                 ex("你去哪儿？", "Nǐ qù nǎr?", "Where are you going?"),
             ),
-            rule("""(?:什么时候|为什么|怎么样|怎么|什么|哪儿|哪里|哪个|哪些|哪位|谁|多少|几|哪)""", priority = 84),
         ),
         entry(
             id = "zh-ne-particle",
@@ -858,7 +776,6 @@ object ChineseGrammarDatabase {
                 ex("我很好，你呢？", "Wǒ hěn hǎo, nǐ ne?", "I am fine, and you?"),
                 ex("他在做什么呢？", "Tā zài zuò shénme ne?", "What is he doing?"),
             ),
-            rule("呢[？?]?", priority = 78),
         ),
         entry(
             id = "zh-ba-particle",
@@ -873,7 +790,6 @@ object ChineseGrammarDatabase {
                 ex("我们一起吃饭吧。", "Wǒmen yìqǐ chīfàn ba.", "Let us eat together."),
                 ex("你是新来的同学吧？", "Nǐ shì xīn lái de tóngxué ba?", "You are the new classmate, right?"),
             ),
-            rule("吧[！!。.？?]?", priority = 74),
         ),
         entry(
             id = "zh-qing-request",
@@ -888,7 +804,6 @@ object ChineseGrammarDatabase {
                 ex("请坐。", "Qǐng zuò.", "Please sit down."),
                 ex("请问，洗手间在哪里？", "Qǐngwèn, xǐshǒujiān zài nǎlǐ?", "Excuse me, where is the restroom?"),
             ),
-            rule("""请问|请$CJK""", priority = 72),
         ),
         entry(
             id = "zh-yixia-soften",
@@ -903,7 +818,6 @@ object ChineseGrammarDatabase {
                 ex("请等一下。", "Qǐng děng yíxià.", "Please wait a moment."),
                 ex("我可以问一下吗？", "Wǒ kěyǐ wèn yíxià ma?", "May I ask a question?"),
             ),
-            rule("""${CJK}一下""", priority = 76),
         ),
         entry(
             id = "zh-verb-reduplication",
@@ -918,7 +832,6 @@ object ChineseGrammarDatabase {
                 ex("让我看看。", "Ràng wǒ kànkan.", "Let me take a look."),
                 ex("你再想想吧。", "Nǐ zài xiǎngxiang ba.", "Think about it again."),
             ),
-            rule("""(?:看看|试试|想想|说说|问问|走走|坐坐|听听|写写|读读|玩玩|等等|聊聊|休息休息|学习学习|讨论讨论|介绍介绍|看一看|试一试|想一想|问一问)""", priority = 76),
         ),
         entry(
             id = "zh-dou-all",
@@ -933,7 +846,6 @@ object ChineseGrammarDatabase {
                 ex("我们都是学生。", "Wǒmen dōu shì xuésheng.", "We are all students."),
                 ex("他们都很高兴。", "Tāmen dōu hěn gāoxìng.", "They are all happy."),
             ),
-            rule("""(?<!首)都(?![市])""", priority = 64),
         ),
         entry(
             id = "zh-ye-also",
@@ -948,7 +860,6 @@ object ChineseGrammarDatabase {
                 ex("我也喜欢音乐。", "Wǒ yě xǐhuan yīnyuè.", "I also like music."),
                 ex("今天也很热。", "Jīntiān yě hěn rè.", "It is also very hot today."),
             ),
-            rule("也(?![许])", priority = 62),
         ),
         entry(
             id = "zh-hai-continuation",
@@ -963,7 +874,6 @@ object ChineseGrammarDatabase {
                 ex("他还在睡觉。", "Tā hái zài shuìjiào.", "He is still sleeping."),
                 ex("我还想去一次。", "Wǒ hái xiǎng qù yí cì.", "I still want to go once more."),
             ),
-            rule("""还是|还有|还没|还在|还能|还想|还要|还好|还可以|还差|还早|还小""", priority = 68),
         ),
         entry(
             id = "zh-zai-again",
@@ -978,7 +888,6 @@ object ChineseGrammarDatabase {
                 ex("请再说一遍。", "Qǐng zài shuō yí biàn.", "Please say it again."),
                 ex("我明天再来。", "Wǒ míngtiān zài lái.", "I will come again tomorrow."),
             ),
-            rule("再(?!见)", priority = 62),
         ),
         entry(
             id = "zh-you-again",
@@ -993,7 +902,6 @@ object ChineseGrammarDatabase {
                 ex("他又迟到了。", "Tā yòu chídào le.", "He was late again."),
                 ex("她又聪明又努力。", "Tā yòu cōngming yòu nǔlì.", "She is both clever and hardworking."),
             ),
-            rule("又", priority = 60),
         ),
         entry(
             id = "zh-jiu-then",
@@ -1008,7 +916,6 @@ object ChineseGrammarDatabase {
                 ex("他六点就起床了。", "Tā liù diǎn jiù qǐchuáng le.", "He got up as early as six o'clock."),
                 ex("没问题，我马上就来。", "Méi wèntí, wǒ mǎshàng jiù lái.", "No problem, I will come right away."),
             ),
-            rule("""就(?!业)""", priority = 58),
         ),
         entry(
             id = "zh-cai-only-then",
@@ -1023,7 +930,6 @@ object ChineseGrammarDatabase {
                 ex("他十点才来。", "Tā shí diǎn cái lái.", "He did not come until ten o'clock."),
                 ex("只有努力才能成功。", "Zhǐyǒu nǔlì cáinéng chénggōng.", "Only by working hard can one succeed."),
             ),
-            rule("""(?<!刚)才(?![能华])""", priority = 60),
         ),
         entry(
             id = "zh-zhi-only",
@@ -1038,7 +944,6 @@ object ChineseGrammarDatabase {
                 ex("我只有一个哥哥。", "Wǒ zhǐyǒu yí gè gēge.", "I have only one older brother."),
                 ex("他只喝咖啡。", "Tā zhǐ hē kāfēi.", "He only drinks coffee."),
             ),
-            rule("""(?<![一两三四五六七八九十几这那每])只(?!好)""", priority = 60),
         ),
         entry(
             id = "zh-cong-dao",
@@ -1053,7 +958,6 @@ object ChineseGrammarDatabase {
                 ex("从我家到学校很近。", "Cóng wǒ jiā dào xuéxiào hěn jìn.", "It is very close from my home to school."),
                 ex("我们上课从八点到十点。", "Wǒmen shàngkè cóng bā diǎn dào shí diǎn.", "Our class runs from eight to ten."),
             ),
-            rule("""从$NOT_END{1,12}到$NOT_END{1,10}""", priority = 82),
         ),
         entry(
             id = "zh-li-distance",
@@ -1068,7 +972,6 @@ object ChineseGrammarDatabase {
                 ex("我家离学校很近。", "Wǒ jiā lí xuéxiào hěn jìn.", "My home is very close to school."),
                 ex("这里离车站远吗？", "Zhèlǐ lí chēzhàn yuǎn ma?", "Is it far from here to the station?"),
             ),
-            rule("""$NOT_END{1,10}离$NOT_END{1,10}(?:远|近|有)""", priority = 82),
         ),
         entry(
             id = "zh-dui-preposition",
@@ -1083,7 +986,6 @@ object ChineseGrammarDatabase {
                 ex("他对我很好。", "Tā duì wǒ hěn hǎo.", "He is very good to me."),
                 ex("我对中国文化很感兴趣。", "Wǒ duì Zhōngguó wénhuà hěn gǎn xìngqù.", "I am very interested in Chinese culture."),
             ),
-            rule("""对(?:我|你|他|她|它|我们|你们|他们|这个|那个|学习|工作|生活|身体|别人|朋友|老师|中国|中文|汉语|日本|日语|英语|历史|艺术|音乐|运动|游戏|未来)""", priority = 72),
         ),
         entry(
             id = "zh-causative-rang",
@@ -1098,7 +1000,6 @@ object ChineseGrammarDatabase {
                 ex("妈妈让我早点回家。", "Māma ràng wǒ zǎodiǎn huíjiā.", "Mom told me to go home early."),
                 ex("这个消息使大家很吃惊。", "Zhège xiāoxi shǐ dàjiā hěn chījīng.", "This news made everyone very surprised."),
             ),
-            rule("""(让|叫|使|令)$NOT_END{1,6}(?:去|来|做|看|听|说|写|吃|喝|买|拿|给|帮|等|走|进|出|笑|哭|高兴|生气|担心|放心|明白|知道|感动|吃惊|回家|休息|学习|一起)""", priority = 82, anchorGroup = 1),
         ),
         entry(
             id = "zh-gei-benefactive",
@@ -1113,8 +1014,6 @@ object ChineseGrammarDatabase {
                 ex("他给我买了一本书。", "Tā gěi wǒ mǎi le yì běn shū.", "He bought me a book."),
                 ex("请把这本书给他。", "Qǐng bǎ zhè běn shū gěi tā.", "Please give this book to him."),
             ),
-            rule("""给(?:我|你|他|她|它|我们|你们|他们|大家|妈妈|爸爸|老师|朋友)""", priority = 62),
-            rule("""(?:送|交|借|还|写|买|做|拿|递|分|卖|带)给""", priority = 70),
         ),
         entry(
             id = "zh-he-conjunction",
@@ -1129,7 +1028,6 @@ object ChineseGrammarDatabase {
                 ex("我和他是朋友。", "Wǒ hé tā shì péngyou.", "He and I are friends."),
                 ex("桌上有书和笔。", "Zhuō shàng yǒu shū hé bǐ.", "There are books and pens on the desk."),
             ),
-            rule("""(?:我|你|他|她|它|我们|你们|他们|老师|同学|朋友|家人|爸爸|妈妈|哥哥|姐姐|弟弟|妹妹)[和跟同与并变的]?[和跟同与][$CJK]{1,4}""", priority = 50),
         ),
         entry(
             id = "zh-danshi-contrast",
@@ -1144,7 +1042,6 @@ object ChineseGrammarDatabase {
                 ex("我想去，但是我没有时间。", "Wǒ xiǎng qù, dànshì wǒ méiyǒu shíjiān.", "I want to go, but I do not have time."),
                 ex("这个很好，不过有点贵。", "Zhège hěn hǎo, búguò yǒudiǎn guì.", "This is good, but it is a bit expensive."),
             ),
-            rule("""(?:但是|可是|不过|然而)""", priority = 72),
         ),
         entry(
             id = "zh-erqie-addition",
@@ -1159,7 +1056,6 @@ object ChineseGrammarDatabase {
                 ex("我喜欢运动，而且每天跑步。", "Wǒ xǐhuan yùndòng, érqiě měitiān pǎobù.", "I like sports, and I run every day."),
                 ex("他会说英语，并且会说日语。", "Tā huì shuō Yīngyǔ, bìngqiě huì shuō Rìyǔ.", "He can speak English and also Japanese."),
             ),
-            rule("""(?:而且|并且|况且|何况)""", priority = 70),
         ),
         entry(
             id = "zh-huozhe-or",
@@ -1174,7 +1070,6 @@ object ChineseGrammarDatabase {
                 ex("明天或者后天都可以。", "Míngtiān huòzhě hòutiān dōu kěyǐ.", "Either tomorrow or the day after is fine."),
                 ex("我们可以坐地铁或者坐公交。", "Wǒmen kěyǐ zuò dìtiě huòzhě zuò gōngjiāo.", "We can take the subway or the bus."),
             ),
-            rule("或者", priority = 70),
         ),
         entry(
             id = "zh-weile-purpose",
@@ -1189,7 +1084,6 @@ object ChineseGrammarDatabase {
                 ex("为了学好中文，他每天练习。", "Wèile xué hǎo Zhōngwén, tā měitiān liànxí.", "In order to learn Chinese well, he practices every day."),
                 ex("这是为了你好。", "Zhè shì wèile nǐ hǎo.", "This is for your own good."),
             ),
-            rule("为了", priority = 74),
         ),
         entry(
             id = "zh-direction-complement",
@@ -1204,7 +1098,6 @@ object ChineseGrammarDatabase {
                 ex("他站起来回答问题。", "Tā zhàn qǐlái huídá wèntí.", "He stood up to answer the question."),
                 ex("请把书拿出来。", "Qǐng bǎ shū ná chūlái.", "Please take the book out."),
             ),
-            rule("""$CJK(?:起来|下去|下来|出来|出去|进来|进去|上来|上去|过来|过去|回来|回去|进来|进来)""", priority = 78),
         ),
         entry(
             id = "zh-resultative-complement",
@@ -1219,7 +1112,6 @@ object ChineseGrammarDatabase {
                 ex("我吃完饭了。", "Wǒ chīwán fàn le.", "I have finished eating."),
                 ex("你听懂了吗？", "Nǐ tīngdǒng le ma?", "Did you understand (by listening)?"),
             ),
-            rule("""(?:吃|看|听|说|写|做|学|买|拿|放|洗|打|找|想|记|开|关|穿|走|跑|站|坐|睡|醒|改|修|准备|打扫|用|读|翻译|看|听|写|做|买|吃|喝)(?:完|好|到|见|懂|清楚|干净|开|上|下|成|坏|错|会|掉|光|遍|住)""", priority = 80),
         ),
         entry(
             id = "zh-potential-complement",
@@ -1234,8 +1126,6 @@ object ChineseGrammarDatabase {
                 ex("这本书我看得懂。", "Zhè běn shū wǒ kàn de dǒng.", "I can understand this book."),
                 ex("老师说的话我听不懂。", "Lǎoshī shuō de huà wǒ tīng bu dǒng.", "I cannot understand what the teacher says."),
             ),
-            rule("""$CJK[得不](?:懂|见|完|好|到|着|了|起|下|上|出|进|开|住|动|清楚|住)""", priority = 82),
-            rule("""${CJK}不了|${CJK}不起|${CJK}得及""", priority = 80),
         ),
         entry(
             id = "zh-zhuyu-predicate",
@@ -1250,7 +1140,6 @@ object ChineseGrammarDatabase {
                 ex("这本书我看过。", "Zhè běn shū wǒ kànguo.", "This book, I have read it."),
                 ex("他身体很好。", "Tā shēntǐ hěn hǎo.", "His health is very good."),
             ),
-            rule("""(?:这本书|那本书|这个|那个|今天|明天|昨天|我|你|他|她|我们|他们)""", priority = 15),
         ),
         entry(
             id = "zh-ordinary-verb-category",
@@ -1265,7 +1154,6 @@ object ChineseGrammarDatabase {
                 ex("我每天喝茶。", "Wǒ měitiān hē chá.", "I drink tea every day."),
                 ex("他们昨天去了公园。", "Tāmen zuótiān qù le gōngyuán.", "They went to the park yesterday."),
             ),
-            rule("""(?:我|你|他|她|它|我们|你们|他们|老师|学生|妈妈|爸爸|朋友)$CJK{1,6}(?:喝|吃|看|听|说|写|读|学|去|来|做|买|卖|给|拿|放|开|关|坐|走|跑|玩|睡|工作|学习|喜欢|爱|想|知道|明白)""", priority = 20),
         ),
         entry(
             id = "zh-zhi-suoyi-shi-yinwei",
@@ -1280,7 +1168,6 @@ object ChineseGrammarDatabase {
                 ex("他之所以成功，是因为他一直很努力。", "Tā zhī suǒyǐ chénggōng, shì yīnwèi tā yízhí hěn nǔlì.", "The reason he succeeded is that he has always worked hard."),
                 ex("我之所以没来，是因为生病了。", "Wǒ zhī suǒyǐ méi lái, shì yīnwèi shēngbìng le.", "The reason I did not come is that I was sick."),
             ),
-            rule("""之所以$NOT_SENT{1,28}(?:是因为|是由于|就是因为)""", priority = 116),
         ),
         entry(
             id = "zh-yuqi-buru",
@@ -1295,11 +1182,10 @@ object ChineseGrammarDatabase {
                 ex("与其在家等着，不如出去走走。", "Yǔqí zài jiā děngzhe, bùrú chūqù zǒuzou.", "Rather than waiting at home, it is better to go out for a walk."),
                 ex("与其买新的，还不如先修一修。", "Yǔqí mǎi xīn de, hái bùrú xiān xiū yì xiū.", "Rather than buying a new one, we might as well repair it first."),
             ),
-            rule("""与其$NOT_SENT{1,26}(?:不如|还不如|倒不如)""", priority = 114),
         ),
         entry(
             id = "zh-fei-bu-ke",
-            pattern = "非…不可 / 非…不可",
+            pattern = "非…不可 / 非…不行",
             pinyin = "fēi ... bùkě",
             level = "HSK 6",
             meaning = "must ...; it simply must be ... (double negative emphasis)",
@@ -1310,9 +1196,10 @@ object ChineseGrammarDatabase {
                 ex("这件事非做不可。", "Zhè jiàn shì fēi zuò bùkě.", "This simply has to be done."),
                 ex("今天非把它修好不行。", "Jīntiān fēi bǎ tā xiūhǎo bùxíng.", "Today it must be fixed, no way around it."),
             ),
-            rule("""非$NOT_SENT{1,10}(?:不可|不行)""", priority = 112),
         ),
     )
+
+    private val ENTRIES_BY_ID: Map<String, Entry> = ENTRIES.associateBy { it.id }
 
     /**
      * All Chinese grammar points, converted for the reader's script. Base
@@ -1327,6 +1214,11 @@ object ChineseGrammarDatabase {
      * Grammar points found in [text], most important first, with each point's
      * exact trigger surface in [GrammarPoint.anchor] (for highlighting in the
      * source sentence). [max] caps the result; a blank text returns empty.
+     *
+     * Rule matching, accept predicates, anchor-group resolution, ranking and
+     * truncation run in Rust (`huabi_core` via [ChineseGrammarNative]); this
+     * method only normalizes to Simplified, slices the anchor and maps the
+     * returned rows back to catalog entries.
      */
     fun matchSentence(
         text: String,
@@ -1335,40 +1227,23 @@ object ChineseGrammarDatabase {
     ): List<GrammarPoint> {
         if (text.isBlank() || max <= 0) return emptyList()
         val normalized = toSimplified(text)
-        val matches = ArrayList<Triple<Entry, MatchResult, Int>>()
-        for (entry in ENTRIES) {
-            for (rule in entry.rules) {
-                val match = rule.regex.find(normalized) ?: continue
-                if (!rule.accept(normalized, match)) continue
-                val priority = rule.priority
-                val start = match.range.first
-                val found = matches.firstOrNull { it.first.id == entry.id }
-                if (found == null || priority > found.third) {
-                    matches.removeAll { it.first.id == entry.id }
-                    matches.add(Triple(entry, match, priority))
-                }
-                break
+        val hits = ChineseGrammarNative.matchSentence(normalized, max)
+        // Slice the original text when the Simplified normalization kept its
+        // length, so the anchor mirrors the reader's exact glyphs (為 stays 為,
+        // never OpenCC's 爲 variant).
+        val keepSourceGlyphs = normalized.length == text.length
+        return hits.map { hit ->
+            val entry = ENTRIES_BY_ID[hit.entryId]
+                ?: throw IllegalStateException(
+                    "huabi_core matchChineseGrammar returned unknown entry id: '${hit.entryId}'",
+                )
+            val anchor = if (keepSourceGlyphs) {
+                text.substring(hit.charStart, hit.charEnd)
+            } else {
+                displayText(normalized.substring(hit.charStart, hit.charEnd), preferTraditional)
             }
+            entry.toPoint(preferTraditional, anchor = anchor)
         }
-        return matches
-            .sortedWith(
-                compareByDescending<Triple<Entry, MatchResult, Int>> { it.third }
-                    .thenBy { it.second.range.first }
-                    .thenBy { it.second.range.last },
-            )
-            .take(max)
-            .map { (entry, match, _) ->
-                val html = match.value
-                // Slice the original text when the Simplified normalization
-                // kept its length, so the anchor mirrors the reader's exact
-                // glyphs (為 stays 為, never OpenCC's 爲 variant).
-                val anchor = if (normalized.length == text.length) {
-                    text.substring(match.range.first, match.range.last + 1)
-                } else {
-                    displayText(html, preferTraditional)
-                }
-                entry.toPoint(preferTraditional, anchor = anchor)
-            }
     }
 
     /** Search the Chinese grammar guide by pattern, pinyin, meaning or tag. */

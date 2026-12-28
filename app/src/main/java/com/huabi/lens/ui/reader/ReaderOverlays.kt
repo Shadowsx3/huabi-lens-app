@@ -65,6 +65,11 @@ class ReaderImageOverlayState {
     /** Latest look-up action from the body; read on click, not observed. */
     internal var lookupPageHandler: (() -> Unit)? = null
     var ocrRunning: Boolean by mutableStateOf(false)
+    /** Whether the yellow OCR word boxes are painted over the page. Tapping
+     *  still looks up recognized words when the boxes are hidden. */
+    var ocrBoxesVisible: Boolean by mutableStateOf(true)
+    /** True when the visible page has recognized OCR boxes to toggle. */
+    var ocrBoxesAvailable: Boolean by mutableStateOf(false)
     var ocrNotice: String? by mutableStateOf(null)
     var ocrText: String? by mutableStateOf(null)
     var ocrParagraphs: List<String> by mutableStateOf(emptyList())
@@ -106,6 +111,8 @@ internal fun ReaderLookupOverlay(
     sourceLangId: SourceLangId? = null,
     onEditSentence: ((String) -> Unit)? = null,
     preferSentenceTab: Boolean = false,
+    onSaveWordAudio: ((String) -> Unit)? = null,
+    onSaveSentenceAudio: ((String) -> Unit)? = null,
 ) {
     if (state !is ReaderLookupUiState.Result) {
         if (state is ReaderLookupUiState.Loading) {
@@ -123,6 +130,21 @@ internal fun ReaderLookupOverlay(
     var savedKey by remember { mutableStateOf<String?>(null) }
     val saved = cardKey == savedKey || ReaderWordSaver.isSaved(appCtx, model)
     val currentStatus = ReaderStudySpans.statusFor(wordStates, model.word)
+    val saveWord = onSaveWordAudio
+    val saveWordAction: (() -> Unit)? = if (saveWord != null) {
+        val action: () -> Unit = { saveWord(model.word) }
+        action
+    } else {
+        null
+    }
+    val sentenceText = model.sentence
+    val saveSentence = onSaveSentenceAudio
+    val saveSentenceAction: (() -> Unit)? = if (saveSentence != null && !sentenceText.isNullOrBlank()) {
+        val action: () -> Unit = { saveSentence(sentenceText) }
+        action
+    } else {
+        null
+    }
     ReaderLookupCard(
         state = state,
         onClose = onClose,
@@ -181,6 +203,8 @@ internal fun ReaderLookupOverlay(
         } else null,
         onEditSentence = onEditSentence,
         preferSentenceTab = preferSentenceTab,
+        onSaveWordAudio = saveWordAction,
+        onSaveSentenceAudio = saveSentenceAction,
         modifier = modifier,
     )
 }
@@ -196,6 +220,8 @@ internal fun BoxScope.ReaderTextOverlays(
     wordStates: Map<String, KnowledgeStatus>,
     onSetWordStatus: (String, String?, KnowledgeStatus) -> Unit,
     sourceLangId: SourceLangId? = null,
+    onSaveWordAudio: ((String) -> Unit)? = null,
+    onSaveSentenceAudio: ((String) -> Unit)? = null,
 ) {
     ReaderLookupOverlay(
         state = overlay.lookupState,
@@ -208,8 +234,23 @@ internal fun BoxScope.ReaderTextOverlays(
             .padding(8.dp),
         sourceLangId = sourceLangId,
         onEditSentence = overlay.sentenceEditHandler,
+        preferSentenceTab = false,
+        onSaveWordAudio = onSaveWordAudio,
+        onSaveSentenceAudio = onSaveSentenceAudio,
     )
     overlay.sentence?.let { sentence ->
+        val sourceText = when (sentence) {
+            is ReaderSentenceUiState.Loading -> sentence.source
+            is ReaderSentenceUiState.Done -> sentence.source
+            is ReaderSentenceUiState.Notice -> sentence.source
+        }
+        val saveSentenceAudio = onSaveSentenceAudio
+        val saveAudioAction: (() -> Unit)? = if (saveSentenceAudio != null) {
+            val action: () -> Unit = { saveSentenceAudio(sourceText) }
+            action
+        } else {
+            null
+        }
         ReaderSentenceCard(
             state = sentence,
             onClose = { overlay.closeSentence() },
@@ -217,6 +258,7 @@ internal fun BoxScope.ReaderTextOverlays(
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .padding(8.dp),
+            onSaveAudio = saveAudioAction,
         )
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ajustes del lector de noticias: controles por oración y ayuda. -->
+    <string name="news_sentence_play_label">Oír</string>
+    <string name="news_sentence_translate_label">Traducir</string>
+    <string name="news_reader_help_hint">Toca una palabra para buscarla. Toca %1$s junto a una frase para traducirla o %2$s para escucharla.</string>
+    <string name="news_reader_thai_pack_hint">Instala el paquete de diccionario de tailandés para tocar las palabras y consultarlas.</string>
+</resources>

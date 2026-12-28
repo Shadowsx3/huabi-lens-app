@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_fsrs_scheduling">复习安排</string>
+    <string name="review_fsrs_summary_fsrs">FSRS-7 · 目标记忆 %1$d%%</string>
+    <string name="review_fsrs_summary_classic">经典安排</string>
+    <string name="review_fsrs_title">复习安排</string>
+    <string name="review_fsrs_intro">FSRS-7 根据你可能会遗忘的时间来安排复习，使用在此设备上计算的官方优化权重。</string>
+    <string name="review_fsrs_enable">使用 FSRS-7 安排复习</string>
+    <string name="review_fsrs_disable_hint">关闭后，卡片将使用经典间隔安排。</string>
+    <string name="review_fsrs_retention">目标记忆率</string>
+    <string name="review_fsrs_retention_value">%1$d%%</string>
+    <string name="review_fsrs_retention_hint">目标越高，间隔越短，复习次数越多。</string>
+    <string name="review_fsrs_fuzz">稍微分散间隔</string>
+    <string name="review_fsrs_fuzz_hint">为 2.5 天及以上的间隔添加固定的小幅偏移，避免卡片都堆在同一天。</string>
+    <string name="review_fsrs_show_intervals">在评分按钮上显示下次间隔</string>
+    <string name="review_fsrs_weights">权重</string>
+    <string name="review_fsrs_weights_default">官方优化参数</string>
+    <string name="review_fsrs_weights_custom">根据 %1$d 次复习个性化</string>
+    <string name="review_fsrs_optimize">优化权重</string>
+    <string name="review_fsrs_optimizing">正在拟合权重...</string>
+    <string name="review_fsrs_optimize_hint">至少需要 30 次复习，其中包含一些遗忘。仅使用本设备上的复习记录。</string>
+    <string name="review_fsrs_optimize_done">已根据 %1$d 次复习更新权重。</string>
+    <string name="review_fsrs_optimize_insufficient">复习记录还不够：目前 %1$d 次，需要 %2$d 次。</string>
+    <string name="review_fsrs_optimize_kept">你的记录未能改善官方权重，因此保持不变。</string>
+    <string name="review_fsrs_optimize_failed">无法根据这些记录拟合权重。</string>
+    <string name="review_fsrs_reset_weights">恢复官方权重</string>
+    <string name="review_fsrs_reset_done">已恢复官方权重。</string>
+    <string name="review_fsrs_reviews_available">%2$d 张卡片共 %1$d 次复习</string>
+    <string name="review_fsrs_close">完成</string>
+    <string name="review_grade_failed">无法保存此评分，请重试。</string>
+    <string name="review_hours">%1$d 小时</string>
+</resources>

@@ -3,6 +3,7 @@
 package com.huabi.lens.ui.news
 
 import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import com.huabi.lens.ui.isAnkiAvailable
 import com.huabi.lens.ui.sendLookupWordToAnki
 import com.huabi.lens.news.NewsLanguages
@@ -31,8 +32,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -57,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
@@ -73,6 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huabi.lens.R
@@ -95,13 +100,16 @@ import com.huabi.lens.news.SavedWord
 import com.huabi.lens.news.VocabCandidate
 import com.huabi.lens.ui.retro.LocalRetroStyle
 import com.huabi.lens.ui.retro.PixelRule
+import com.huabi.lens.ui.retro.RetroTypography
 import com.huabi.lens.ui.retro.RetroWallpaper
 import com.huabi.lens.ui.retro.RetroDialogWindow
 import com.huabi.lens.ui.retro.RetroWindow
 import com.huabi.lens.ui.retro.WindowControls
+import com.huabi.lens.ui.retro.isRetroThaiLocale
 import com.huabi.lens.ui.retro.panelAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 
 /**
@@ -160,6 +168,57 @@ fun NewsArticleScreen(
     val wordLang = remember(reader.article.language) {
         NewsLanguages.sourceLangId(reader.article.language) ?: SourceLangId.JA
     }
+    val appContext = LocalContext.current.applicationContext
+    val mediaScope = rememberCoroutineScope()
+    // Atomic guards: a fast double tap can arrive before recomposition
+    // refreshes a captured Boolean, which used to start two exports at once.
+    val savingAudio = remember { AtomicBoolean(false) }
+    val savingImage = remember { AtomicBoolean(false) }
+    val showMediaToast: (Int) -> Unit = { messageRes ->
+        Toast.makeText(appContext, appContext.getString(messageRes), Toast.LENGTH_SHORT).show()
+    }
+    val saveSentenceAudio: (ReaderSentence) -> Unit = { sentence ->
+        if (savingAudio.compareAndSet(false, true)) {
+            val article = reader.article
+            val text = sentence.text
+            mediaScope.launch {
+                val outcome = try {
+                    NewsMedia.saveSentenceAudio(appContext, article, text)
+                } finally {
+                    savingAudio.set(false)
+                }
+                showMediaToast(NewsMedia.audioMessageRes(outcome))
+            }
+        }
+    }
+    val saveArticleAudio: () -> Unit = {
+        if (savingAudio.compareAndSet(false, true)) {
+            val article = reader.article
+            val text = NewsMedia.speechTextForArticle(reader)
+            mediaScope.launch {
+                val outcome = try {
+                    NewsMedia.saveArticleAudio(appContext, article, text)
+                } finally {
+                    savingAudio.set(false)
+                }
+                showMediaToast(NewsMedia.audioMessageRes(outcome))
+            }
+        }
+    }
+    val saveArticleImage: () -> Unit = {
+        val imageUrl = reader.article.imageUrls.firstOrNull()
+        if (imageUrl != null && savingImage.compareAndSet(false, true)) {
+            val article = reader.article
+            mediaScope.launch {
+                val outcome = try {
+                    NewsMedia.saveArticleImage(appContext, article, imageUrl)
+                } finally {
+                    savingImage.set(false)
+                }
+                showMediaToast(NewsMedia.imageMessageRes(outcome))
+            }
+        }
+    }
     val followState = remember(reader.article.id) { KaraokeFollowState() }
     var followNonce by remember(reader.article.id) { mutableStateOf(0) }
     val nudgeFollow = { followNonce += 1 }
@@ -199,6 +258,8 @@ fun NewsArticleScreen(
                     onCycleRate()
                 },
                 onToggleVocab = onToggleVocab,
+                onSaveArticleAudio = saveArticleAudio,
+                onSaveArticleImage = if (reader.article.imageUrls.isNotEmpty()) saveArticleImage else null,
             )
             when (reader.speech.status) {
                 SpeechStatus.UNAVAILABLE -> SpeechMessageBar(
@@ -225,6 +286,7 @@ fun NewsArticleScreen(
                     followNonce += 1
                     onPlaySentence(index)
                 },
+                onSaveSentenceAudio = saveSentenceAudio,
                 onWordTap = onWordTap,
                 onParagraphVisible = onParagraphVisible,
                 modifier = Modifier
@@ -289,6 +351,8 @@ private fun ReaderTopBar(
     onStopSpeech: () -> Unit,
     onCycleRate: () -> Unit,
     onToggleVocab: () -> Unit,
+    onSaveArticleAudio: () -> Unit = {},
+    onSaveArticleImage: (() -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
     val article = reader.article
@@ -362,6 +426,8 @@ private fun ReaderTopBar(
             onCycleRate = onCycleRate,
             onToggleVocab = onToggleVocab,
             onDismiss = { toolsOpen = false },
+            onSaveArticleAudio = onSaveArticleAudio,
+            onSaveArticleImage = onSaveArticleImage,
         )
     }
 }
@@ -378,11 +444,17 @@ private fun ReaderToolsDialog(
     onCycleRate: () -> Unit,
     onToggleVocab: () -> Unit,
     onDismiss: () -> Unit,
+    onSaveArticleAudio: () -> Unit = {},
+    onSaveArticleImage: (() -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
     val speech = reader.speech
     val hasDocument = reader.document != null
     val neutralFill = retro.panelSoft
+    // Furigana/pinyin only exist for Japanese and Chinese articles; Korean,
+    // Thai and other scripts have no reading row, so the toggle is hidden
+    // instead of offering a switch that changes nothing.
+    val supportsReadings = NewsReaderSettings.supportsReadings(reader.article.language)
     RetroDialogWindow(
         title = stringResource(R.string.news_tools_title),
         onDismiss = onDismiss,
@@ -393,6 +465,7 @@ private fun ReaderToolsDialog(
                 onClick = onDismiss,
                 fill = neutralFill,
                 textColor = retro.text,
+                fillWidth = true,
                 modifier = Modifier.weight(1f),
             )
         },
@@ -438,15 +511,17 @@ private fun ReaderToolsDialog(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
-            RetroChip(
-                label = stringResource(
-                    if (reader.showReadings) R.string.news_toolbar_readings_on else R.string.news_toolbar_readings_off,
-                ),
-                selected = reader.showReadings,
-                onClick = onToggleReadings,
-                fill = if (reader.showReadings) retro.titleTeal else neutralFill,
-                textColor = if (reader.showReadings) retro.titleInk else retro.text,
-            )
+            if (supportsReadings) {
+                RetroChip(
+                    label = stringResource(
+                        if (reader.showReadings) R.string.news_audit_readings_on else R.string.news_audit_readings_off,
+                    ),
+                    selected = reader.showReadings,
+                    onClick = onToggleReadings,
+                    fill = if (reader.showReadings) retro.titleTeal else neutralFill,
+                    textColor = if (reader.showReadings) retro.titleInk else retro.text,
+                )
+            }
             RetroChip(
                 label = stringResource(
                     if (reader.wordSpacing) R.string.news_toolbar_spacing_on else R.string.news_toolbar_spacing_off,
@@ -456,20 +531,37 @@ private fun ReaderToolsDialog(
                 fill = if (reader.wordSpacing) retro.titleTeal else neutralFill,
                 textColor = if (reader.wordSpacing) retro.titleInk else retro.text,
             )
-            RetroChip(
-                label = stringResource(R.string.news_toolbar_label_translate),
-                selected = hasDocument && reader.showAllTranslations,
-                onClick = onToggleAllTranslations,
-                fill = if (hasDocument && reader.showAllTranslations) retro.titleTeal else neutralFill,
-                textColor = if (hasDocument && reader.showAllTranslations) retro.titleInk else retro.text,
-            )
-            if (reader.offlineReady) {
-                // Plain neutral status chip: offline is not a warning and
-                // should not glow yellow in the tools sheet.
+            if (hasDocument) {
                 RetroChip(
-                    label = stringResource(R.string.news_offline_ready),
+                    label = stringResource(R.string.news_toolbar_label_translate),
+                    selected = reader.showAllTranslations,
+                    onClick = onToggleAllTranslations,
+                    fill = if (reader.showAllTranslations) retro.titleTeal else neutralFill,
+                    textColor = if (reader.showAllTranslations) retro.titleInk else retro.text,
+                )
+            }
+            RetroChip(
+                label = stringResource(R.string.media_news_save_article_audio),
+                selected = false,
+                onClick = onSaveArticleAudio,
+                fill = neutralFill,
+                textColor = retro.text,
+            )
+            val saveImageAction = onSaveArticleImage
+            if (saveImageAction != null) {
+                RetroChip(
+                    label = stringResource(R.string.media_news_save_image),
                     selected = false,
-                    onClick = {},
+                    onClick = saveImageAction,
+                    fill = neutralFill,
+                    textColor = retro.text,
+                )
+            }
+            if (reader.offlineReady) {
+                // Plain status pill (not a chip): offline is not a warning
+                // and must not look like a tappable action that does nothing.
+                RetroPill(
+                    text = stringResource(R.string.news_offline_ready),
                     fill = neutralFill,
                     textColor = retro.textMuted,
                 )
@@ -547,6 +639,7 @@ private fun ReaderBody(
     onRetry: () -> Unit,
     onSentenceTap: (ReaderSentence) -> Unit,
     onPlaySentence: (Int) -> Unit,
+    onSaveSentenceAudio: (ReaderSentence) -> Unit = {},
     onWordTap: (ReaderToken, String) -> Unit,
     onParagraphVisible: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -736,6 +829,7 @@ private fun ReaderBody(
                     last = isLast,
                     onSentenceTap = onSentenceTap,
                     onPlaySentence = onPlaySentence,
+                    onSaveSentenceAudio = onSaveSentenceAudio,
                     onWordTap = onWordTap,
                     onBounds = { rect -> paragraphBounds[paragraph.index] = rect },
                 )
@@ -799,6 +893,7 @@ private fun ReaderHeader(
     val doc = reader.document
     val level = doc?.analysis?.level
     val openSourceLabel = stringResource(R.string.news_open_source)
+    val thai = isRetroThaiLocale() || NewsLanguages.isThai(article.language)
     // Compact title card: source + source link, title, then one quiet line
     // of useful facts. The bulky pills, helper paragraphs and window chrome
     // used to eat half the article screen; reading space comes first here.
@@ -815,31 +910,36 @@ private fun ReaderHeader(
                 text = article.sourceName.uppercase(),
                 color = retro.textMuted,
                 fontSize = 9.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.7.sp,
+                fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                lineHeight = RetroTypography.lineHeightSp(9.5f, 13f, thai).sp,
+                letterSpacing = RetroTypography.titleLetterSpacingSp(0.7f, thai).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Text(
-                text = "↗",
-                color = retro.accent,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Black,
+            Box(
                 modifier = Modifier
+                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .clickable(role = Role.Button) { onOpenSource(article.url) }
-                    .padding(horizontal = 6.dp, vertical = 1.dp)
                     .semantics { contentDescription = openSourceLabel },
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "↗",
+                    color = retro.accent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Black,
+                )
+            }
         }
         Spacer(Modifier.height(2.dp))
         Text(
             text = article.title,
             color = retro.text,
             fontSize = 17.sp,
-            fontWeight = FontWeight.Black,
-            lineHeight = 22.sp,
+            fontWeight = RetroTypography.weight(FontWeight.Black, thai),
+            lineHeight = RetroTypography.lineHeightSp(17f, 22f, thai).sp,
         )
         val meta = buildList {
             if (article.publishedAt != null) add(formatShortDate(article.publishedAt) to retro.textMuted)
@@ -849,10 +949,10 @@ private fun ReaderHeader(
                 } else {
                     stringResource(R.string.news_level_source, level.level)
                 }
-                val tone = when (level.level.uppercase()) {
-                    "N5", "N4", "HSK 1", "HSK 2" -> retro.accent
-                    "N3", "HSK 3", "HSK 4" -> retro.warning
-                    else -> retro.danger
+                val tone = when (newsLevelBand(level.level)) {
+                    NewsLevelBand.FOUNDATION -> retro.accent
+                    NewsLevelBand.INTERMEDIATE -> retro.warning
+                    NewsLevelBand.ADVANCED -> retro.danger
                 }
                 add(label to tone)
             }
@@ -887,6 +987,33 @@ private fun ReaderHeader(
                 }
             }
         }
+        if (doc != null && doc.paragraphs.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            val translateLabel = stringResource(R.string.news_sentence_translate_label)
+            val playLabel = NewsSentenceUi.playChipLabel(stringResource(R.string.news_sentence_play_label))
+            Text(
+                text = stringResource(R.string.news_reader_help_hint, translateLabel, playLabel),
+                color = retro.textMuted,
+                fontSize = 10.sp,
+                lineHeight = RetroTypography.lineHeightSp(10f, 14f, thai).sp,
+                fontWeight = RetroTypography.weight(FontWeight.SemiBold, thai),
+            )
+            // Thai text without the TH dictionary pack falls back to whole
+            // sentences, so word lookup is unavailable. Say how to enable it
+            // instead of leaving dead-looking text.
+            val needsThaiPack = NewsLanguages.isThai(article.language) &&
+                doc.sentences.any { sentence -> sentence.tokens.any { it.isFallback } }
+            if (needsThaiPack) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = stringResource(R.string.news_reader_thai_pack_hint),
+                    color = retro.warning,
+                    fontSize = 10.sp,
+                    lineHeight = RetroTypography.lineHeightSp(10f, 14f, thai).sp,
+                    fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+                )
+            }
+        }
         if (reader.articleError != null) {
             Spacer(Modifier.height(6.dp))
             Column(
@@ -916,10 +1043,10 @@ private fun ReaderHeader(
     }
 }
 
-private fun levelColorFor(level: String, retro: com.huabi.lens.ui.retro.RetroStyle): Color = when (level.uppercase()) {
-    "N5", "N4", "HSK 1", "HSK 2" -> retro.titleTeal
-    "N3", "HSK 3", "HSK 4" -> retro.titleYellow
-    else -> retro.titleBerry
+private fun levelColorFor(level: String, retro: com.huabi.lens.ui.retro.RetroStyle): Color = when (newsLevelBand(level)) {
+    NewsLevelBand.FOUNDATION -> retro.titleTeal
+    NewsLevelBand.INTERMEDIATE -> retro.titleYellow
+    NewsLevelBand.ADVANCED -> retro.titleBerry
 }
 
 /**
@@ -948,19 +1075,21 @@ private fun ParagraphBlock(
     last: Boolean,
     onSentenceTap: (ReaderSentence) -> Unit,
     onPlaySentence: (Int) -> Unit,
+    onSaveSentenceAudio: (ReaderSentence) -> Unit = {},
     onWordTap: (ReaderToken, String) -> Unit,
     onBounds: (Rect) -> Unit,
 ) {
     val retro = LocalRetroStyle.current
     val baseSp = (15 + reader.fontSizeStep * 2).toFloat()
     val readingSp = (baseSp * 0.55f).coerceAtLeast(8f)
-    // Korean tokens carry explicit whitespace gap tokens (so "27일" stays
-    // joined while "AP 통신" keeps its real space). Only scripts without
-    // spaces between words (Japanese, Chinese) get optional 4dp word gaps.
-    val hasExplicitSpaces = paragraph.sentences.any { sentence ->
-        sentence.tokens.any { token -> token.surface.isNotEmpty() && token.surface.all { it.isWhitespace() } }
-    }
-    val addWordGaps = reader.wordSpacing && !hasExplicitSpaces
+    // Only Japanese/Chinese tokens can carry readings; never render blank
+    // reading rows for Thai/Korean/English even if a stale toggle was saved.
+    val showReadings = reader.showReadings && NewsReaderSettings.supportsReadings(reader.article.language)
+    // Korean/Thai/English tokens carry explicit whitespace gap tokens (so
+    // "27일" stays joined while "AP 통신" keeps its real space). Only sentences
+    // without explicit space tokens (Japanese, Chinese, a Thai clause with no
+    // parenthetical space) get the optional 4dp word gaps.
+    val addWordGaps = reader.wordSpacing
     val active = reader.activeSentence?.let { index ->
         paragraph.sentences.any { it.index == index }
     } == true
@@ -992,46 +1121,115 @@ private fun ParagraphBlock(
                     .background(if (active) retro.accent else Color.Transparent),
             )
             Column(modifier = Modifier.weight(1f)) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    paragraph.sentences.forEach { sentence ->
-                        key(sentence.index) {
-                            var previousWasWord = false
-                            sentence.tokens.forEach { token ->
-                                val isSpaceOnly = token.surface.isNotEmpty() && token.surface.all { it.isWhitespace() }
-                                if (isSpaceOnly && !reader.wordSpacing) {
-                                    // Word spacing off: skip explicit whitespace gaps
-                                    // so the sentence reads continuously.
-                                    previousWasWord = false
-                                } else if (token.isFallback) {
-                                    previousWasWord = false
-                                    FallbackSentenceText(
-                                        text = token.surface,
-                                        localSpans = emptyList(),
-                                        baseSp = baseSp,
-                                        fontFamily = fontFamily,
+                paragraph.sentences.forEach { sentence ->
+                    key(sentence.index) {
+                        val karaokeMap = remember(sentence) { KaraokeTextMap.of(sentence) }
+                        val sentenceSpans = remember(
+                            karaokeMap,
+                            sentence.index,
+                            reader.activeSentence,
+                            reader.activeWordToken,
+                        ) {
+                            if (reader.activeSentence == sentence.index) {
+                                karaokeMap.spansFor(
+                                    KaraokePresentation(
+                                        sentenceIndex = reader.activeSentence,
+                                        wordTokenIndex = reader.activeWordToken,
+                                    ),
+                                    sentence.index,
+                                )
+                            } else {
+                                emptyList()
+                            }
+                        }
+                        val isFallbackSentence = sentence.tokens.size == 1 && sentence.tokens[0].isFallback
+                        if (isFallbackSentence) {
+                            // Whole-sentence fallback (no tokenizer): text keeps
+                            // the full column width and the chips sit right-aligned
+                            // directly beneath this sentence.
+                            val token = sentence.tokens[0]
+                            val localSpans = KaraokeSpans.localSpans(sentenceSpans, 0, token.surface.length)
+                            Column(Modifier.fillMaxWidth()) {
+                                ReaderTokenContent(
+                                    token = token,
+                                    isSpaceOnly = false,
+                                    localSpans = localSpans,
+                                    showReading = showReadings,
+                                    fontFamily = fontFamily,
+                                    leadingGap = 0.dp,
+                                    baseSp = baseSp,
+                                    readingSp = readingSp,
+                                    sentenceText = sentence.text,
+                                    onWordTap = onWordTap,
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                ) {
+                                    SentenceActionChips(
+                                        sentence = sentence,
+                                        reader = reader,
+                                        onTranslate = { onSentenceTap(sentence) },
+                                        onPlay = { onPlaySentence(sentence.index) },
+                                        onSaveAudio = { onSaveSentenceAudio(sentence) },
                                     )
-                                } else {
-                                    val gap = if (addWordGaps && previousWasWord && token.isWord) {
+                                }
+                            }
+                        } else {
+                            // One FlowRow per sentence: each sentence flows as
+                            // its own block so the next sentence never continues
+                            // after the previous sentence's chips. The chip
+                            // group follows the last token as a sibling flow
+                            // item: it sits right after a short sentence, and
+                            // wraps to the next line (never squeezed or clipped)
+                            // on narrow screens or large font scales.
+                            val sentenceHasExplicitSpaces = sentence.tokens.any { token ->
+                                token.surface.isNotEmpty() && token.surface.all { it.isWhitespace() }
+                            }
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                                verticalArrangement = Arrangement.spacedBy(0.dp),
+                            ) {
+                                var previousWasWord = false
+                                sentence.tokens.forEachIndexed { tokenIndex, token ->
+                                    val isSpaceOnly = token.surface.isNotEmpty() && token.surface.all { it.isWhitespace() }
+                                    // Clip the active sentence/word spans to this token.
+                                    // The word box still owns tap-to-lookup; karaoke only
+                                    // paints style spans over the same text.
+                                    val localSpans = if (sentenceSpans.isEmpty()) {
+                                        emptyList()
+                                    } else {
+                                        karaokeMap.rangeForToken(tokenIndex)?.let { range ->
+                                            KaraokeSpans.localSpans(sentenceSpans, range.start, range.end)
+                                        }.orEmpty()
+                                    }
+                                    val gap = if (addWordGaps && !sentenceHasExplicitSpaces && previousWasWord && token.isWord && !isSpaceOnly) {
                                         4.dp
                                     } else {
                                         0.dp
                                     }
-                                    WordBox(
+                                    ReaderTokenContent(
                                         token = token,
-                                        showReading = reader.showReadings,
+                                        isSpaceOnly = isSpaceOnly,
+                                        localSpans = localSpans,
+                                        showReading = showReadings,
                                         fontFamily = fontFamily,
                                         leadingGap = gap,
                                         baseSp = baseSp,
                                         readingSp = readingSp,
-                                        localSpans = emptyList(),
-                                        onClick = { onWordTap(token, sentence.text) },
+                                        sentenceText = sentence.text,
+                                        onWordTap = onWordTap,
                                     )
-                                    previousWasWord = token.isWord
+                                    previousWasWord = !isSpaceOnly && token.isWord
                                 }
+                                SentenceActionChips(
+                                    sentence = sentence,
+                                    reader = reader,
+                                    onTranslate = { onSentenceTap(sentence) },
+                                    onPlay = { onPlaySentence(sentence.index) },
+                                    onSaveAudio = { onSaveSentenceAudio(sentence) },
+                                )
                             }
                         }
                     }
@@ -1048,6 +1246,134 @@ private fun ParagraphBlock(
                 }
             }
         }
+    }
+}
+
+/**
+ * One token inside a sentence: real whitespace from the article (preserved
+ * for Thai/Korean spaces even when extra word gaps are off), a wrapped
+ * fallback sentence for feeds/languages without a tokenizer, or a tappable
+ * word box painted with the clipped karaoke spans.
+ */
+@Composable
+private fun ReaderTokenContent(
+    token: ReaderToken,
+    isSpaceOnly: Boolean,
+    localSpans: List<KaraokeSpan>,
+    showReading: Boolean,
+    fontFamily: FontFamily,
+    leadingGap: Dp,
+    baseSp: Float,
+    readingSp: Float,
+    sentenceText: String,
+    onWordTap: (ReaderToken, String) -> Unit,
+) {
+    when {
+        isSpaceOnly -> Spacer(Modifier.width((baseSp * 0.28f).dp))
+        token.isFallback -> FallbackSentenceText(
+            text = token.surface,
+            localSpans = localSpans,
+            baseSp = baseSp,
+            fontFamily = fontFamily,
+        )
+        else -> WordBox(
+            token = token,
+            showReading = showReading,
+            fontFamily = fontFamily,
+            leadingGap = leadingGap,
+            baseSp = baseSp,
+            readingSp = readingSp,
+            localSpans = localSpans,
+            onClick = { onWordTap(token, sentenceText) },
+        )
+    }
+}
+
+/**
+ * Per-sentence actions: play from this sentence and translate just this
+ * sentence. 44dp-tall targets (matching the toolbar) with localized short
+ * labels, so a kana-only or Thai learner never has to decode a bare 訳 glyph.
+ */
+@Composable
+private fun SentenceActionChips(
+    sentence: ReaderSentence,
+    reader: ReaderUiState,
+    onTranslate: () -> Unit,
+    onPlay: () -> Unit,
+    onSaveAudio: () -> Unit = {},
+) {
+    val retro = LocalRetroStyle.current
+    val state = NewsSentenceUi.actionState(reader, sentence.index)
+    val playLabel = NewsSentenceUi.playChipLabel(stringResource(R.string.news_sentence_play_label))
+    val translateLabel = stringResource(R.string.news_sentence_translate_label)
+    val translateFill = when (state.translate) {
+        SentenceTranslateChip.IDLE -> retro.panelSoft
+        SentenceTranslateChip.LOADING, SentenceTranslateChip.SHOWN -> retro.titleYellow
+        SentenceTranslateChip.FAILED -> retro.danger
+    }
+    // FlowRow so the chip group itself wraps on narrow screens / large font
+    // scales instead of overflowing horizontally.
+    FlowRow(
+        modifier = Modifier.padding(start = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        SentenceActionChip(
+            text = playLabel,
+            contentDescription = stringResource(R.string.news_sentence_play_desc, state.sentenceNumber),
+            fill = if (state.playing) retro.titleTeal else retro.panelSoft,
+            onClick = onPlay,
+        )
+        SentenceActionChip(
+            text = translateLabel,
+            contentDescription = stringResource(R.string.news_sentence_translate_desc, state.sentenceNumber),
+            fill = translateFill,
+            onClick = onTranslate,
+        )
+        SentenceActionChip(
+            text = stringResource(R.string.media_news_save_sentence_short),
+            contentDescription = stringResource(
+                R.string.media_news_save_sentence_desc,
+                state.sentenceNumber,
+            ),
+            fill = retro.panelSoft,
+            onClick = onSaveAudio,
+        )
+    }
+}
+
+@Composable
+private fun SentenceActionChip(
+    text: String,
+    contentDescription: String,
+    fill: Color,
+    onClick: () -> Unit,
+) {
+    val retro = LocalRetroStyle.current
+    val shape = RoundedCornerShape(10.dp)
+    val foreground = if (fill.luminance() > 0.52f) retro.text else retro.titleInk
+    Row(
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .widthIn(min = 44.dp)
+            .clip(shape)
+            .background(fill)
+            .border(2.dp, retro.ink, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = text,
+            color = foreground,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1416,7 +1742,6 @@ private fun WordBox(
                 platformStyle = PlatformTextStyle(includeFontPadding = false),
                 lineHeightStyle = glyphAlignment,
             ),
-            maxLines = 2,
         )
     }
 }
@@ -1429,8 +1754,9 @@ private fun SentenceTranslationLine(translation: SentenceTranslationUi, baseSp: 
     // at 13sp/12sp and follow the same A+/A- scale as the article text.
     val scale = baseSp / 17f
     val doneSp = (13f * scale).sp
-    val doneLine = (18f * scale).sp
     val noteSp = (12f * scale).sp
+    val thaiDone = (translation as? SentenceTranslationUi.Done)?.text?.any { NewsTextAnalyzer.isThai(it) } == true
+    val doneLineSp = RetroTypography.lineHeightSp(13f * scale, 18f * scale, thaiDone).sp
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1457,8 +1783,8 @@ private fun SentenceTranslationLine(translation: SentenceTranslationUi, baseSp: 
                 text = translation.text,
                 color = retro.text,
                 fontSize = doneSp,
-                lineHeight = doneLine,
-                fontWeight = FontWeight.SemiBold,
+                lineHeight = doneLineSp,
+                fontWeight = RetroTypography.weight(FontWeight.SemiBold, thaiDone),
             )
         }
     }
@@ -1479,6 +1805,8 @@ private fun WordCardPanel(
     val ankiScope = rememberCoroutineScope()
     var ankiSending by remember(card.word) { mutableStateOf(false) }
     val ankiAvailable = remember(ankiCtx) { isAnkiAvailable(ankiCtx) }
+    val thai = isRetroThaiLocale() || card.sentence.any { NewsTextAnalyzer.isThai(it) } ||
+        card.word.any { NewsTextAnalyzer.isThai(it) }
     RetroWindow(
         titleBarColor = retro.titleOrange,
         modifier = modifier.fillMaxWidth(),
@@ -1516,22 +1844,27 @@ private fun WordCardPanel(
                     }
                     return@Column
                 }
-                Row(verticalAlignment = Alignment.Bottom) {
+                // FlowRow so a long Thai/Latin headword and its reading wrap
+                // instead of pushing the reading off the right edge.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
                         text = card.word.ifBlank { card.token.surface },
                         color = retro.text,
                         fontSize = 24.sp,
-                        fontWeight = FontWeight.Black,
-                        lineHeight = 28.sp,
+                        fontWeight = RetroTypography.weight(FontWeight.Black, thai),
+                        lineHeight = RetroTypography.lineHeightSp(24f, 28f, thai).sp,
                     )
                     if (card.reading.isNotBlank() && card.reading != card.word) {
-                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = card.reading,
                             color = retro.panelAccent,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(bottom = 3.dp),
+                            lineHeight = RetroTypography.lineHeightSp(14f, 18f, thai).sp,
+                            modifier = Modifier.padding(top = 5.dp),
                         )
                     }
                 }
@@ -1541,6 +1874,7 @@ private fun WordCardPanel(
                         text = stringResource(R.string.news_word_conjugation, card.inflectedFrom),
                         color = retro.textHint,
                         fontSize = 11.sp,
+                        lineHeight = RetroTypography.lineHeightSp(11f, 14f, thai).sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -1567,16 +1901,19 @@ private fun WordCardPanel(
                                     val word = card.word.ifBlank { card.token.surface }
                                     val fallback = card.senses.joinToString("\n")
                                     ankiScope.launch {
-                                        sendLookupWordToAnki(
-                                            ctx = ankiCtx,
-                                            word = word,
-                                            reading = card.reading,
-                                            sourceLangId = sourceLangId,
-                                            sentence = card.sentence,
-                                            sentenceTranslation = null,
-                                            fallbackDefinition = fallback,
-                                        )
-                                        ankiSending = false
+                                        try {
+                                            sendLookupWordToAnki(
+                                                ctx = ankiCtx,
+                                                word = word,
+                                                reading = card.reading,
+                                                sourceLangId = sourceLangId,
+                                                sentence = card.sentence,
+                                                sentenceTranslation = null,
+                                                fallbackDefinition = fallback,
+                                            )
+                                        } finally {
+                                            ankiSending = false
+                                        }
                                     }
                                 }
                             },
@@ -1604,6 +1941,7 @@ private fun WordCardPanel(
                         text = stringResource(R.string.news_word_not_found),
                         color = retro.textMuted,
                         fontSize = 13.sp,
+                        lineHeight = RetroTypography.lineHeightSp(13f, 18f, thai).sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     else -> {
@@ -1613,7 +1951,7 @@ private fun WordCardPanel(
                                 text = "• $sense",
                                 color = retro.text,
                                 fontSize = 14.sp,
-                                lineHeight = 19.sp,
+                                lineHeight = RetroTypography.lineHeightSp(14f, 19f, thai).sp,
                             )
                         }
                     }
@@ -1626,16 +1964,17 @@ private fun WordCardPanel(
                         text = stringResource(R.string.news_word_sentence),
                         color = retro.textMuted,
                         fontSize = 10.sp,
+                        lineHeight = RetroTypography.lineHeightSp(10f, 14f, thai).sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp,
+                        letterSpacing = RetroTypography.titleLetterSpacingSp(0.5f, thai).sp,
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = card.sentence,
                         color = retro.text,
                         fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = RetroTypography.lineHeightSp(13f, 18f, thai).sp,
+                        fontWeight = RetroTypography.weight(FontWeight.SemiBold, thai),
                     )
                 }
                 if (card.sentenceGrammar.isNotEmpty()) {
@@ -1644,8 +1983,9 @@ private fun WordCardPanel(
                         text = stringResource(R.string.news_word_grammar),
                         color = retro.textMuted,
                         fontSize = 10.sp,
+                        lineHeight = RetroTypography.lineHeightSp(10f, 14f, thai).sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp,
+                        letterSpacing = RetroTypography.titleLetterSpacingSp(0.5f, thai).sp,
                     )
                     Spacer(Modifier.height(3.dp))
                     card.sentenceGrammar.forEach { line ->
@@ -1653,7 +1993,7 @@ private fun WordCardPanel(
                             text = "• $line",
                             color = retro.textMuted,
                             fontSize = 12.sp,
-                            lineHeight = 16.sp,
+                            lineHeight = RetroTypography.lineHeightSp(12f, 16f, thai).sp,
                         )
                     }
                 }
@@ -1740,6 +2080,7 @@ private fun VocabPanel(
                         vocabulary.forEach { candidate ->
                             val wordId = NewsIds.savedWordId(article.id, candidate.lemma)
                             val saved = savedIds.contains(wordId)
+                            val thaiRow = isRetroThaiLocale() || NewsLanguages.isThai(article.language)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1749,28 +2090,32 @@ private fun VocabPanel(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.Bottom) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                                    ) {
                                         Text(
                                             text = candidate.lemma,
                                             color = retro.text,
                                             fontSize = 15.sp,
-                                            fontWeight = FontWeight.ExtraBold,
+                                            fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thaiRow),
+                                            lineHeight = RetroTypography.lineHeightSp(15f, 20f, thaiRow).sp,
                                         )
                                         if (candidate.reading.isNotBlank() && candidate.reading != candidate.lemma) {
-                                            Spacer(Modifier.width(6.dp))
                                             Text(
                                                 text = candidate.reading,
                                                 color = retro.panelAccent,
                                                 fontSize = 11.sp,
+                                                lineHeight = RetroTypography.lineHeightSp(11f, 15f, thaiRow).sp,
                                                 fontWeight = FontWeight.Bold,
                                             )
                                         }
                                         if (candidate.count > 1) {
-                                            Spacer(Modifier.width(6.dp))
                                             Text(
                                                 text = stringResource(R.string.news_vocab_count, candidate.count),
                                                 color = retro.textHint,
                                                 fontSize = 10.sp,
+                                                lineHeight = RetroTypography.lineHeightSp(10f, 14f, thaiRow).sp,
                                                 fontWeight = FontWeight.Bold,
                                             )
                                         }
@@ -1780,6 +2125,7 @@ private fun VocabPanel(
                                             text = stringResource(R.string.news_vocab_in_text, candidate.surface),
                                             color = retro.textHint,
                                             fontSize = 10.sp,
+                                            lineHeight = RetroTypography.lineHeightSp(10f, 14f, thaiRow).sp,
                                             fontWeight = FontWeight.SemiBold,
                                         )
                                     }
@@ -1808,6 +2154,7 @@ private fun VocabPanel(
 @Composable
 private fun SavedWordRow(word: SavedWord, onRemove: () -> Unit) {
     val retro = LocalRetroStyle.current
+    val thaiRow = isRetroThaiLocale() || NewsLanguages.isThai(word.language)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1817,19 +2164,23 @@ private fun SavedWordRow(word: SavedWord, onRemove: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.Bottom) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
                 Text(
                     text = word.word,
                     color = retro.text,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thaiRow),
+                    lineHeight = RetroTypography.lineHeightSp(15f, 20f, thaiRow).sp,
                 )
                 if (word.reading.isNotBlank() && word.reading != word.word) {
-                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = word.reading,
                         color = retro.panelAccent,
                         fontSize = 11.sp,
+                        lineHeight = RetroTypography.lineHeightSp(11f, 15f, thaiRow).sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -1839,7 +2190,7 @@ private fun SavedWordRow(word: SavedWord, onRemove: () -> Unit) {
                     text = word.meaning,
                     color = retro.textMuted,
                     fontSize = 12.sp,
-                    lineHeight = 16.sp,
+                    lineHeight = RetroTypography.lineHeightSp(12f, 16f, thaiRow).sp,
                 )
             }
         }

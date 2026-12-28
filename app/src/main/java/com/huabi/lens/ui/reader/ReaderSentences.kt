@@ -35,9 +35,11 @@ data class ReaderSentenceVisual(
  * Sentence segmentation for the study reader. CJK text (JA, ZH, or a source
  * that contains kana) goes through the shared [JapaneseSentenceSplitter] so
  * quotes/brackets, book-title brackets and Japanese/Chinese punctuation stay
- * balanced; other languages use a small multilingual fallback that keeps
- * decimals, ellipses and common abbreviations together. Pure Kotlin, unit
- * tested on the JVM.
+ * balanced; Thai (explicit `th` code or Thai script) uses the shared
+ * [SentenceBoundaries] scanner for unspaced periods and Thai abbreviations;
+ * other languages use the same multilingual boundaries that keep decimals,
+ * ellipses, URLs and common abbreviations together. Pure Kotlin, unit tested
+ * on the JVM.
  */
 object ReaderSentences {
     private const val CLOSERS = "」』）)】〕〉》］]｝}\"'\u201D\u2019\u00BB"
@@ -53,6 +55,23 @@ object ReaderSentences {
 
     fun containsKana(text: String): Boolean = text.any { ch -> ch in '\u3040'..'\u30FF' }
 
+    /** True when [text] contains Thai script (U+0E00..U+0E7F). */
+    fun containsThai(text: String): Boolean = SentenceBoundaries.containsThai(text)
+
+    /** True when [text] should be segmented with the Thai-aware shared
+     *  boundaries ([SentenceBoundaries]): explicit `th` language code, or a
+     *  script sniff for callers without a code. Explicit ja/zh/ko codes keep
+     *  their own splitter route. */
+    fun prefersThaiSplitter(sourceLangCode: String, text: String): Boolean {
+        val code = sourceLangCode.trim().lowercase(Locale.ROOT)
+        val base = code.substringBefore('-').substringBefore('_')
+        if (base == "ja" || base == "zh" || base == "cmn" || base == "yue" || base == "ko") {
+            return false
+        }
+        if (base == "th") return true
+        return SentenceBoundaries.containsThai(text)
+    }
+
     /** Han/kana/Hangul/full-width punctuation: no space is needed after a
      *  terminator before the next such character in Chinese/Japanese. */
     private fun isCjkTextChar(ch: Char): Boolean =
@@ -65,12 +84,15 @@ object ReaderSentences {
      * ellipses balanced for Japanese AND Chinese. Explicit Chinese codes route
      * there even when the text contains kana (quoted Japanese words), and the
      * kana sniff remains the fallback for callers with no language code.
+     * Thai text never routes here: Thai uses unspaced ASCII periods that the
+     * Japanese splitter deliberately ignores.
      */
     fun prefersCjkSplitter(sourceLangCode: String, text: String): Boolean {
         val code = sourceLangCode.trim().lowercase(Locale.ROOT)
         val base = code.substringBefore('-').substringBefore('_')
-        if (base == "ko") return false
+        if (base == "ko" || base == "th") return false
         if (base == "ja" || base == "zh" || base == "cmn" || base == "yue") return true
+        if (SentenceBoundaries.containsThai(text)) return false
         return containsKana(text)
     }
 
@@ -81,6 +103,11 @@ object ReaderSentences {
     /** Split [text] into sentences with offsets into [text]. */
     fun split(text: String, sourceLangCode: String = ""): List<ReaderTextSentence> {
         if (text.isEmpty()) return emptyList()
+        // Thai (explicit code or script sniff) uses the shared quote/URL-aware
+        // boundaries: unspaced ASCII periods, ! and ? terminate Thai sentences.
+        if (prefersThaiSplitter(sourceLangCode, text)) {
+            return splitMultilingual(text)
+        }
         if (prefersCjkSplitter(sourceLangCode, text)) {
             val slices = runCatching { JapaneseSentenceSplitter.split(text) }.getOrDefault(emptyList())
             return slices.mapNotNull { slice ->

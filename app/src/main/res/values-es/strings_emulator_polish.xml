@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emulator_polish_language_th">Tailandés</string>
+    <string name="emulator_polish_controller_section">Atajos del mando</string>
+    <string name="emulator_polish_controller_hint">Toca una acción para cambiarla. L3 lee la pantalla y R3 lee en voz alta la línea capturada de forma predeterminada. Elige Desactivado para que el botón llegue al juego.</string>
+    <string name="emulator_polish_controller_reset">Restablecer</string>
+    <string name="emulator_polish_input_l3">L3 (clic del stick izquierdo)</string>
+    <string name="emulator_polish_input_r3">R3 (clic del stick derecho)</string>
+    <string name="emulator_polish_input_l2">Gatillo L2</string>
+    <string name="emulator_polish_input_r2">Gatillo R2</string>
+    <string name="emulator_polish_input_mode">Botón Guía / Modo</string>
+    <string name="emulator_polish_action_none">Desactivado</string>
+    <string name="emulator_polish_action_scan">Leer pantalla</string>
+    <string name="emulator_polish_action_read">Leer línea en voz alta</string>
+    <string name="emulator_polish_action_log">Abrir registro de diálogo</string>
+    <string name="emulator_polish_action_menu">Abrir menú del juego</string>
+    <string name="emulator_polish_action_saves">Abrir estados guardados</string>
+    <string name="emulator_polish_action_fast_forward">Alternar avance rápido</string>
+    <string name="emulator_polish_action_fold">Plegar lector o reanudar</string>
+    <string name="emulator_polish_menu_recap">Terminar sesión y ver resumen</string>
+    <string name="emulator_polish_menu_recap_sub">Revisa las palabras consultadas y califícalas</string>
+    <string name="emulator_polish_recap_unavailable">No se pudo abrir el resumen de la sesión.</string>
+    <string name="emulator_polish_share_log">Compartir registro</string>
+    <string name="emulator_polish_share_log_chooser">Compartir registro de diálogo</string>
+    <string name="emulator_polish_share_log_copied">Registro de diálogo copiado</string>
+</resources>

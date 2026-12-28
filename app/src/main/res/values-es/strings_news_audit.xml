@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- News UI audit: unambiguous readings toggle labels. -->
+    <string name="news_audit_readings_on">Lecturas activadas</string>
+    <string name="news_audit_readings_off">Lecturas desactivadas</string>
+</resources>

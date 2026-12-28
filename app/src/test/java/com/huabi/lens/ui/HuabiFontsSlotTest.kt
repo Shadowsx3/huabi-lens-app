@@ -22,19 +22,25 @@ class HuabiFontsSlotTest {
         assertEquals(HuabiFonts.SLOT_ZH_HANT, HuabiFonts.slotForLanguageTag("zh-TW"))
         assertEquals(HuabiFonts.SLOT_ZH_HANT, HuabiFonts.slotForLanguageTag("zh_HK"))
         assertEquals(HuabiFonts.SLOT_ZH_HANT, HuabiFonts.slotForLanguageTag("cmn-Hant"))
+        assertEquals(HuabiFonts.SLOT_TH, HuabiFonts.slotForLanguageTag("th"))
+        assertEquals(HuabiFonts.SLOT_TH, HuabiFonts.slotForLanguageTag("th-TH"))
+        assertEquals(HuabiFonts.SLOT_TH, HuabiFonts.slotForLanguageTag("th_TH"))
+        assertEquals(HuabiFonts.SLOT_TH, HuabiFonts.slotForLanguageTag("TH"))
     }
 
     @Test
     fun `every font slot is offered once`() {
         val keys = HuabiFonts.slots.map { it.key }
-        assertEquals(6, keys.size)
+        assertEquals(7, keys.size)
         assertEquals(keys.distinct().size, keys.size)
         assertEquals(
             setOf(
                 HuabiFonts.SLOT_EN, HuabiFonts.SLOT_ES, HuabiFonts.SLOT_JA,
                 HuabiFonts.SLOT_ZH_HANS, HuabiFonts.SLOT_ZH_HANT, HuabiFonts.SLOT_KO,
+                HuabiFonts.SLOT_TH,
             ),
             keys.toSet(),
         )
+        assertEquals(7, HuabiFonts.slots.map { it.labelRes }.distinct().size)
     }
 }

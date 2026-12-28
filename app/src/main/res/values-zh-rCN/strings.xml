@@ -2064,6 +2064,8 @@
     <string name="tts_auto_play_words_subtitle">查询单词时播放发音</string>
     <string name="tts_auto_play_original_title">原文</string>
     <string name="tts_auto_play_original_subtitle">截取后朗读，自动翻译期间除外。</string>
+    <string name="tts_read_sentence_on_tap_title">点按朗读句子</string>
+    <string name="tts_read_sentence_on_tap_subtitle">点按单词或句子即可朗读该句</string>
 
     <string name="tts_no_engine_dialog_title">无文字转语音引擎</string>
 
@@ -2689,7 +2691,7 @@
     <string name="companion_status_starting">正在启动服务器…</string>
     <string name="companion_starting">正在启动…</string>
     <string name="thanks_credits_title">致谢与鸣谢</string>
-    <string name="thanks_credits_summary">我们基于的开源项目</string>
+    <string name="thanks_credits_summary">基于 PlayTranslate 与开源项目</string>
     <string name="thanks_credits_intro">Huabi Lens 基于开源项目、模型和数据集构建。感谢它们的作者和贡献者。</string>
     <string name="thanks_upstream_title">开源许可证</string>
     <string name="thanks_upstream_body">Huabi Lens 是依据 GNU GPL v3 发布的自由软件。它使用自己的名称、软件包和图标，独立于任何具有类似功能的其他应用。</string>
@@ -4118,4 +4120,5 @@
     <string name="settings_font_language_zh_hans">简体中文</string>
     <string name="settings_font_language_zh_hant">繁體中文</string>
     <string name="settings_font_language_ko">한국어</string>
+    <string name="settings_font_language_th">ไทย</string>
 </resources>

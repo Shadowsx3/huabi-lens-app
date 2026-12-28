@@ -1283,43 +1283,81 @@ private fun homeHelpCopy(lang: SourceLangId): HomeHelpCopy = when (lang) {
     )
 }
 
+/** Title/summary strings for the Grammar Guide cell in Home and Settings.
+ *  The guide itself picks its grammar library from the source language
+ *  (Japanese JLPT, Chinese HSK, Korean or Thai CEFR A1-B2), so the cell is
+ *  shown for every source language with matching copy. */
+internal data class GrammarGuideCellCopy(
+    @StringRes val titleRes: Int,
+    @StringRes val summaryRes: Int,
+)
+
+internal fun grammarGuideCellCopy(lang: SourceLangId): GrammarGuideCellCopy = when (lang) {
+    SourceLangId.KO -> GrammarGuideCellCopy(
+        titleRes = R.string.grammar_guide_title_korean,
+        summaryRes = R.string.grammar_guide_summary_korean,
+    )
+    SourceLangId.ZH, SourceLangId.ZH_HANT -> GrammarGuideCellCopy(
+        titleRes = R.string.grammar_guide_title_chinese,
+        summaryRes = R.string.grammar_guide_summary_chinese,
+    )
+    SourceLangId.TH -> GrammarGuideCellCopy(
+        titleRes = R.string.grammar_guide_title_thai,
+        summaryRes = R.string.grammar_guide_summary_thai,
+    )
+    else -> GrammarGuideCellCopy(
+        titleRes = R.string.grammar_guide_title,
+        summaryRes = R.string.grammar_guide_summary,
+    )
+}
+
+/** Whether the "New to kana?" start-here card applies to [lang]. The bundled
+ *  help copy is kana, Hangul and pinyin; Thai has no start-here help copy
+ *  yet, so the Japanese-specific card stays hidden for Thai learners. */
+internal fun homeShowsStartHere(lang: SourceLangId): Boolean = lang != SourceLangId.TH
+
 private fun buildReadingCells(
     ctx: android.content.Context,
     onHelp: () -> Unit,
 ): List<HubModel> {
-    val helpCopy = homeHelpCopy(Prefs(ctx).sourceLangId)
-    return listOf(
-    HubModel(
-        key = "reader",
-        iconRes = R.drawable.ic_description,
-        title = ctx.getString(R.string.home_reader_title),
-        summary = listOf(SummaryPiece(text = ctx.getString(R.string.home_reader_summary))),
-        onClick = {
-            ctx.startActivity(
-                android.content.Intent(ctx, com.huabi.lens.ui.reader.ReaderActivity::class.java),
-            )
-        },
-    ),
-    HubModel(
-        key = "news",
-        iconRes = R.drawable.ic_subtitles,
-        title = ctx.getString(R.string.home_news_title),
-        summary = listOf(SummaryPiece(text = ctx.getString(R.string.home_news_summary))),
-        onClick = {
-            ctx.startActivity(
-                android.content.Intent(ctx, com.huabi.lens.ui.news.NewsActivity::class.java),
-            )
-        },
-    ),
-    HubModel(
-        key = "kanaHelp",
-        iconRes = R.drawable.ic_dictionary,
-        title = ctx.getString(helpCopy.heading),
-        summary = listOf(SummaryPiece(text = ctx.getString(helpCopy.summary))),
-        isLast = true,
-        onClick = onHelp,
-    ),
-    )
+    val helpLang = Prefs(ctx).sourceLangId
+    val helpCopy = homeHelpCopy(helpLang)
+    val showStartHere = homeShowsStartHere(helpLang)
+    return buildList {
+        add(HubModel(
+            key = "reader",
+            iconRes = R.drawable.ic_description,
+            title = ctx.getString(R.string.home_reader_title),
+            summary = listOf(SummaryPiece(text = ctx.getString(R.string.home_reader_summary))),
+            onClick = {
+                ctx.startActivity(
+                    android.content.Intent(ctx, com.huabi.lens.ui.reader.ReaderActivity::class.java),
+                )
+            },
+        ))
+        add(HubModel(
+            key = "news",
+            iconRes = R.drawable.ic_subtitles,
+            title = ctx.getString(R.string.home_news_title),
+            summary = listOf(SummaryPiece(text = ctx.getString(R.string.home_news_summary))),
+            isLast = !showStartHere,
+            onClick = {
+                ctx.startActivity(
+                    android.content.Intent(ctx, com.huabi.lens.ui.news.NewsActivity::class.java),
+                )
+            },
+        ))
+        if (showStartHere) {
+            add(HubModel(
+                key = "kanaHelp",
+                iconRes = R.drawable.ic_dictionary,
+                title = ctx.getString(helpCopy.heading),
+                summary = listOf(SummaryPiece(text = ctx.getString(helpCopy.summary))),
+                isLast = true,
+                onClick = onHelp,
+            ))
+        }
+    }
 }
 
 @Composable
@@ -1575,10 +1613,7 @@ private fun buildLearningCells(
         noEngine = ctx.getString(R.string.tts_no_engine_row_subtitle),
         recordingsLoaded = if (ui.recordingsLoaded) ctx.getString(R.string.local_audio_loaded_digest) else null,
     )?.let { listOf(SummaryPiece(text = it)) } ?: emptyList()
-    val grammarSource = Prefs(ctx).sourceLangId
-    val chineseGrammar = grammarSource == com.huabi.lens.language.SourceLangId.ZH ||
-        grammarSource == com.huabi.lens.language.SourceLangId.ZH_HANT
-    val koreanGrammar = grammarSource == com.huabi.lens.language.SourceLangId.KO
+    val grammarCopy = grammarGuideCellCopy(Prefs(ctx).sourceLangId)
     val reviewSummary = when {
         home.review.total > 0 && home.review.due > 0 ->
             ctx.getString(R.string.review_home_summary_due, home.review.due, home.review.total)
@@ -1586,15 +1621,15 @@ private fun buildLearningCells(
             ctx.getString(R.string.review_home_summary_total, home.review.total)
         else -> ctx.getString(R.string.settings_cell_review_summary)
     }
-    return listOf(
-        HubModel(
+    return buildList {
+        add(HubModel(
             key = "ask",
             iconRes = R.drawable.ic_ai_info,
             title = ctx.getString(R.string.settings_cell_ask),
             summary = listOf(SummaryPiece(text = ui.askSummary)),
             onClick = controller::openAsk,
-        ),
-        HubModel(
+        ))
+        add(HubModel(
             key = "review",
             iconRes = R.drawable.ic_card_stack,
             title = ctx.getString(R.string.settings_cell_review),
@@ -1604,61 +1639,45 @@ private fun buildLearningCells(
                     android.content.Intent(ctx, com.huabi.lens.ui.review.ReviewActivity::class.java),
                 )
             },
-        ),
-        HubModel(
+        ))
+        add(HubModel(
             key = "anki",
             iconRes = R.drawable.ic_card_stack_add,
             title = ctx.getString(R.string.settings_cell_anki),
             summary = listOf(SummaryPiece(text = ankiSummary)),
             onClick = controller::openAnki,
-        ),
-        HubModel(
+        ))
+        add(HubModel(
             key = "yomitan",
             iconRes = R.drawable.ic_yomitan,
             title = ctx.getString(R.string.settings_cell_yomitan),
             summary = yomitanSummary,
             warning = ui.yomitanOutdatedCount > 0,
             onClick = controller::openYomitan,
-        ),
-        HubModel(
+        ))
+        add(HubModel(
             key = "sluka",
             iconRes = R.drawable.ic_sync,
             title = ctx.getString(R.string.settings_cell_sluka),
             summary = listOf(SummaryPiece(text = home.tools.slukaSummary)),
             onClick = controller::openSluka,
-        ),
-        HubModel(
+        ))
+        add(HubModel(
             key = "grammar",
             iconRes = R.drawable.ic_description,
-            title = ctx.getString(
-                when {
-                    koreanGrammar -> R.string.grammar_guide_title_korean
-                    chineseGrammar -> R.string.grammar_guide_title_chinese
-                    else -> R.string.grammar_guide_title
-                },
-            ),
-            summary = listOf(
-                SummaryPiece(
-                    text = ctx.getString(
-                        when {
-                            koreanGrammar -> R.string.grammar_guide_summary_korean
-                            chineseGrammar -> R.string.grammar_guide_summary_chinese
-                            else -> R.string.grammar_guide_summary
-                        },
-                    ),
-                ),
-            ),
+            title = ctx.getString(grammarCopy.titleRes),
+            summary = listOf(SummaryPiece(text = ctx.getString(grammarCopy.summaryRes))),
             onClick = controller::openGrammarGuide,
-        ),
-        HubModel(
+        ))
+        add(HubModel(
             key = "tts",
             iconRes = R.drawable.ic_text_to_speech,
             title = ctx.getString(R.string.settings_cell_tts),
             summary = ttsSummary,
             isLast = true,
             onClick = controller::openTts,
-        ),
-    )
+        ))
+    }
 }
 
 /**

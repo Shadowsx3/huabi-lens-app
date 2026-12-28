@@ -1,6 +1,7 @@
 package com.huabi.lens.ui
 
 import android.os.Bundle
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,7 @@ import com.huabi.lens.grammar.ChineseGrammarDatabase
 import com.huabi.lens.grammar.GrammarDatabase
 import com.huabi.lens.grammar.GrammarPoint
 import com.huabi.lens.grammar.KoreanGrammarDatabase
+import com.huabi.lens.grammar.ThaiGrammarDatabase
 import com.huabi.lens.ui.retro.GRAMMAR_FILTER_ALL
 import com.huabi.lens.ui.retro.GRAMMAR_LEVEL_FILTERS
 import com.huabi.lens.language.SourceLangId
@@ -55,6 +57,9 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
     /** True while the app reads Chinese: the guide then shows the Chinese
      *  grammar library (HSK 1-6) instead of the Japanese JLPT library. */
     private var chineseMode = false
+    /** True while the app reads Thai: the guide then shows the Thai grammar
+     *  library (CEFR A1-B2) instead of the Japanese JLPT library. */
+    private var thaiMode = false
     private var preferTraditional = false
     private var levelFilters: List<String> = GRAMMAR_LEVEL_FILTERS
 
@@ -62,12 +67,9 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
         val source = Prefs(this).sourceLangId
         koreanMode = source == SourceLangId.KO
         chineseMode = source == SourceLangId.ZH || source == SourceLangId.ZH_HANT
+        thaiMode = source == SourceLangId.TH
         preferTraditional = source == SourceLangId.ZH_HANT
-        levelFilters = when {
-            koreanMode -> listOf(GRAMMAR_FILTER_ALL) + KoreanGrammarDatabase.LEVELS
-            chineseMode -> listOf(GRAMMAR_FILTER_ALL) + ChineseGrammarDatabase.LEVELS
-            else -> GRAMMAR_LEVEL_FILTERS
-        }
+        levelFilters = guideLevelFiltersFor(source)
         if (savedInstanceState != null) {
             query = savedInstanceState.getString(STATE_QUERY).orEmpty()
             levelFilter = savedInstanceState.getString(STATE_LEVEL)
@@ -82,6 +84,7 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
                 when {
                     koreanMode -> KoreanGrammarDatabase.all()
                     chineseMode -> ChineseGrammarDatabase.all(preferTraditional)
+                    thaiMode -> ThaiGrammarDatabase.all()
                     else -> GrammarDatabase.all(applicationContext)
                 }
             }
@@ -130,19 +133,37 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
             },
             onBack = { finish() },
             levels = levelFilters,
-            titleRes = when {
-                koreanMode -> R.string.grammar_guide_title_korean
-                chineseMode -> R.string.grammar_guide_title_chinese
-                else -> R.string.grammar_guide_title
-            },
-            attributionRes = when {
-                koreanMode -> R.string.grammar_guide_attribution_korean
-                chineseMode -> R.string.grammar_guide_attribution_chinese
-                else -> R.string.grammar_guide_attribution
-            },
-            emptyMessage = if (koreanMode) getString(R.string.grammar_guide_empty_korean) else null,
+            titleRes = guideTitleRes,
+            attributionRes = guideAttributionRes,
+            emptyMessage = guideEmptyMessage,
         )
     }
+
+    @get:VisibleForTesting
+    internal val guideTitleRes: Int
+        get() = when {
+            koreanMode -> R.string.grammar_guide_title_korean
+            chineseMode -> R.string.grammar_guide_title_chinese
+            thaiMode -> R.string.grammar_guide_title_thai
+            else -> R.string.grammar_guide_title
+        }
+
+    @get:VisibleForTesting
+    internal val guideAttributionRes: Int
+        get() = when {
+            koreanMode -> R.string.grammar_guide_attribution_korean
+            chineseMode -> R.string.grammar_guide_attribution_chinese
+            thaiMode -> R.string.grammar_guide_attribution_thai
+            else -> R.string.grammar_guide_attribution
+        }
+
+    @get:VisibleForTesting
+    internal val guideEmptyMessage: String?
+        get() = when {
+            koreanMode -> getString(R.string.grammar_guide_empty_korean)
+            thaiMode -> getString(R.string.grammar_guide_empty_thai)
+            else -> null
+        }
 
     private fun currentLevel(): String? =
         if (levelFilter == GRAMMAR_FILTER_ALL) null else levelFilter
@@ -179,6 +200,7 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
                         limit = SEARCH_LIMIT,
                         preferTraditional = preferTraditional,
                     )
+                    thaiMode -> ThaiGrammarDatabase.search(q, level = level, limit = SEARCH_LIMIT)
                     else -> GrammarDatabase.search(applicationContext, q, level = level, limit = SEARCH_LIMIT)
                 }
             }
@@ -192,6 +214,23 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
         shown = list
     }
 
+    // ── Test hooks ──────────────────────────────────────────────────────
+
+    @get:VisibleForTesting
+    internal val thaiModeForTest: Boolean get() = thaiMode
+
+    @get:VisibleForTesting
+    internal val loadedForTest: Boolean get() = loaded
+
+    @get:VisibleForTesting
+    internal val loadedPointsForTest: List<GrammarPoint> get() = allPoints
+
+    @get:VisibleForTesting
+    internal val shownPointsForTest: List<GrammarPoint> get() = shown
+
+    @get:VisibleForTesting
+    internal val levelFiltersForTest: List<String> get() = levelFilters
+
     companion object {
         private const val STATE_QUERY = "grammar_guide_query"
         private const val STATE_LEVEL = "grammar_guide_level"
@@ -200,5 +239,15 @@ class GrammarGuideActivity : SettingsSubPageActivity() {
         private const val STATE_SCROLL_OFFSET = "grammar_guide_scroll_offset"
         private const val SEARCH_DEBOUNCE_MS = 160L
         private const val SEARCH_LIMIT = 2000
+
+        /** Level chip order for the grammar library of [source]. */
+        @VisibleForTesting
+        internal fun guideLevelFiltersFor(source: SourceLangId): List<String> = when (source) {
+            SourceLangId.KO -> listOf(GRAMMAR_FILTER_ALL) + KoreanGrammarDatabase.LEVELS
+            SourceLangId.ZH, SourceLangId.ZH_HANT ->
+                listOf(GRAMMAR_FILTER_ALL) + ChineseGrammarDatabase.LEVELS
+            SourceLangId.TH -> listOf(GRAMMAR_FILTER_ALL) + ThaiGrammarDatabase.LEVELS
+            else -> GRAMMAR_LEVEL_FILTERS
+        }
     }
 }

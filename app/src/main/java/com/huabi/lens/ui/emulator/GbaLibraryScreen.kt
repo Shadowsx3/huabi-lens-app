@@ -35,6 +35,7 @@
  *  emulator_language_name_ja = "Japanese"
  *  emulator_language_name_zh_cn = "Chinese (Simplified)"
  *  emulator_language_name_zh_tw = "Chinese (Traditional)"
+ *  emulator_polish_language_th (strings_emulator_polish) = "Thai"
  *  emulator_language_name_en = "English"
  *  emulator_language_auto = "Auto"
  *  emulator_language_ja = "日本語"
@@ -166,6 +167,7 @@ internal const val GBA_LANG_JA = "ja"
 internal const val GBA_LANG_ZH_CN = "zh-CN"
 internal const val GBA_LANG_ZH_TW = "zh-TW"
 internal const val GBA_LANG_KO = "ko"
+internal const val GBA_LANG_TH = "th"
 internal const val GBA_LANG_EN = "en"
 
 /** Ordered game-language choices shown as chips; null is Auto. */
@@ -175,6 +177,7 @@ internal val GBA_LANGUAGE_CHOICES: List<String?> = listOf(
     GBA_LANG_ZH_CN,
     GBA_LANG_ZH_TW,
     GBA_LANG_KO,
+    GBA_LANG_TH,
     GBA_LANG_EN,
 )
 
@@ -257,6 +260,7 @@ internal fun gbaNormalizeLanguage(code: String?): String? {
             raw.startsWith("zh-hant-") -> GBA_LANG_ZH_TW
         raw == "en" || raw.startsWith("en-") -> GBA_LANG_EN
         raw == "ko" || raw.startsWith("ko-") -> GBA_LANG_KO
+        raw == "th" || raw.startsWith("th-") -> GBA_LANG_TH
         else -> null
     }
 }
@@ -991,9 +995,7 @@ private fun GbaOptionsDialog(
         iconRes = R.drawable.ic_game_controller,
     ) {
         Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             RetroSupportLabel(stringResource(R.string.emulator_options_rename_label))
@@ -1081,9 +1083,7 @@ private fun GbaSettingsDialog(
         },
     ) {
         Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             RetroSupportLabel(stringResource(R.string.emulator_settings_video_filter))
@@ -1155,6 +1155,7 @@ private fun gbaLanguageName(code: String): String = when (code) {
     GBA_LANG_ZH_CN -> stringResource(R.string.emulator_language_name_zh_cn)
     GBA_LANG_ZH_TW -> stringResource(R.string.emulator_language_name_zh_tw)
     GBA_LANG_KO -> stringResource(R.string.emulator_language_name_ko)
+    GBA_LANG_TH -> stringResource(R.string.emulator_polish_language_th)
     GBA_LANG_EN -> stringResource(R.string.emulator_language_name_en)
     else -> code
 }
@@ -1166,6 +1167,7 @@ private fun gbaLanguageChipLabel(code: String?): String = when (code) {
     GBA_LANG_ZH_CN -> stringResource(R.string.emulator_language_zh_cn)
     GBA_LANG_ZH_TW -> stringResource(R.string.emulator_language_zh_tw)
     GBA_LANG_KO -> stringResource(R.string.emulator_language_ko)
+    GBA_LANG_TH -> stringResource(R.string.emulator_polish_language_th)
     GBA_LANG_EN -> stringResource(R.string.emulator_language_en)
     else -> code
 }
@@ -1244,9 +1246,7 @@ private fun ConsoleSetupDialog(onDismiss: () -> Unit) {
         },
     ) {
         Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             RetroSupportLabel(stringResource(R.string.emulator_setup_how_title))

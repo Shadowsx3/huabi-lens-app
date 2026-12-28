@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Saving images and device speech audio from the reader, news and emulator screens (dedicated file). -->
+    <string name="media_save_image_done">Image saved</string>
+    <string name="media_save_image_failed">Could not save image</string>
+    <string name="media_save_audio_done">Audio saved</string>
+    <string name="media_save_audio_failed">Could not save audio</string>
+    <string name="media_save_audio_no_text">No text to save as audio</string>
+    <string name="media_save_audio_no_voice">Voice is not available for this language</string>
+    <string name="media_reader_save_page">Save page</string>
+    <string name="media_reader_save_page_image">Save page image</string>
+    <string name="media_reader_save_sentence_audio">Save sentence audio</string>
+    <string name="media_reader_save_word_audio">Save word audio</string>
+    <string name="media_reader_save_audio_short">Save audio</string>
+    <string name="media_news_save_article_audio">Save article audio</string>
+    <string name="media_news_save_image">Save image</string>
+    <string name="media_news_save_sentence_short">Save</string>
+    <string name="media_news_save_sentence_desc">Save audio for sentence %1$d</string>
+    <string name="media_emulator_save_audio">Save audio</string>
+    <string name="media_emulator_save_audio_action">Save audio</string>
+    <string name="media_emulator_menu_save_audio">Save sentence audio</string>
+    <string name="media_emulator_menu_save_audio_sub">Save the active captured line as an audio file</string>
+</resources>

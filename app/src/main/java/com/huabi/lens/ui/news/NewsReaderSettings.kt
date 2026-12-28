@@ -33,6 +33,14 @@ class NewsReaderSettings(context: Context) {
         prefs.edit().putBoolean(keyFor(KEY_SHOW_READINGS_PREFIX, language), value).apply()
     }
 
+    /**
+     * Reading row actually shown in the reader: the stored choice, but never
+     * on for a language without readings (Thai/Korean/English), even if an
+     * older build saved an override before the toggle was hidden there.
+     */
+    fun showReadingsInReaderFor(language: String?): Boolean =
+        supportsReadings(language) && showReadingsFor(language)
+
     fun wordSpacingFor(language: String?): Boolean {
         val key = keyFor(KEY_WORD_SPACING_PREFIX, language)
         return if (prefs.contains(key)) prefs.getBoolean(key, false) else defaultWordSpacing(language)
@@ -63,6 +71,18 @@ class NewsReaderSettings(context: Context) {
          * Korean and other languages default to readings off.
          */
         fun defaultShowReadings(language: String?): Boolean =
+            when (NewsLanguages.sourceLangId(language)) {
+                SourceLangId.JA, SourceLangId.ZH, SourceLangId.ZH_HANT -> true
+                else -> false
+            }
+
+        /**
+         * Only Japanese (furigana) and Chinese (pinyin) have readings to show.
+         * Korean, Thai and other languages render no reading row, so the
+         * reader hides the Readings toggle for them instead of offering a
+         * switch that changes nothing.
+         */
+        fun supportsReadings(language: String?): Boolean =
             when (NewsLanguages.sourceLangId(language)) {
                 SourceLangId.JA, SourceLangId.ZH, SourceLangId.ZH_HANT -> true
                 else -> false

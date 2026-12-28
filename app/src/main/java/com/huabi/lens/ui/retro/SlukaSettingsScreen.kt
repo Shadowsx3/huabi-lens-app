@@ -82,6 +82,7 @@ fun SlukaSettingsScreen(
     onHideKnownChange: (Boolean) -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     RetroSupportScaffold(
         title = stringResource(R.string.settings_cell_sluka),
         titleBarColor = retro.titleOrange,
@@ -147,7 +148,7 @@ fun SlukaSettingsScreen(
                     stringResource(R.string.sluka_pairing_hint),
                     color = retro.textMuted,
                     fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = RetroTypography.lineHeightSp(12f, 17f, thai).sp,
                 )
                 Spacer(Modifier.height(14.dp))
                 RetroSupportButton(
@@ -181,7 +182,7 @@ fun SlukaSettingsScreen(
                             state.summaryText,
                             color = retro.text,
                             fontSize = 14.sp,
-                            lineHeight = 20.sp,
+                            lineHeight = RetroTypography.lineHeightSp(14f, 20f, thai).sp,
                             modifier = Modifier.padding(start = 22.dp),
                         )
                     }
@@ -190,7 +191,7 @@ fun SlukaSettingsScreen(
                             state.lastSyncText,
                             color = retro.textMuted,
                             fontSize = 12.sp,
-                            lineHeight = 17.sp,
+                            lineHeight = RetroTypography.lineHeightSp(12f, 17f, thai).sp,
                             modifier = Modifier.padding(start = 22.dp),
                         )
                     }

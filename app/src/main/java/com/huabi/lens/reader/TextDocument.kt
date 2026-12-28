@@ -108,7 +108,7 @@ internal object TextImporter {
             lastReadAt = 0L,
             lastPage = 0,
             rtl = false,
-            language = ReaderFormats.guessChineseLanguage(text),
+            language = ReaderFormats.guessTextLanguage(text),
             source = origin,
         )
     }

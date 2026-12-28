@@ -8,6 +8,9 @@ import com.huabi.lens.reader.study.ReaderLookupLog
 import com.huabi.lens.reader.study.ReaderMarksStore
 import com.huabi.lens.reader.study.ReadingStatsStore
 import com.huabi.lens.reader.study.WordKnowledgeStore
+import com.huabi.lens.review.ReviewDeckStore
+import com.huabi.lens.review.ReviewHistoryStore
+import com.huabi.lens.review.ReviewLogStore
 import com.huabi.lens.vocab.HiddenWordsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,9 +86,10 @@ internal class BackupValidationException(
  *  - files are then written through a sibling temp file plus rename.
  *
  * [root] defaults to the app's `filesDir`. Merge delegates for
- * `word_knowledge.json` and `marks.json` call the stores' own import APIs,
- * which are bound to [context]'s `filesDir`; tests overriding [root] should
- * keep it equal to `context.filesDir` when exercising MERGE.
+ * `word_knowledge.json`, `marks.json` and `review_deck.json` call the stores'
+ * own import APIs, which are bound to [context]'s `filesDir`; tests
+ * overriding [root] should keep it equal to `context.filesDir` when
+ * exercising MERGE.
  */
 internal class BackupEngine(
     context: Context,
@@ -716,6 +720,11 @@ internal class BackupEngine(
                     WordKnowledgeStore.importJson(appContext, entry.stagedFile.readText(Charsets.UTF_8)) > 0
                 spec.study == StudyKind.MARKS ->
                     ReaderMarksStore.importJson(appContext, entry.stagedFile.readText(Charsets.UTF_8)) > 0
+                spec.study == StudyKind.REVIEW_DECK -> {
+                    // Reload from disk first so the merge sees the live deck, not a stale cache.
+                    ReviewDeckStore.invalidateCacheForRestore()
+                    ReviewDeckStore.importJson(appContext, entry.stagedFile.readText(Charsets.UTF_8)) > 0
+                }
                 spec.isSqliteMain -> {
                     if (hadSqliteMain) {
                         false
@@ -829,6 +838,9 @@ internal class BackupEngine(
         ReaderLookupLog.invalidateCacheForRestore()
         ReaderMarksStore.invalidateCacheForRestore()
         ReadingStatsStore.invalidateCacheForRestore()
+        ReviewDeckStore.invalidateCacheForRestore()
+        ReviewHistoryStore.invalidateCacheForRestore()
+        ReviewLogStore.invalidateCacheForRestore()
         HiddenWordsStore.invalidateCacheForRestore()
     }
 

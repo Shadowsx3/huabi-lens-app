@@ -50,11 +50,13 @@ object OfflineFallbackTranslators {
      *  on-device LLMs and online backends excluded), so consumers never learn which
      *  engine answered. */
     fun forPair(source: String, target: String): WordTranslator? {
-        if (source.equals(target, ignoreCase = true)) return null
+        if (isSameTranslationLanguage(source, target)) return null
+        val sourceCode = canonicalTranslationCode(source)
+        val targetCode = canonicalTranslationCode(target)
         val candidates = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-            offlineFallbackCandidates(source, target)
+            offlineFallbackCandidates(sourceCode, targetCode)
         }
-        return WordTranslator { text -> waterfall(candidates.value, text, source, target, sentence = false) }
+        return WordTranslator { text -> waterfall(candidates.value, text, sourceCode, targetCode, sentence = false) }
     }
 
     /** Definition-gloss direction (English definitions → [target]). Equivalent to
@@ -68,11 +70,40 @@ object OfflineFallbackTranslators {
      * never stalls on a slow generation.
      */
     fun forSentencePair(source: String, target: String): WordTranslator? {
-        if (source.equals(target, ignoreCase = true)) return null
+        if (isSameTranslationLanguage(source, target)) return null
+        val sourceCode = canonicalTranslationCode(source)
+        val targetCode = canonicalTranslationCode(target)
         val candidates = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-            sentenceFallbackCandidates(source, target)
+            sentenceFallbackCandidates(sourceCode, targetCode)
         }
-        return WordTranslator { text -> waterfall(candidates.value, text, source, target, sentence = true) }
+        return WordTranslator { text -> waterfall(candidates.value, text, sourceCode, targetCode, sentence = true) }
+    }
+
+    /**
+     * Same-language guard for the pair entry points. Exact tag equality is
+     * unchanged; Thai additionally collapses locale variants (`th`, `th-TH`,
+     * `th_TH`) because Thai has one translation code and region tags must not
+     * trigger a pointless `th`→`th-TH` NMT/model download (or a Thai→Thai
+     * round trip through Tier 2 definitions).
+     */
+    internal fun isSameTranslationLanguage(source: String, target: String): Boolean {
+        fun norm(tag: String) = tag.trim().replace('_', '-').lowercase(Locale.ROOT)
+        val s = norm(source)
+        val t = norm(target)
+        if (s == t) return true
+        return s.substringBefore('-') == "th" && t.substringBefore('-') == "th"
+    }
+
+    /**
+     * Backend language codes are bare ISO tags (`th`, not `th-TH`/`th_TH`).
+     * Collapse a region/underscore-qualified Thai tag to `th` so ML Kit and
+     * other backends get a code they accept; every other tag is passed
+     * through untouched (Chinese script tags keep their existing handling).
+     */
+    internal fun canonicalTranslationCode(tag: String): String {
+        val trimmed = tag.trim()
+        val primary = trimmed.replace('_', '-').substringBefore('-')
+        return if (primary.equals("th", ignoreCase = true)) "th" else tag
     }
 
     /** Tries each offline-fallback candidate (priority order) for [source]→[target],
@@ -143,7 +174,8 @@ object OfflineFallbackTranslators {
         // A normal English prefix followed by a looping NMT run of one kana
         // ("I said, ちさなひりととししりととしししし...") slips past the
         // whole-string ratio. Judge each CJK run on its own as well.
-        return hasRepeatedCjkRun(trimmed)
+        if (hasRepeatedCjkRun(trimmed)) return true
+        return hasRepeatedThaiRun(trimmed)
     }
 
     /** True for a CJK kana/Han run that loops on one character or bigram,
@@ -181,6 +213,40 @@ object OfflineFallbackTranslators {
     private fun isCjkLetter(c: Char): Boolean =
         c in '\u3040'..'\u30ff' || c in '\u4e00'..'\u9fff' ||
             c in '\u3400'..'\u4dbf' || c in '\uac00'..'\ud7a3'
+
+    /**
+     * Thai counterpart of [hasRepeatedCjkRun]: Thai is normally written without
+     * spaces, so a looping tiny-NMT output ("สวัสดีสวัสดีสวัสดีสวัสดี" or a run
+     * of one repeated consonant) arrives as one long script run. Judge contiguous
+     * Thai runs on their letters only (combining vowels/tone marks excluded so
+     * they cannot mask a loop), with conservative thresholds that leave real
+     * Thai prose, doubled words and polite particles (ครับ/ค่ะ) untouched.
+     */
+    private fun hasRepeatedThaiRun(text: String): Boolean {
+        var i = 0
+        while (i < text.length) {
+            if (!isThaiRunChar(text[i])) {
+                i++
+                continue
+            }
+            var j = i + 1
+            while (j < text.length && isThaiRunChar(text[j])) j++
+            val letters = text.substring(i, j).filter { it.isLetter() }
+            if (letters.length >= 8) {
+                val counts = letters.groupingBy { it }.eachCount()
+                val maxCount = counts.values.maxOrNull() ?: 0
+                if (maxCount >= 5 && maxCount.toFloat() / letters.length >= 0.45f) return true
+                if (REPEATED_THAI_CHUNK.containsMatchIn(letters)) return true
+            }
+            i = j
+        }
+        return false
+    }
+
+    private fun isThaiRunChar(c: Char): Boolean =
+        c in THAI_RANGE && !c.isDigit()
+
+    private val REPEATED_THAI_CHUNK = Regex("""(.{1,4})\1{3,}""")
 }
 
 /**

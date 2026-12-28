@@ -130,4 +130,72 @@ class ConjugationStepsTest {
         val steps = ConjugationSteps.build(ctx, d, "つかまりたくねえ", "捕まる").steps
         assertEquals(4, steps.size)
     }
+
+    @Test fun formalCopulaNegativePastKeepsDewaAndPoliteSteps() {
+        val d = data("学生", "がくせい", listOf("noun"))
+        val steps = ConjugationSteps.build(ctx, d, "学生ではありませんでした", "学生").steps
+        assertEquals(
+            listOf("学生だ", "学生ではない", "学生ではありません", "学生ではありませんでした"),
+            steps.map { it.form },
+        )
+        assertEquals(
+            listOf("がくせいだ", "がくせいではない", "がくせいではありません", "がくせいではありませんでした"),
+            steps.map { it.reading },
+        )
+        assertFalse(steps.any { it.form.contains("だった") || it.reading.contains("だった") })
+
+        val past = ConjugationSteps.build(ctx, d, "学生ではなかった", "学生").steps
+        assertEquals(listOf("学生だ", "学生ではない", "学生ではなかった"), past.map { it.form })
+        assertEquals(listOf("がくせいだ", "がくせいではない", "がくせいではなかった"), past.map { it.reading })
+    }
+
+    @Test fun negativeAndPastNegativeChainsExplainTheirEndings() {
+        val godan = data("書く", "かく", listOf("v5k"))
+        val negSteps = ConjugationSteps.build(ctx, data("知る", "しる", listOf("v5r")), "知らない", "知る").steps
+        assertTrue(negSteps.toString(), negSteps.none { it.title == "Resulting form" })
+        assertEquals(listOf("知らない"), negSteps.map { it.form })
+        assertEquals("Negative", negSteps.first().title)
+
+        val pastNeg = ConjugationSteps.build(ctx, godan, "書かなかった", "書く").steps
+        assertEquals(listOf("書かない", "書かなかった"), pastNeg.map { it.form })
+        assertEquals(listOf("かかない", "かかなかった"), pastNeg.map { it.reading })
+    }
+
+    @Test fun kuruIrregularReadingsFollowEachStem() {
+        val d = data("来る", "くる", listOf("vk"))
+        val expected = mapOf(
+            "来た" to "きた",
+            "来ない" to "こない",
+            "来なかった" to "こなかった",
+            "来て" to "きて",
+            "来れば" to "くれば",
+            "来られる" to "こられる",
+            "来ます" to "きます",
+        )
+        for ((surface, reading) in expected) {
+            val steps = ConjugationSteps.build(ctx, d, surface, "来る").steps
+            assertEquals("forms for $surface", surface, steps.last().form)
+            assertEquals("reading for $surface", reading, steps.last().reading)
+        }
+    }
+
+    @Test fun iiPoliteAndAppearanceFormsUseYosaStem() {
+        val d = data("いい", "いい", listOf("adj-i"))
+        assertEquals(
+            listOf("よ", "よかった", "よかったです"),
+            ConjugationSteps.build(ctx, d, "よかったです", "いい").steps.map { it.form },
+        )
+        assertEquals(
+            listOf("よさ", "よさそう", "よさそうだ"),
+            ConjugationSteps.build(ctx, d, "よさそうだ", "いい").steps.map { it.form },
+        )
+    }
+
+    @Test fun auxiliaryPotentialPolitePastNegativeIsNamed() {
+        val d = data("読む", "よむ", listOf("v5m"))
+        val steps = ConjugationSteps.build(ctx, d, "読んでもらえませんでした", "読む").steps
+        assertEquals("読んでもらえませんでした", steps.last().form)
+        assertEquals("Polite past negative", steps.last().title)
+        assertEquals("よんでもらえませんでした", steps.last().reading)
+    }
 }

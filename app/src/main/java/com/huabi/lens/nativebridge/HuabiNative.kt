@@ -156,6 +156,49 @@ object HuabiNative {
         return nativeKoreanLookupCandidates(word).toList()
     }
 
+    /**
+     * End offsets (exclusive, UTF-16 string indices) of sentences that ended
+     * at terminal punctuation, from the Rust sentence-boundary engine
+     * (`rust/huabi-core/src/sentence.rs`). Trailing unterminated text is not
+     * included. Backs [com.huabi.lens.language.SentenceBoundaries.ends].
+     */
+    fun sentenceEnds(
+        text: String,
+        start: Int,
+        end: Int,
+        breakOnNewline: Boolean,
+        ellipsisAsBoundary: Boolean,
+    ): IntArray {
+        requireLoaded()
+        return nativeSentenceEnds(text, start, end, breakOnNewline, ellipsisAsBoundary)
+    }
+
+    /**
+     * Trimmed sentence ranges from the native Rust sentence engine as flat
+     * `[start, end, ...]` pairs (end-exclusive UTF-16 indices). Backs
+     * [com.huabi.lens.language.SentenceBoundaries.ranges].
+     */
+    fun sentenceRanges(
+        text: String,
+        start: Int,
+        end: Int,
+        breakOnNewline: Boolean,
+        ellipsisAsBoundary: Boolean,
+    ): IntArray {
+        requireLoaded()
+        return nativeSentenceRanges(text, start, end, breakOnNewline, ellipsisAsBoundary)
+    }
+
+    /**
+     * Trimmed sentence slices from the native Rust sentence engine as flat
+     * `[start, end, ...]` pairs (end-exclusive UTF-16 indices). Backs
+     * [com.huabi.lens.language.JapaneseSentenceSplitter.split].
+     */
+    fun sentenceSlices(text: String): IntArray {
+        requireLoaded()
+        return nativeSentenceSlices(text)
+    }
+
     /** Version/architecture string of the loaded native core, e.g. `0.1.0/aarch64`. */
     fun coreVersion(): String {
         requireLoaded()
@@ -180,6 +223,24 @@ object HuabiNative {
     private external fun nativeRomanizeKorean(text: String): String
 
     private external fun nativeKoreanLookupCandidates(word: String): Array<String>
+
+    private external fun nativeSentenceEnds(
+        text: String,
+        start: Int,
+        end: Int,
+        breakOnNewline: Boolean,
+        ellipsisAsBoundary: Boolean,
+    ): IntArray
+
+    private external fun nativeSentenceRanges(
+        text: String,
+        start: Int,
+        end: Int,
+        breakOnNewline: Boolean,
+        ellipsisAsBoundary: Boolean,
+    ): IntArray
+
+    private external fun nativeSentenceSlices(text: String): IntArray
 
     private external fun nativeCoreVersion(): String
 }

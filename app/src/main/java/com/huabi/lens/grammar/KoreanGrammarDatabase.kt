@@ -201,6 +201,26 @@ object KoreanGrammarDatabase {
             ex("비싸요. 하지만 좋아요.", "bi-ssa-yo. ha-ji-man jo-a-yo.", "It is expensive. But I like it."),
         ),
 
+        pt(
+            "ko-past-asseoyo", "-았/었어요", "-ass/eoss-eoyo", "A2",
+            "past tense (informal polite)",
+            "Verb/adjective stem ending in ㅏ or ㅗ + 았어요; other vowels + 었어요; 하다 → 했어요",
+            "Use this ending for actions and states that were completed in the past. Contracted forms are very common: 가다 becomes 갔어요, 오다 becomes 왔어요, 보다 becomes 봤어요, 하다 becomes 했어요, and 쓰다 becomes 썼어요. Drop 요 for casual speech: 먹었어. In the formal polite style it becomes 았/었습니다 (먹었습니다).",
+            listOf("ending", "polite", "past", "tense"),
+            ex("어제 친구를 만났어요.", "eo-je chin-gu-reul man-nass-eo-yo.", "I met a friend yesterday."),
+            ex("지난 주말에 영화를 봤어요.", "ji-nan ju-ma-re yeong-hwa-reul bwass-eo-yo.", "I watched a movie last weekend."),
+        ),
+        pt(
+            "ko-formal-polite-seumnida", "-습니다/ㅂ니다", "-seumnida / -mnida", "A2",
+            "formal polite declarative ending (present)",
+            "Stem ending in a consonant + 습니다; stem ending in a vowel + ㅂ니다; 하다 → 합니다; past + 았/었습니다; question + 습니까/ㅂ니까",
+            "This is the neutral formal style used in announcements, news, interviews, service situations and much written Korean. After a noun, 입니다 is the copula 이다 and 아닙니다 is its negative. Compare the warmer everyday 아/어요 style: 공부해요 is friendly, while 공부합니다 is formal and self-introductions or presentations usually prefer it.",
+            listOf("ending", "polite", "formal", "present"),
+            ex("매일 한국어를 공부합니다.", "mae-il han-guk-eo-reul gong-bu-ham-ni-da.", "I study Korean every day."),
+            ex("오늘 날씨가 좋습니다.", "o-neul nal-ssi-ga jo-seum-ni-da.", "The weather is nice today."),
+            ex("신청하시겠습니까?", "sin-cheong-ha-si-get-seum-ni-kka?", "Would you like to apply?"),
+        ),
+
         // ------------------------------------------------------------------ A2
         pt(
             "ko-go-sipda", "-고 싶다", "-go sipda", "A2",
@@ -476,6 +496,16 @@ object KoreanGrammarDatabase {
             ex("내일 할 일이 많아요.", "nae-il hal il-i man-a-yo.", "I have a lot of things to do tomorrow."),
         ),
 
+        pt(
+            "ko-honorific-si", "-(으)시-", "-(eu)si-", "B1",
+            "honorific marker for the subject of the sentence",
+            "Verb/adjective stem ending in a vowel or ㄹ + 시; other consonants + 으시; before 아/어요 → (으)세요; past → (으)셨어요; honored subject + 께서",
+            "Attach (으)시 to the verb or adjective whose subject is someone you respect, such as a teacher, grandparent, customer or stranger. Use 께서 instead of 이/가 to mark that subject. Do not use it for yourself or for your own actions. Everyday examples include 선생님께서 오세요, 할아버지께서 신문을 읽으세요 and the set expressions 드시다, 주무시다 and 계시다.",
+            listOf("honorific", "politeness", "verb", "subject"),
+            ex("선생님께서 오세요.", "seon-saeng-nim-kke-seo o-se-yo.", "The teacher is coming."),
+            ex("할아버지께서 신문을 읽으세요.", "hal-a-beo-ji-kke-seo sin-mun-eul ilg-eu-se-yo.", "Grandfather reads the newspaper."),
+        ),
+
         // ------------------------------------------------------------------ B2
         pt(
             "ko-gi-mareunida", "-기 마련이다", "-gi mareunida", "B2",
@@ -589,6 +619,46 @@ object KoreanGrammarDatabase {
 
     fun all(): List<GrammarPoint> = ENTRIES.map { it.toPoint() }
 
+    /** Letters and digits only: drops spaces, hyphens, slashes and grammar
+     *  brackets so "고 싶다", "-고싶다", "고싶다" and "(으)ㄹ게요"/"을게요"
+     *  compare cleanly against the stored pattern and romanization. */
+    private fun compact(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            if (ch.isLetterOrDigit()) sb.append(ch)
+        }
+        return sb.toString()
+    }
+
+    /** Compact query spellings, including surface spellings of (으)ㄹ
+     *  patterns (을게요 → ㄹ게요) and an 으-less form. */
+    private fun queryVariants(text: String): Set<String> {
+        val base = compact(text)
+        val out = LinkedHashSet<String>()
+        if (base.isEmpty()) return out
+        out.add(base)
+        val spellings = listOf(
+            "을게요" to "ㄹ게요", "을래요" to "ㄹ래요", "을까요" to "ㄹ까요",
+            "을게" to "ㄹ게", "을래" to "ㄹ래", "을까" to "ㄹ까",
+            "을거예요" to "ㄹ거예요", "을거야" to "ㄹ거야", "을때" to "ㄹ때",
+            "을수" to "ㄹ수", "을줄" to "ㄹ줄", "을뿐" to "ㄹ뿐",
+            "을리가" to "ㄹ리가", "을수밖에" to "ㄹ수밖에",
+        )
+        for ((from, to) in spellings) {
+            if (base.endsWith(from)) out.add(base.removeSuffix(from) + to)
+        }
+        if (base.contains('으')) out.add(base.replace("으", ""))
+        return out
+    }
+
+    /** Non-empty alternatives of a slash-separated query ("아/어요" →
+     *  [아, 어요]) when every part appears in the pattern. */
+    private fun slashMatches(query: String, targetCompact: String): Boolean {
+        if (!query.contains('/')) return false
+        val parts = query.split('/').map { compact(it) }.filter { it.isNotEmpty() }
+        return parts.size >= 2 && parts.all { targetCompact.contains(it) }
+    }
+
     /** Search the Korean grammar guide by pattern, romanization, meaning, formation, notes or tags. */
     fun search(
         query: String,
@@ -599,22 +669,29 @@ object KoreanGrammarDatabase {
         val pool = if (lvl == null) ENTRIES else ENTRIES.filter { it.level == lvl }
         val q = query.trim().lowercase(Locale.ROOT)
         if (q.isEmpty()) return pool.take(limit).map { it.toPoint() }
-        val compact = q.replace(" ", "").replace("-", "")
+        val variants = queryVariants(q)
         return pool.mapNotNull { entry ->
             var score = 0
             val pattern = entry.pattern.lowercase(Locale.ROOT)
             val romaja = entry.romaja.lowercase(Locale.ROOT)
-            val romajaCompact = romaja.replace(" ", "").replace("-", "")
+            val patternCompact = compact(pattern)
+            val romajaCompact = compact(romaja)
             val meaning = entry.meaning.lowercase(Locale.ROOT)
             val formation = entry.formation.lowercase(Locale.ROOT)
             val notes = entry.notes.lowercase(Locale.ROOT)
-            if (pattern == q || pattern.replace(" ", "") == compact || romaja == q || romajaCompact == compact) {
+            if (pattern == q || romaja == q ||
+                patternCompact in variants || romajaCompact in variants
+            ) {
                 score += 200
-            } else if (pattern.startsWith(q) || romaja.startsWith(q) || romajaCompact.startsWith(compact)) {
+            } else if (variants.any { patternCompact.startsWith(it) || romajaCompact.startsWith(it) }) {
                 score += 100
-            } else if (pattern.contains(q) || romaja.contains(q) || romajaCompact.contains(compact)) {
+            } else if (variants.any { patternCompact.contains(it) || romajaCompact.contains(it) }) {
                 score += 60
             }
+            // "아/어요" means either 아요 or 어요: accept a pattern that
+            // contains every slash-separated alternative even though the
+            // pattern writes each full form ("-아요/어요/해요").
+            if (score < 150 && slashMatches(q, patternCompact)) score = 150
             if (meaning.contains(q)) score += 40
             if (formation.contains(q)) score += 25
             if (notes.contains(q)) score += 15

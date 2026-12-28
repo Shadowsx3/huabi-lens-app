@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emulator_polish_language_th">泰语</string>
+    <string name="emulator_polish_controller_section">手柄快捷键</string>
+    <string name="emulator_polish_controller_hint">点按动作即可切换。默认 L3 扫描屏幕，R3 朗读已捕获的台词。选择“关闭”可让按钮交回游戏。</string>
+    <string name="emulator_polish_controller_reset">恢复默认</string>
+    <string name="emulator_polish_input_l3">L3（左摇杆按下）</string>
+    <string name="emulator_polish_input_r3">R3（右摇杆按下）</string>
+    <string name="emulator_polish_input_l2">L2 扳机</string>
+    <string name="emulator_polish_input_r2">R2 扳机</string>
+    <string name="emulator_polish_input_mode">指南 / 模式键</string>
+    <string name="emulator_polish_action_none">关闭</string>
+    <string name="emulator_polish_action_scan">扫描屏幕</string>
+    <string name="emulator_polish_action_read">朗读台词</string>
+    <string name="emulator_polish_action_log">打开对话记录</string>
+    <string name="emulator_polish_action_menu">打开游戏菜单</string>
+    <string name="emulator_polish_action_saves">打开存档状态</string>
+    <string name="emulator_polish_action_fast_forward">切换快进</string>
+    <string name="emulator_polish_action_fold">收起阅读器或继续</string>
+    <string name="emulator_polish_menu_recap">结束会话并查看回顾</string>
+    <string name="emulator_polish_menu_recap_sub">查看查过的词并标记掌握程度</string>
+    <string name="emulator_polish_recap_unavailable">无法打开会话回顾。</string>
+    <string name="emulator_polish_share_log">分享记录</string>
+    <string name="emulator_polish_share_log_chooser">分享对话记录</string>
+    <string name="emulator_polish_share_log_copied">已复制对话记录</string>
+</resources>

@@ -25,8 +25,9 @@ import com.huabi.lens.dictionary.deinflect.Rule.WholeWord
 /**
  * Yomitan's Japanese deinflection table as data: 22 conditions and 55
  * upstream transforms holding 894 rules (886 suffix, 8 whole-word), in
- * upstream order, plus six local extension transforms (24 rules) prepended by
- * hand for common negative-stem contractions and classical べし (see
+ * upstream order, plus 19 local extension transforms (49 rules)
+ * prepended by this generator for common contractions, te-auxiliaries,
+ * ないで/なくって/なさい and classical べし (see
  * [transformExtensionSugiru]). The table's helper spreads are expanded in
  * place, so a rule's position in its transform's list is its upstream rule
  * index; extensions live in their own transforms so upstream indices are
@@ -38,19 +39,30 @@ internal object JapaneseTransforms {
     val descriptor: TransformDescriptor = TransformDescriptor(
         conditions = conditions(),
         transforms = listOf(
-            // Local hardening pass (not upstream Yomitan data): common
-            // negative-stem contractions and classical べし forms the upstream
-            // table at UPSTREAM_COMMIT leaves unresolved. Placed before the
-            // generated transforms so the correct candidate is discovered
-            // first; every rule uses existing conditions only, so the fixture
-            // suite's verdicts are unchanged. See
-            // scripts/gen_japanese_transforms.mjs: re-apply after regeneration.
+            // Local extension transforms (not upstream Yomitan data):
+            // common contractions, te-auxiliaries and forms the upstream
+            // table leaves unresolved. Prepended so the correct candidate
+            // is discovered before upstream fallbacks, and emitted from the
+            // same generator so regeneration keeps them.
             transformExtensionSugiru(),
             transformExtensionSugiruKanji(),
             transformExtensionSou(),
             transformExtensionNakucha(),
             transformExtensionTera(),
             transformExtensionBeshi(),
+            transformExtensionNaide(),
+            transformExtensionNakutte(),
+            transformExtensionNasai(),
+            transformExtensionMiru(),
+            transformExtensionAru(),
+            transformExtensionKureru(),
+            transformExtensionYaru(),
+            transformExtensionAgeru(),
+            transformExtensionMorau(),
+            transformExtensionKudasaru(),
+            transformExtensionItadaku(),
+            transformExtensionIku(),
+            transformExtensionKuru(),
             transform00(),
             transform01(),
             transform02(),
@@ -219,6 +231,181 @@ internal object JapaneseTransforms {
             Suffix("べし", "", emptyList(), listOf("v")),
             Suffix("べき", "", emptyList(), listOf("v")),
             Suffix("べく", "", emptyList(), listOf("v")),
+        ),
+    )
+
+    /**
+     * Negative ないで (ない + で): 食べないで -> 食べない -> 食べる,
+     * 行かないで -> 行かない -> 行く, 読まないで -> 読まない -> 読む,
+     * しないで -> しない -> する, 来ないで -> 来ない -> 来る. The
+     * result carries adj-i, the negative auxiliary's class, so the
+     * upstream negative rules finish the chain.
+     */
+    private fun transformExtensionNaide(): Transform = Transform(
+        key = "-ないで",
+        name = "-ないで",
+        rules = listOf(
+            Suffix("ないで", "ない", emptyList(), listOf("adj-i")),
+        ),
+    )
+
+    /**
+     * Colloquial contraction of なくて: 行かなくって -> 行かない ->
+     * 行く, 食べなくって -> 食べない -> 食べる. The key is not an
+     * InflectionTag; the negative step supplies the tag.
+     */
+    private fun transformExtensionNakutte(): Transform = Transform(
+        key = "-なくって",
+        name = "-なくって",
+        rules = listOf(
+            Suffix("なくって", "ない", emptyList(), listOf("adj-i")),
+        ),
+    )
+
+    /**
+     * Honorific imperative なさい is the imperative of なさる, not an
+     * ichidan verb ending: bare なさい -> なさる, ご覧なさい -> ご覧なさる,
+     * 御覧なさい -> 御覧なさる. Whole-word rules keep 食べなさい -> 食べる
+     * and every other suffixed imperative on the upstream -なさい rules.
+     * The shared key maps this transform's trace to InflectionTag.NASAI.
+     */
+    private fun transformExtensionNasai(): Transform = Transform(
+        key = "-なさい",
+        name = "-なさい",
+        rules = listOf(
+            WholeWord("なさい", "なさる", emptyList(), listOf("v5")),
+            WholeWord("ご覧なさい", "ご覧なさる", emptyList(), listOf("v5")),
+            WholeWord("御覧なさい", "御覧なさる", emptyList(), listOf("v5")),
+        ),
+    )
+
+    /**
+     * て-form + みる (try doing): 考えてみる -> 考えて -> 考える,
+     * 待ってみる -> 待って -> 待つ, 読んでみる -> 読んで -> 読む.
+     */
+    private fun transformExtensionMiru(): Transform = Transform(
+        key = "-みる",
+        name = "-みる",
+        rules = listOf(
+            Suffix("てみる", "て", listOf("v1"), listOf("-て")),
+            Suffix("でみる", "で", listOf("v1"), listOf("-て")),
+        ),
+    )
+
+    /**
+     * て-form + ある (resulting state): 書いてある -> 書いて -> 書く,
+     * 読んである -> 読んで -> 読む, してある -> して -> する.
+     */
+    private fun transformExtensionAru(): Transform = Transform(
+        key = "-ある",
+        name = "-ある",
+        rules = listOf(
+            Suffix("てある", "て", listOf("v5"), listOf("-て")),
+            Suffix("である", "で", listOf("v5"), listOf("-て")),
+        ),
+    )
+
+    /**
+     * て-form + くれる (do for me): してくれる -> して -> する,
+     * 読んでくれる -> 読んで -> 読む, 教えてくれる -> 教えて -> 教える.
+     */
+    private fun transformExtensionKureru(): Transform = Transform(
+        key = "-くれる",
+        name = "-くれる",
+        rules = listOf(
+            Suffix("てくれる", "て", listOf("v1"), listOf("-て")),
+            Suffix("でくれる", "で", listOf("v1"), listOf("-て")),
+        ),
+    )
+
+    /**
+     * て-form + やる (do for someone): してやる -> して -> する,
+     * 読んでやる -> 読んで -> 読む.
+     */
+    private fun transformExtensionYaru(): Transform = Transform(
+        key = "-やる",
+        name = "-やる",
+        rules = listOf(
+            Suffix("てやる", "て", listOf("v5"), listOf("-て")),
+            Suffix("でやる", "で", listOf("v5"), listOf("-て")),
+        ),
+    )
+
+    /**
+     * て-form + あげる (do for someone): してあげる -> して -> する,
+     * 読んであげる -> 読んで -> 読む.
+     */
+    private fun transformExtensionAgeru(): Transform = Transform(
+        key = "-あげる",
+        name = "-あげる",
+        rules = listOf(
+            Suffix("てあげる", "て", listOf("v1"), listOf("-て")),
+            Suffix("であげる", "で", listOf("v1"), listOf("-て")),
+        ),
+    )
+
+    /**
+     * て-form + もらう (have someone do): してもらう -> して -> する,
+     * 読んでもらう -> 読んで -> 読む.
+     */
+    private fun transformExtensionMorau(): Transform = Transform(
+        key = "-もらう",
+        name = "-もらう",
+        rules = listOf(
+            Suffix("てもらう", "て", listOf("v5"), listOf("-て")),
+            Suffix("でもらう", "で", listOf("v5"), listOf("-て")),
+        ),
+    )
+
+    /**
+     * て-form + くださる (honorific do for me): してくださる -> して ->
+     * する, 読んでくださる -> 読んで -> 読む.
+     */
+    private fun transformExtensionKudasaru(): Transform = Transform(
+        key = "-くださる",
+        name = "-くださる",
+        rules = listOf(
+            Suffix("てくださる", "て", listOf("v5"), listOf("-て")),
+            Suffix("でくださる", "で", listOf("v5"), listOf("-て")),
+        ),
+    )
+
+    /**
+     * て-form + いただく (humbly have someone do): していただく -> して ->
+     * する, 読んでいただく -> 読んで -> 読む.
+     */
+    private fun transformExtensionItadaku(): Transform = Transform(
+        key = "-いただく",
+        name = "-いただく",
+        rules = listOf(
+            Suffix("ていただく", "て", listOf("v5"), listOf("-て")),
+            Suffix("でいただく", "で", listOf("v5"), listOf("-て")),
+        ),
+    )
+
+    /**
+     * て-form + いく (go on doing): 歩いていく -> 歩いて -> 歩く,
+     * 読んでいく -> 読んで -> 読む.
+     */
+    private fun transformExtensionIku(): Transform = Transform(
+        key = "-いく",
+        name = "-いく",
+        rules = listOf(
+            Suffix("ていく", "て", listOf("v5"), listOf("-て")),
+            Suffix("でいく", "で", listOf("v5"), listOf("-て")),
+        ),
+    )
+
+    /**
+     * て-form + くる (come to do): 歩いてくる -> 歩いて -> 歩く,
+     * 読んでくる -> 読んで -> 読む.
+     */
+    private fun transformExtensionKuru(): Transform = Transform(
+        key = "-くる",
+        name = "-くる",
+        rules = listOf(
+            Suffix("てくる", "て", listOf("vk"), listOf("-て")),
+            Suffix("でくる", "で", listOf("vk"), listOf("-て")),
         ),
     )
 

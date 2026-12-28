@@ -1,5 +1,6 @@
 package com.huabi.lens.ui.reader
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +39,7 @@ fun ReaderSentenceCard(
     state: ReaderSentenceUiState,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onSaveAudio: (() -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
     ReaderWindow(
@@ -79,6 +81,20 @@ fun ReaderSentenceCard(
                 lineHeight = 19.sp,
                 fontStyle = FontStyle.Italic,
             )
+            if (onSaveAudio != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    ReaderChipButton(
+                        text = stringResource(R.string.media_reader_save_audio_short),
+                        onClick = onSaveAudio,
+                        fill = retro.panelSoft,
+                        textColor = retro.text,
+                    )
+                }
+            }
             Spacer(Modifier.height(10.dp))
             when (state) {
                 is ReaderSentenceUiState.Loading -> {

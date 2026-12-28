@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -146,7 +147,8 @@ fun GrammarGuideScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                        .horizontalScroll(rememberScrollState())
+                        .selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     levels.forEach { level ->
@@ -252,6 +254,7 @@ private fun GrammarGuideTopBar(
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier
@@ -270,7 +273,7 @@ private fun GrammarGuideTopBar(
         ) {
             Box(
                 Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .clip(RoundedCornerShape(9.dp))
                     .background(retro.panel)
                     .border(2.dp, retro.ink, RoundedCornerShape(9.dp))
@@ -305,10 +308,10 @@ private fun GrammarGuideTopBar(
                 title.uppercase(),
                 color = retro.titleInk,
                 fontSize = 13.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.0.sp,
-                lineHeight = 16.sp,
-                maxLines = 2,
+                fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                letterSpacing = RetroTypography.titleLetterSpacingSp(1.0f, thai).sp,
+                lineHeight = RetroTypography.lineHeightSp(13f, 16f, thai).sp,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
@@ -325,6 +328,7 @@ private fun GrammarPointCard(
     onClick: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val shape = RoundedCornerShape(16.dp)
     val stateLabel = stringResource(
         if (expanded) R.string.grammar_guide_expanded else R.string.grammar_guide_collapsed,
@@ -345,8 +349,8 @@ private fun GrammarPointCard(
                 point.pattern,
                 color = retro.text,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold,
-                lineHeight = 21.sp,
+                fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                lineHeight = RetroTypography.lineHeightSp(16f, 21f, thai).sp,
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
@@ -362,7 +366,7 @@ private fun GrammarPointCard(
                 sub,
                 color = retro.textMuted,
                 fontSize = 12.sp,
-                lineHeight = 16.sp,
+                lineHeight = RetroTypography.lineHeightSp(12f, 16f, thai).sp,
             )
         }
         Spacer(Modifier.height(6.dp))
@@ -370,7 +374,7 @@ private fun GrammarPointCard(
             point.meaning,
             color = retro.text,
             fontSize = 14.sp,
-            lineHeight = 20.sp,
+            lineHeight = RetroTypography.lineHeightSp(14f, 20f, thai).sp,
         )
         if (expanded) {
             if (point.formation.isNotBlank()) {
@@ -379,7 +383,7 @@ private fun GrammarPointCard(
                     stringResource(R.string.grammar_guide_formation, point.formation),
                     color = retro.textMuted,
                     fontSize = 13.sp,
-                    lineHeight = 19.sp,
+                    lineHeight = RetroTypography.lineHeightSp(13f, 19f, thai).sp,
                 )
             }
             if (point.notes.isNotBlank()) {
@@ -388,7 +392,7 @@ private fun GrammarPointCard(
                     stringResource(R.string.grammar_guide_notes, point.notes),
                     color = retro.textMuted,
                     fontSize = 13.sp,
-                    lineHeight = 19.sp,
+                    lineHeight = RetroTypography.lineHeightSp(13f, 19f, thai).sp,
                 )
             }
             if (point.examples.isNotEmpty()) {
@@ -397,8 +401,8 @@ private fun GrammarPointCard(
                     stringResource(R.string.grammar_guide_examples),
                     color = retro.text,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    lineHeight = 18.sp,
+                    fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                    lineHeight = RetroTypography.lineHeightSp(13f, 18f, thai).sp,
                 )
                 point.examples.forEach { example ->
                     Spacer(Modifier.height(4.dp))
@@ -406,14 +410,14 @@ private fun GrammarPointCard(
                         "・${example.ja}",
                         color = retro.text,
                         fontSize = 13.sp,
-                        lineHeight = 19.sp,
+                        lineHeight = RetroTypography.lineHeightSp(13f, 19f, thai).sp,
                     )
                     if (example.pinyin.isNotBlank()) {
                         Text(
                             "   ${example.pinyin}",
                             color = retro.textHint,
                             fontSize = 12.sp,
-                            lineHeight = 17.sp,
+                            lineHeight = RetroTypography.lineHeightSp(12f, 17f, thai).sp,
                         )
                     }
                     if (example.en.isNotBlank()) {
@@ -421,7 +425,7 @@ private fun GrammarPointCard(
                             "   ${example.en}",
                             color = retro.textMuted,
                             fontSize = 12.5.sp,
-                            lineHeight = 18.sp,
+                            lineHeight = RetroTypography.lineHeightSp(12.5f, 18f, thai).sp,
                         )
                     }
                 }
@@ -433,6 +437,7 @@ private fun GrammarPointCard(
 @Composable
 private fun GrammarLevelChip(level: String) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val shape = RoundedCornerShape(7.dp)
     Box(
         Modifier
@@ -446,8 +451,8 @@ private fun GrammarLevelChip(level: String) {
             level,
             color = retro.textMuted,
             fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-            lineHeight = 14.sp,
+            fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+            lineHeight = RetroTypography.lineHeightSp(11f, 14f, thai).sp,
         )
     }
 }

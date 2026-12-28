@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_action_save_image">Guardar imagen</string>
+    <string name="media_action_save_audio">Guardar audio</string>
+    <string name="media_action_share_image">Compartir imagen</string>
+    <string name="media_action_share_audio">Compartir audio</string>
+    <string name="media_cd_save_image">Guardar imagen en Imágenes</string>
+    <string name="media_cd_save_audio">Guardar audio en Música</string>
+    <string name="media_cd_share_image">Compartir imagen</string>
+    <string name="media_cd_share_audio">Compartir audio</string>
+    <string name="media_saved_image">Imagen guardada en %1$s</string>
+    <string name="media_saved_audio">Audio guardado en %1$s</string>
+    <string name="media_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="media_save_no_image">No hay ninguna imagen para guardar</string>
+    <string name="media_save_no_audio">No hay audio para guardar</string>
+    <string name="media_save_no_content">No hay nada para guardar</string>
+    <string name="media_tts_no_text">No hay texto para leer en voz alta</string>
+    <string name="media_tts_failed">No se pudo generar el audio</string>
+    <string name="media_share_failed">No se pudo abrir el menú para compartir</string>
+    <string name="media_share_chooser">Compartir con</string>
+</resources>

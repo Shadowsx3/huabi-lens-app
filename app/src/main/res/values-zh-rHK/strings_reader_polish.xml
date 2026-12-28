@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 閱讀提示與閱讀器改進 -->
+    <string name="reader_tips_title">閱讀提示</string>
+    <string name="reader_tips_intro">以下幾個手勢可讓閱讀器更易用：</string>
+    <string name="reader_tips_tap_word">點按任何詞語即可查詞。</string>
+    <string name="reader_tips_long_press">長按句子即可翻譯。</string>
+    <string name="reader_tips_tap_gap">點按行間空白處可顯示控制欄。</string>
+    <string name="reader_tips_display">開啟「顯示」可設定主題、字體大小、朗讀和語言。</string>
+    <string name="reader_tips_display_readings">開啟「顯示」可設定假名注音或拼音、主題、字體大小和朗讀。</string>
+    <string name="reader_tips_lookup_page">使用「在頁面上查詢」讀取圖片中的文字。</string>
+    <string name="reader_tips_tap_recognized">圖片文字已開啟：點按高亮的詞語即可查詞。</string>
+    <string name="reader_tips_tap_page">點按頁面中央可顯示控制欄。</string>
+    <string name="reader_tips_display_ocr">開啟「顯示」可開啟圖片文字（OCR）、縮放方式和閱讀方向。</string>
+    <string name="reader_tips_dismiss">知道了</string>
+    <string name="reader_ocr_boxes_toggle">文字框：%1$s</string>
+    <string name="reader_polish_readiness_ready">可以輕鬆閱讀：98% 以上的詞語已熟悉</string>
+    <string name="reader_polish_readiness_supported">有輔助即可閱讀：95% 以上的詞語已熟悉</string>
+    <string name="reader_polish_readiness_challenging">有難度：熟悉的詞語不足 95%，可先預習生詞</string>
+    <string name="reader_polish_readiness_empty">找不到可讀文字</string>
+    <string name="reader_polish_time_zero">0 分鐘</string>
+    <string name="reader_polish_time_minutes">約 %1$d 分鐘</string>
+    <string name="reader_polish_level_empty">沒有可估算的可讀文字</string>
+    <string name="reader_polish_level_not_japanese">JLPT 估算只適用於日文文字</string>
+    <string name="reader_polish_level_unknown">未知</string>
+    <string name="reader_polish_level_estimate">JLPT 粗略估算：%1$s（根據漢字密度推測，並非分級測試）</string>
+</resources>

@@ -804,6 +804,37 @@ internal object ReaderFormats {
     }
 
     /**
+     * Guesses a metadata language tag for a plain-text book (TXT has no
+     * dc:language). Thai-dominated text returns "th" so Thai TXT books get
+     * the Thai tokenizer, sentence boundaries, dictionary and voice even when
+     * the app-wide source language is Japanese or English; everything else
+     * falls back to [guessChineseLanguage] (Chinese script guess or null).
+     * A minority of quoted Thai inside an English/Japanese book never wins.
+     */
+    fun guessTextLanguage(text: String): String? {
+        if (text.isEmpty()) return null
+        val limit = minOf(text.length, 64 * 1024)
+        var thai = 0
+        var kana = 0
+        var han = 0
+        var latin = 0
+        var i = 0
+        while (i < limit) {
+            val ch = text[i]
+            val code = ch.code
+            when {
+                code in 0x0E00..0x0E7F -> thai++
+                code in 0x3040..0x30FF -> kana++
+                code in 0x4E00..0x9FFF || code in 0x3400..0x4DBF -> han++
+                code in 0x41..0x5A || code in 0x61..0x7A -> latin++
+            }
+            i++
+        }
+        if (thai >= 16 && thai > latin + han + kana) return "th"
+        return guessChineseLanguage(text)
+    }
+
+    /**
      * Streams a text file into one String. UTF-8 / UTF-16 BOMs pick their
      * encoding directly; without a BOM a bounded head sample runs the same
      * strict UTF-8 + legacy-encoding detection as [decodeText], then the file

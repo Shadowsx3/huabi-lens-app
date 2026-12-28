@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_fsrs_scheduling">Programación</string>
+    <string name="review_fsrs_summary_fsrs">FSRS-7 · %1$d%% de retención</string>
+    <string name="review_fsrs_summary_classic">Programación clásica</string>
+    <string name="review_fsrs_title">Programación del repaso</string>
+    <string name="review_fsrs_intro">FSRS-7 distribuye los repasos según cuándo es más probable que olvides, con pesos oficiales optimizados calculados en este dispositivo.</string>
+    <string name="review_fsrs_enable">Usar programación FSRS-7</string>
+    <string name="review_fsrs_disable_hint">Si está desactivada, las tarjetas usan la programación clásica por intervalos.</string>
+    <string name="review_fsrs_retention">Retención objetivo</string>
+    <string name="review_fsrs_retention_value">%1$d%%</string>
+    <string name="review_fsrs_retention_hint">Una retención más alta significa intervalos más cortos y más repasos.</string>
+    <string name="review_fsrs_fuzz">Repartir un poco los intervalos</string>
+    <string name="review_fsrs_fuzz_hint">Agrega un pequeño desfase constante a los intervalos de 2.5 días o más para que las tarjetas no se acumulen en un solo día.</string>
+    <string name="review_fsrs_show_intervals">Mostrar el próximo intervalo en los botones de calificación</string>
+    <string name="review_fsrs_weights">Pesos</string>
+    <string name="review_fsrs_weights_default">Conjunto oficial optimizado</string>
+    <string name="review_fsrs_weights_custom">Personalizados con %1$d repasos</string>
+    <string name="review_fsrs_optimize">Optimizar pesos</string>
+    <string name="review_fsrs_optimizing">Ajustando pesos...</string>
+    <string name="review_fsrs_optimize_hint">Necesita al menos 30 repasos con algunos fallos. Usa solo tu historial de repaso en este dispositivo.</string>
+    <string name="review_fsrs_optimize_done">Pesos actualizados con %1$d repasos.</string>
+    <string name="review_fsrs_optimize_insufficient">Aún no hay suficiente historial de repaso: %1$d de %2$d repasos.</string>
+    <string name="review_fsrs_optimize_kept">Tu historial no mejoró los pesos oficiales, así que se mantienen sin cambios.</string>
+    <string name="review_fsrs_optimize_failed">No se pudieron ajustar los pesos con este historial.</string>
+    <string name="review_fsrs_reset_weights">Restablecer los pesos oficiales</string>
+    <string name="review_fsrs_reset_done">Pesos oficiales restablecidos.</string>
+    <string name="review_fsrs_reviews_available">%1$d repasos en %2$d tarjetas</string>
+    <string name="review_fsrs_close">Listo</string>
+    <string name="review_grade_failed">No se pudo guardar esta calificación. Inténtalo de nuevo.</string>
+    <string name="review_hours">%1$d h</string>
+</resources>

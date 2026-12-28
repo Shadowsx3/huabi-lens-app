@@ -134,9 +134,16 @@ class EmulatorLanguageDetectionTest {
             cachedDetected = null,
             appLanguage = SourceLangId.EN,
         )
-        assertEquals(4, candidates.size)
-        assertTrue(candidates.containsAll(listOf(SourceLangId.JA, SourceLangId.ZH, SourceLangId.KO, SourceLangId.EN)))
-        assertEquals(listOf(SourceLangId.EN, SourceLangId.JA, SourceLangId.ZH, SourceLangId.KO), candidates)
+        assertEquals(5, candidates.size)
+        assertTrue(
+            candidates.containsAll(
+                listOf(SourceLangId.JA, SourceLangId.ZH, SourceLangId.KO, SourceLangId.TH, SourceLangId.EN),
+            ),
+        )
+        assertEquals(
+            listOf(SourceLangId.EN, SourceLangId.JA, SourceLangId.ZH, SourceLangId.KO, SourceLangId.TH),
+            candidates,
+        )
 
         // Header hint and cache come first for the fast path; Chinese
         // variants share the ZH OCR engine and are still all tried.
@@ -146,15 +153,61 @@ class EmulatorLanguageDetectionTest {
         )
         val hant = GbaTextAnalyzer.buildOcrCandidates(SourceLangId.ZH_HANT, null, SourceLangId.EN)
         assertEquals(SourceLangId.ZH, hant.first())
-        assertEquals(4, hant.size)
+        assertEquals(5, hant.size)
         assertEquals(
             SourceLangId.KO,
             GbaTextAnalyzer.buildOcrCandidates(null, SourceLangId.KO, SourceLangId.JA).first(),
         )
+        // Thai header/cache/app hints lead the candidate order too.
+        assertEquals(
+            SourceLangId.TH,
+            GbaTextAnalyzer.buildOcrCandidates(SourceLangId.TH, null, SourceLangId.EN).first(),
+        )
+        assertEquals(
+            SourceLangId.TH,
+            GbaTextAnalyzer.buildOcrCandidates(null, SourceLangId.TH, SourceLangId.JA).first(),
+        )
+        assertEquals(
+            SourceLangId.TH,
+            GbaTextAnalyzer.buildOcrCandidates(null, null, SourceLangId.TH).first(),
+        )
         // Latin-script app languages (Spanish/French) put English first.
         val es = GbaTextAnalyzer.buildOcrCandidates(null, null, SourceLangId.ES)
         assertEquals(SourceLangId.EN, es.first())
-        assertEquals(4, es.size)
+        assertEquals(5, es.size)
+    }
+
+    @Test
+    fun `thai script wins auto detection and resolves from thai ocr`() {
+        assertEquals(
+            SourceLangId.TH,
+            GbaTextAnalyzer.resolveOcrLanguage("สวัสดีครับ", SourceLangId.TH, null, SourceLangId.EN),
+        )
+        assertEquals(
+            SourceLangId.TH,
+            GbaTextAnalyzer.resolveOcrLanguage("HP 100 เลือด", SourceLangId.TH, null, SourceLangId.EN),
+        )
+        assertEquals(
+            SourceLangId.TH,
+            GbaTextAnalyzer.resolveOcrLanguage("ยินดีต้อนรับ", SourceLangId.TH, SourceLangId.TH, SourceLangId.EN),
+        )
+        // A pure Latin line still resolves to English even under the Thai engine.
+        assertEquals(
+            SourceLangId.EN,
+            GbaTextAnalyzer.resolveOcrLanguage("Now Loading", SourceLangId.TH, null, SourceLangId.TH),
+        )
+
+        val choice = GbaTextAnalyzer.chooseAutoOcrResult(
+            listOf(
+                GbaTextAnalyzer.OcrCandidateResult(SourceLangId.EN, "oil 01 HH"),
+                GbaTextAnalyzer.OcrCandidateResult(SourceLangId.TH, "สวัสดีครับ ยินดีต้อนรับ"),
+                GbaTextAnalyzer.OcrCandidateResult(SourceLangId.ZH, ""),
+            ),
+            SourceLangId.EN,
+        )
+        assertNotNull(choice)
+        assertEquals(SourceLangId.TH, choice!!.language)
+        assertEquals(1, choice.candidateIndex)
     }
 
     @Test

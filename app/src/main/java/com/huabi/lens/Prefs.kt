@@ -493,6 +493,43 @@ class Prefs internal constructor(
         get() = sp.getBoolean(KEY_AUTO_PLAY_ORIGINAL, false)
         set(v) = sp.edit { putBoolean(KEY_AUTO_PLAY_ORIGINAL, v) }
 
+    /** Read the tapped word's sentence aloud when a word/sentence is tapped
+     *  in the reader, news article or emulator. On by default; the user can
+     *  turn it off in Text-to-speech settings. */
+    var readSentenceOnTap: Boolean
+        get() = sp.getBoolean(KEY_READ_SENTENCE_ON_TAP, true)
+        set(v) = sp.edit { putBoolean(KEY_READ_SENTENCE_ON_TAP, v) }
+
+    /**
+     * Review deck scheduling: FSRS-7 (native Rust engine) when true, the
+     * classic SM-2-style scheduler when the learner explicitly turns it off.
+     * On by default. This is a user choice, not a fallback: FSRS-7 never
+     * silently switches schedulers or runs a JVM copy of the algorithm.
+     */
+    var reviewFsrsEnabled: Boolean
+        get() = sp.getBoolean(KEY_REVIEW_FSRS_ENABLED, true)
+        set(v) = sp.edit { putBoolean(KEY_REVIEW_FSRS_ENABLED, v) }
+
+    /** FSRS-7 desired retention probability, clamped to 0.70..0.97. Default 0.90. */
+    var reviewFsrsRetention: Float
+        get() = sp.getFloat(KEY_REVIEW_FSRS_RETENTION, 0.90f).coerceIn(0.70f, 0.97f)
+        set(v) = sp.edit { putFloat(KEY_REVIEW_FSRS_RETENTION, v.coerceIn(0.70f, 0.97f)) }
+
+    /** FSRS-7 interval fuzz (deterministic spread for intervals >= 2.5 days). Off by default. */
+    var reviewFsrsFuzz: Boolean
+        get() = sp.getBoolean(KEY_REVIEW_FSRS_FUZZ, false)
+        set(v) = sp.edit { putBoolean(KEY_REVIEW_FSRS_FUZZ, v) }
+
+    /** Comma-separated FSRS-7 weights fitted on this device, or null for the official defaults. */
+    var reviewFsrsWeights: String?
+        get() = sp.getString(KEY_REVIEW_FSRS_WEIGHTS, null)?.takeIf { it.isNotBlank() }
+        set(v) = sp.edit { if (v.isNullOrBlank()) remove(KEY_REVIEW_FSRS_WEIGHTS) else putString(KEY_REVIEW_FSRS_WEIGHTS, v) }
+
+    /** Show the next interval under each grade button during a review. On by default. */
+    var reviewShowIntervals: Boolean
+        get() = sp.getBoolean(KEY_REVIEW_SHOW_INTERVALS, true)
+        set(v) = sp.edit { putBoolean(KEY_REVIEW_SHOW_INTERVALS, v) }
+
     /**
      * Set of displays the user has selected to translate. Insertion order
      * is preserved (LinkedHashSet) so "primary" disambiguators (hotkey
@@ -2722,6 +2759,12 @@ class Prefs internal constructor(
         const val KEY_DUAL_SCREEN_SHOW_ON_SCREEN         = "dual_screen_show_on_screen"
         private const val KEY_AUTO_PLAY_WORDS            = "auto_play_words"
         private const val KEY_AUTO_PLAY_ORIGINAL         = "auto_play_original"
+        const val KEY_READ_SENTENCE_ON_TAP               = "read_sentence_on_tap"
+        private const val KEY_REVIEW_FSRS_ENABLED        = "review_fsrs_enabled"
+        private const val KEY_REVIEW_FSRS_RETENTION      = "review_fsrs_retention"
+        private const val KEY_REVIEW_FSRS_FUZZ           = "review_fsrs_fuzz"
+        private const val KEY_REVIEW_FSRS_WEIGHTS        = "review_fsrs_weights"
+        private const val KEY_REVIEW_SHOW_INTERVALS      = "review_show_intervals"
         /** The capture's boxes switch before it became a value of [KEY_CAPTURE_OVERLAY_MODE]. */
         private const val LEGACY_CAPTURE_BOXES_KEY        = "capture_boxes_enabled"
         private const val KEY_SETTINGS_SCROLL_Y        = "settings_scroll_y"

@@ -37,10 +37,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /**
@@ -457,6 +459,7 @@ fun RetroToggle(
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val fraction by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
         label = "retroToggle",
@@ -482,11 +485,13 @@ fun RetroToggle(
             size = Size(faceW, faceH),
             cornerRadius = radius,
         )
-        // Two tiny pixel ticks on the empty side of the track.
+        // Two tiny pixel ticks on the empty side of the track (the side the
+        // knob is not on, mirrored in RTL).
         val tick = 2.dp.toPx()
         val tickColor = retro.textHint.copy(alpha = 0.55f)
         val trackMid = faceH / 2f
-        val leftTickX = if (checked) faceW - 13.dp.toPx() else 9.dp.toPx()
+        val ticksOnLeft = checked != rtl
+        val leftTickX = if (ticksOnLeft) 9.dp.toPx() else faceW - 13.dp.toPx()
         drawRect(
             color = tickColor,
             topLeft = Offset(leftTickX, trackMid - tick * 1.6f),
@@ -510,7 +515,7 @@ fun RetroToggle(
         val pad = 4.dp.toPx()
         val startX = pad
         val endX = faceW - pad - knob
-        val kx = startX + (endX - startX) * fraction
+        val kx = if (rtl) endX + (startX - endX) * fraction else startX + (endX - startX) * fraction
         val ky = (faceH - knob) / 2f
         val knobRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
         drawRoundRect(

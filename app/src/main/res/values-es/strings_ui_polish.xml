@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared retro UI polish: Thai stacked-mark typography hint, voice page clarity, accessibility labels. -->
+    <string name="ui_polish_thai_font_hint">Las vocales y los signos de tono del tailandés se apilan arriba y abajo de la letra base. Si se ven amontonados o cortados, importa una fuente tailandesa diseñada para marcas apiladas. El texto tailandés conserva el grosor original de la fuente para que las marcas se vean nítidas.</string>
+    <string name="ui_polish_tts_page_hint">Toca una voz para escuchar una muestra y luego toca Guardar para conservar tu elección.</string>
+    <string name="ui_polish_tts_speed_state">Velocidad %1$s</string>
+    <string name="ui_polish_tts_speed_slow">0.5x</string>
+    <string name="ui_polish_tts_retry_action">Reintentar</string>
+    <string name="ui_polish_dictionary_searching">Buscando…</string>
+</resources>

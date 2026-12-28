@@ -95,7 +95,11 @@ object QuizGenerator {
             val gloss = resolveGloss(card, glossProvider)
             for (mode in modes) {
                 val question = when (mode) {
-                    QuizMode.FORWARD -> forward(card, gloss, distractorProvider, random)
+                    QuizMode.FORWARD -> if (card.cardKind == ReviewCardKind.CLOZE) {
+                        cloze(card, wordPool, random)
+                    } else {
+                        forward(card, gloss, distractorProvider, random)
+                    }
                     QuizMode.REVERSE -> reverse(card, gloss, wordPool, random)
                     QuizMode.CLOZE -> cloze(card, wordPool, random)
                 } ?: continue
@@ -122,12 +126,32 @@ object QuizGenerator {
         random: Random = Random.Default,
     ): QuizQuestion? = reverse(card, clean(gloss.orEmpty()), distinctPool(otherWords), random)
 
-    /** Builds the cloze question for one card, or null when the context does not contain the word. */
+    /**
+     * Builds the fill-in-the-blank question for one card, or null when it cannot be built.
+     * Basic cards need `card.context` to contain `card.word`; cloze cards use
+     * their native `{{cN::...}}` deletion text instead.
+     */
     fun clozeQuestion(
         card: ReviewCard,
         otherWords: List<String>,
         random: Random = Random.Default,
     ): QuizQuestion? = cloze(card, distinctPool(otherWords), random)
+
+    /**
+     * Prompt text shown on the question side of a cloze card: the cloze
+     * sentence with the active deletion blanked (and its hint, if any).
+     * Returns null for a basic card or when no cloze deletion exists.
+     */
+    fun nativeClozePrompt(card: ReviewCard): String? {
+        if (card.cardKind != ReviewCardKind.CLOZE) return null
+        if (!ClozeSupport.hasCloze(card.clozeText)) return null
+        val prompt = ClozeSupport.front(card.clozeText)
+        return prompt.ifBlank { null }
+    }
+
+    /** Answer text of a cloze card's active deletion (falls back to `card.word` when missing). */
+    fun nativeClozeAnswer(card: ReviewCard): String =
+        ClozeSupport.answer(card.clozeText).trim().ifEmpty { card.word.trim() }
 
     /** Resolves the gloss for [card]: stored gloss first, then [glossProvider]; empty when neither yields one. */
     suspend fun resolveGloss(
@@ -142,20 +166,69 @@ object QuizGenerator {
         return clean(fetched.orEmpty())
     }
 
-    /** Prompt text for a FORWARD question: word plus reading in parentheses when the reading adds information. */
+    /**
+     * Prompt text for a FORWARD question: word plus reading in parentheses when
+     * the reading adds information. Japanese and Chinese keep full-width
+     * parentheses; every other language (Thai, Arabic, Hindi, Korean, English,
+     * Spanish, ...) uses ASCII parentheses so the prompt does not look like
+     * Japanese text.
+     */
     fun forwardPrompt(card: ReviewCard): String {
         val word = card.word.trim()
         val reading = card.reading.trim()
-        return if (reading.isNotEmpty() && reading != word) "$word（$reading）" else word
+        if (reading.isEmpty() || reading == word) return word
+        return if (usesFullWidthParentheses(card.lang)) "$word（$reading）" else "$word ($reading)"
     }
 
-    /** Context with every occurrence of [word] replaced by [CLOZE_BLANK], or null when the word is absent. */
+    /**
+     * Context with every occurrence of [word] replaced by [CLOZE_BLANK], or
+     * null when the word is absent. Targets that start or end with a Latin
+     * letter only match on letter/digit boundaries, so "cat" does not blank
+     * the "cat" inside "catch". Unspaced scripts (Japanese, Chinese, Thai)
+     * keep plain substring replacement.
+     */
     fun clozePrompt(context: String, word: String): String? {
         val text = context.trim()
         val target = word.trim()
         if (text.isEmpty() || target.isEmpty() || !text.contains(target)) return null
-        return text.replace(target, CLOZE_BLANK)
+        if (!needsWordBoundaries(target)) return text.replace(target, CLOZE_BLANK)
+        val out = StringBuilder(text.length)
+        var index = 0
+        var replaced = false
+        while (index < text.length) {
+            val found = text.indexOf(target, index)
+            if (found < 0) {
+                out.append(text, index, text.length)
+                break
+            }
+            val before = if (found > 0) text[found - 1] else null
+            val afterIndex = found + target.length
+            val after = if (afterIndex < text.length) text[afterIndex] else null
+            val leftOk = before == null || !before.isLetterOrDigit()
+            val rightOk = after == null || !after.isLetterOrDigit()
+            if (leftOk && rightOk) {
+                out.append(text, index, found)
+                out.append(CLOZE_BLANK)
+                index = afterIndex
+                replaced = true
+            } else {
+                out.append(text, index, found + 1)
+                index = found + 1
+            }
+        }
+        return if (replaced) out.toString() else null
     }
+
+    private fun usesFullWidthParentheses(lang: String): Boolean {
+        val base = lang.trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
+        return base == "ja" || base == "zh"
+    }
+
+    private fun needsWordBoundaries(word: String): Boolean =
+        isLatinLetter(word.first()) || isLatinLetter(word.last())
+
+    private fun isLatinLetter(ch: Char): Boolean =
+        ch.isLetter() && Character.UnicodeScript.of(ch.code) == Character.UnicodeScript.LATIN
 
     private suspend fun forward(
         card: ReviewCard,
@@ -202,9 +275,11 @@ object QuizGenerator {
         wordPool: List<String>,
         random: Random,
     ): QuizQuestion? {
+        if (card.cardKind == ReviewCardKind.CLOZE && ClozeSupport.hasCloze(card.clozeText)) {
+            return nativeCloze(card, wordPool, random)
+        }
         val prompt = clozePrompt(card.context, card.word) ?: return null
-        val distractors = wordPool.filter { optionKey(it) != optionKey(card.word) }
-        val options = buildOptions(card.word, distractors, random) ?: return null
+        val options = wordOptions(card.word, wordPool, random) ?: return null
         return QuizQuestion(
             cardId = card.id,
             prompt = prompt,
@@ -214,6 +289,40 @@ object QuizGenerator {
             word = card.word,
             reading = card.reading,
         )
+    }
+
+    /**
+     * Native cloze question: the prompt is the cloze sentence with the active
+     * deletion blanked; the correct option is the deletion's answer (falling
+     * back to `card.word`) and distractors are other words in the deck.
+     */
+    private fun nativeCloze(
+        card: ReviewCard,
+        wordPool: List<String>,
+        random: Random,
+    ): QuizQuestion? {
+        val prompt = nativeClozePrompt(card) ?: return null
+        val answer = nativeClozeAnswer(card)
+        if (answer.isEmpty()) return null
+        val options = wordOptions(answer, wordPool, random) ?: return null
+        return QuizQuestion(
+            cardId = card.id,
+            prompt = prompt,
+            options = options.first,
+            correctIndex = options.second,
+            mode = QuizMode.CLOZE,
+            word = card.word,
+            reading = card.reading,
+        )
+    }
+
+    private fun wordOptions(
+        correctWord: String,
+        wordPool: List<String>,
+        random: Random,
+    ): Pair<List<String>, Int>? {
+        val distractors = wordPool.filter { optionKey(it) != optionKey(correctWord) }
+        return buildOptions(correctWord, distractors, random)
     }
 
     /**

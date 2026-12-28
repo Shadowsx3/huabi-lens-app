@@ -25,6 +25,9 @@ fun ReaderOcrOverlay(
     fitted: ReaderViewRect,
     selected: ReaderOcrWordBox?,
     modifier: Modifier = Modifier,
+    /** False hides the always-on word grid so artwork stays clean; the
+     *  currently tapped word is still highlighted. */
+    showAllBoxes: Boolean = true,
 ) {
     if (page.isEmpty || fitted.width <= 0f || fitted.height <= 0f) return
     val retro = LocalRetroStyle.current
@@ -39,6 +42,10 @@ fun ReaderOcrOverlay(
         val stroke = Stroke(width = 1.dp.toPx())
         for (line in page.lines) {
             for (word in line.words) {
+                val isSelected = selected != null &&
+                    selected.rect == word.rect &&
+                    selected.text == word.text
+                if (!showAllBoxes && !isSelected) continue
                 val slotRect = ReaderOcrGeometry.imageRectToSlot(
                     imageRect = word.rect,
                     fitted = fitted,
@@ -46,9 +53,6 @@ fun ReaderOcrOverlay(
                     imageHeight = imageHeight,
                 )
                 if (slotRect.width <= 0f || slotRect.height <= 0f) continue
-                val isSelected = selected != null &&
-                    selected.rect == word.rect &&
-                    selected.text == word.text
                 val topLeft = Offset(slotRect.left, slotRect.top)
                 val size = Size(slotRect.width, slotRect.height)
                 drawRoundRect(

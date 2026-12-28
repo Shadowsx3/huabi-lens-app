@@ -6,20 +6,26 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +69,7 @@ fun RetroDialogWindow(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val baseDensity = LocalDensity.current
     val tablet = LocalConfiguration.current.screenWidthDp >= 600
     // On tablets, keep dialogs a comfortable sheet instead of a full-bleed
@@ -77,18 +84,30 @@ fun RetroDialogWindow(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
       CompositionLocalProvider(LocalDensity provides dialogDensity) {
-        Box(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding()
                 .padding(horizontal = 16.dp, vertical = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
+            // The window body is vertically scrollable, which requires a finite
+            // max-height constraint. Normally BoxWithConstraints reports the
+            // dialog window bounds; if a transient measure pass hands down an
+            // unbounded height, fall back to the screen height so the scroll
+            // container never crashes with "infinite maximum height".
+            val dialogMaxHeight = if (maxHeight.value.isFinite()) {
+                maxHeight
+            } else {
+                LocalConfiguration.current.screenHeightDp.dp
+            }
             RetroWindow(
                 titleBarColor = titleBarColor,
                 modifier = modifier
                     .widthIn(max = maxWidth.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .heightIn(max = dialogMaxHeight),
                 shadow = 4.dp,
                 corner = 16.dp,
                 titleBar = {
@@ -116,9 +135,9 @@ fun RetroDialogWindow(
                         text = title,
                         color = retro.titleInk,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        lineHeight = 19.sp,
-                        maxLines = 2,
+                        fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                        lineHeight = RetroTypography.lineHeightSp(15f, 19f, thai).sp,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
@@ -126,9 +145,15 @@ fun RetroDialogWindow(
                     RetroDialogCloseButton(onDismiss)
                 },
             ) {
+                // Long messages (or large font scales) scroll inside the
+                // window body so the title and the action row always stay on
+                // screen instead of being clipped by the dialog window.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .heightIn(max = dialogMaxHeight)
+                        .verticalScroll(rememberScrollState())
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = content,
@@ -196,6 +221,7 @@ fun RetroAlertDialog(
     confirmTextColor: Color? = null,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     RetroDialogWindow(
         title = title,
         onDismiss = onDismiss,
@@ -223,7 +249,7 @@ fun RetroAlertDialog(
             text = message,
             color = retro.text,
             fontSize = 13.sp,
-            lineHeight = 19.sp,
+            lineHeight = RetroTypography.lineHeightSp(13f, 19f, thai).sp,
             modifier = Modifier.heightIn(min = 20.dp),
         )
     }

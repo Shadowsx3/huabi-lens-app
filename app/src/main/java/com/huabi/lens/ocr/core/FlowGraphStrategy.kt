@@ -2,6 +2,7 @@ package com.huabi.lens.ocr.core
 
 import android.graphics.Rect
 import android.util.Log
+import com.huabi.lens.language.THAI_RANGE
 import com.huabi.lens.language.TextOrientation
 
 /**
@@ -450,9 +451,24 @@ class FlowGraphStrategy(
         ctx: GroupingContext,
     ): List<ProposedGroup> {
         if (regions.isEmpty()) return emptyList()
+        // Thai is horizontal-only; a VERTICAL aspect tag on Thai is a detector
+        // artifact (short phrase / stacked marks) and must not enter the
+        // vertical column path. Mirrors LayoutAnalyzer's Thai orientation
+        // normalization for direct strategy callers.
+        val effectiveRegions = if (isThaiLang(ctx.sourceLang)) {
+            regions.map { region ->
+                if (region.orientation != TextOrientation.VERTICAL) region
+                else region.copy(
+                    orientation = TextOrientation.HORIZONTAL,
+                    lines = region.lines.map { it.copy(orientation = TextOrientation.HORIZONTAL) },
+                )
+            }
+        } else {
+            regions
+        }
         val out = ArrayList<ProposedGroup>()
         for (vertical in listOf(false, true)) {
-            val part = regions.filter { (it.orientation == TextOrientation.VERTICAL) == vertical }
+            val part = effectiveRegions.filter { (it.orientation == TextOrientation.VERTICAL) == vertical }
             if (part.isEmpty()) continue
             if (vertical && ctx.sourceLang == "ja") {
                 // Japanese vertical manga: use the dedicated column grouper,
@@ -523,7 +539,11 @@ class FlowGraphStrategy(
         val b = region.box.bounds
         val cross = (if (vertical) b.width() else b.height()).toDouble()
         val orientation = if (vertical) TextOrientation.VERTICAL else TextOrientation.HORIZONTAL
+        // CharClassCoverage leaves Thai unmapped (returns null). Fall back to a
+        // Thai-only content estimate so lines with stacked tone/vowel marks
+        // aren't measured as a larger font than plain lines of the same size.
         val cov = CharClassCoverage.coverage(region.text, orientation)
+            ?: thaiCoverage(region.text, vertical)
         if (cov != null && cov > 0.05) return maxOf(1.0, cross / cov)
         val cjk = region.text.any { isCjk(it) }
         return maxOf(1.0, cross / (if (cjk) 0.88 else 0.80))
@@ -544,6 +564,8 @@ class FlowGraphStrategy(
         val vertical: Boolean,
         val rtl: Boolean,
     ) {
+        // `vertical` is already a constructor parameter; the property access in
+        // scaleChange uses it directly.
         val box: Rect = Rect(
             members.minOf { it.box.bounds.left }, members.minOf { it.box.bounds.top },
             members.maxOf { it.box.bounds.right }, members.maxOf { it.box.bounds.bottom },
@@ -770,10 +792,32 @@ class FlowGraphStrategy(
         return best?.let { median(it) }
     }
 
-    /** Permissive: a size step BOTH the raw box and the coverage-normalized
-     *  estimate agree on. Either alone is content noise. */
-    private fun scaleChange(a: Row, b: Row): Boolean =
-        ratio(a.em, b.em) > scaleCut && ratio(a.raw.toDouble(), b.raw.toDouble()) > scaleCut
+    /**
+     * Permissive: a size step BOTH the raw box and the coverage-normalized
+     * estimate agree on. Either alone is content noise.
+     *
+     * Thai exception: stacked tone/vowel marks make the raw box height
+     * unreliable (a line with two stacked marks can be nearly twice as tall as
+     * a plain line at the same font size). For all-Thai horizontal rows the
+     * cut uses only the mark-aware coverage estimate, and only past
+     * [linkScaleCap] so the same trusted normalization governs both linking
+     * and size-step cuts.
+     */
+    private fun scaleChange(a: Row, b: Row): Boolean {
+        val thaiRows = !a.vertical && !b.vertical && isAllThaiText(a.text) && isAllThaiText(b.text)
+        if (thaiRows) return ratio(a.em, b.em) > linkScaleCap
+        return ratio(a.em, b.em) > scaleCut && ratio(a.raw.toDouble(), b.raw.toDouble()) > scaleCut
+    }
+
+    private fun isAllThaiText(text: String): Boolean {
+        var seen = false
+        for (ch in text) {
+            if (ch.isWhitespace()) continue
+            if (ch !in THAI_RANGE) return false
+            seen = true
+        }
+        return seen
+    }
 
     /** Does the candidate sit on one of the block's axes? Measured against the
      *  block's MEDIAN edge, not its accumulated spread — otherwise a long block
@@ -918,7 +962,11 @@ class FlowGraphStrategy(
         }
         // Block punctuation census — script-agnostic, so it reaches the CJK and
         // Cyrillic menus the capitalisation path structurally cannot.
-        if (listPunctCensus && seg.size >= listPunctRows &&
+        // Thai prose uses spaces rather than terminal punctuation between
+        // sentences, so a punctuation-free Thai stack is ambiguous: wrapped
+        // prose is far more common than an unpunctuated label column, and
+        // shredding a bubble costs more than gluing a menu. Abstain.
+        if (listPunctCensus && !isThaiLang(ctx.sourceLang) && seg.size >= listPunctRows &&
             width <= listPunctNarrow * screenWidth
         ) {
             val ends = seg.count { endsSentence(it.text) }
@@ -959,8 +1007,64 @@ class FlowGraphStrategy(
         val JA_PARTICLE = "はがをにへとでもやのかねよな".toSet()
         val OPEN_BRACKET = "「『（【〔《〈([{«﴾".toSet()
         val CLOSE_BRACKET = "」』）】〕》〉)]}»﴿".toSet()
-        val TERMINAL = "。．.!！?？…‥؟۔".toSet()
+        val TERMINAL = "。．.!！?？…‥؟۔๚๛".toSet()
         val UNSPACED = setOf("ja", "zh", "cmn", "yue", "th")
+
+        // Thai marks that attach to the previous base and therefore cannot
+        // legitimately START a new sentence/line (above + below marks, plus
+        // repetition ๆ and abbreviation ฯ). A continuation candidate opening
+        // with one of these is mid-word / mid-clause.
+        val THAI_NO_LINE_START =
+            "\u0E31\u0E34\u0E35\u0E36\u0E37\u0E38\u0E39\u0E3A\u0E47\u0E48\u0E49\u0E4A\u0E4B\u0E4C\u0E4D\u0E4E\u0E46\u0E2F".toSet()
+
+        // Thai height-coverage estimate for emOf (see the kdoc there):
+        // base glyph ~0.72 em, first above mark +0.22, each stacked above mark
+        // +0.12, below mark +0.18. Only all-Thai horizontal lines are modelled;
+        // mixed/Latin lines keep the old constant fallback.
+        const val THAI_BASE_TOP = 0.72
+        val THAI_ABOVE_MARKS =
+            "\u0E31\u0E34\u0E35\u0E36\u0E37\u0E47\u0E48\u0E49\u0E4A\u0E4B\u0E4C\u0E4D\u0E4E".toSet()
+        val THAI_BELOW_MARKS = "\u0E38\u0E39\u0E3A".toSet()
+
+        fun isThaiLang(lang: String): Boolean {
+            val norm = lang.trim().lowercase(java.util.Locale.ROOT)
+            return norm == "th" || norm.substringBefore('-').substringBefore('_') == "th"
+        }
+
+        fun thaiCoverage(text: String, vertical: Boolean): Double? {
+            if (vertical) return null
+            var top = 0.0
+            var bot = 0.0
+            var nCore = 0
+            var above = 0
+            var haveBase = false
+            var curBaseTop = THAI_BASE_TOP
+            for (ch in text) {
+                if (ch.isWhitespace()) continue
+                if (ch !in THAI_RANGE) return null
+                when {
+                    ch in THAI_ABOVE_MARKS -> {
+                        if (!haveBase) return null
+                        above++
+                        top = maxOf(top, curBaseTop + 0.22 + 0.12 * (above - 1))
+                    }
+                    ch in THAI_BELOW_MARKS -> {
+                        if (!haveBase) return null
+                        bot = maxOf(bot, 0.18)
+                    }
+                    else -> {
+                        haveBase = true
+                        above = 0
+                        nCore++
+                        // SARA AM (ำ) carries its own above-base nikhahit.
+                        curBaseTop = if (ch == '\u0E33') 0.90 else THAI_BASE_TOP
+                        top = maxOf(top, curBaseTop)
+                    }
+                }
+            }
+            if (nCore == 0) return null
+            return top + bot
+        }
 
         fun unspacedScript(lang: String): Boolean {
             val norm = lang.trim().lowercase(java.util.Locale.ROOT)
@@ -1065,6 +1169,7 @@ class FlowGraphStrategy(
             val t = text.trimStart()
             if (t.isEmpty()) return false
             if (t[0] in CLOSE_BRACKET) return true
+            if (isThaiLang(lang) && t[0] in THAI_NO_LINE_START) return true
             return !unspacedScript(lang) && t[0].isLowerCase()
         }
     }

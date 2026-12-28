@@ -33,11 +33,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huabi.lens.R
 import com.huabi.lens.ui.RecordingsUiState
+import kotlin.math.pow
 
 /** What one row in the voice-service or device-voice group is for. */
 enum class TtsVoiceRowKind { CHOICE, NAV, STATUS }
@@ -62,6 +64,7 @@ data class TtsVoiceUiState(
     val speedPosition: Float = 0f,
     val autoPlayWords: Boolean = false,
     val autoPlayOriginal: Boolean = false,
+    val readSentenceOnTap: Boolean = true,
     val serviceHeader: String = "",
     val serviceRows: List<TtsVoiceRow> = emptyList(),
     val deviceHeader: String = "",
@@ -69,6 +72,26 @@ data class TtsVoiceUiState(
     val recordingsHeader: String = "",
     val recordings: RecordingsUiState = RecordingsUiState(),
 )
+
+/** Pure label helpers for the retro Text-to-speech voice page. */
+object TtsVoiceUiLogic {
+
+    /**
+     * Short speech-rate label for a slider position in -1..1, which maps to
+     * 0.5x..2x on the page's log-scale slider (2^position). Shown as the
+     * current speed and read out as the slider's state, so TalkBack users
+     * hear the same number sighted users see.
+     */
+    fun speedRateLabel(position: Float): String {
+        if (!position.isFinite()) return "1x"
+        val clamped = position.coerceIn(-1f, 1f)
+        val rate = 2.0.pow(clamped.toDouble()).toFloat()
+        val tenths = Math.round(rate * 10f).coerceAtLeast(1)
+        val whole = tenths / 10
+        val fraction = tenths % 10
+        return if (fraction == 0) "${whole}x" else "$whole.${fraction}x"
+    }
+}
 
 /**
  * Retro Text-to-speech voice page: speech speed with the same log-scale
@@ -87,6 +110,7 @@ fun TtsVoiceScreen(
     onSpeedChangeFinished: () -> Unit,
     onAutoPlayWordsChange: (Boolean) -> Unit,
     onAutoPlayOriginalChange: (Boolean) -> Unit,
+    onReadSentenceOnTapChange: (Boolean) -> Unit = {},
     onLoadRecording: () -> Unit,
     onRemoveRecording: () -> Unit,
 ) {
@@ -107,6 +131,7 @@ fun TtsVoiceScreen(
             )
         },
     ) {
+        RetroSupportNote(text = stringResource(R.string.ui_polish_tts_page_hint))
         RetroSupportWindow(
             title = stringResource(R.string.tts_speed_title),
             titleBarColor = retro.titleYellow,
@@ -140,6 +165,16 @@ fun TtsVoiceScreen(
                     subtitle = stringResource(R.string.tts_auto_play_original_subtitle),
                     checked = state.autoPlayOriginal,
                     onCheckedChange = onAutoPlayOriginalChange,
+                )
+                PixelRule(
+                    color = retro.divider,
+                    modifier = Modifier.padding(horizontal = 13.dp),
+                )
+                RetroSupportSwitchRow(
+                    title = stringResource(R.string.tts_read_sentence_on_tap_title),
+                    subtitle = stringResource(R.string.tts_read_sentence_on_tap_subtitle),
+                    checked = state.readSentenceOnTap,
+                    onCheckedChange = onReadSentenceOnTapChange,
                 )
             }
         }
@@ -181,12 +216,30 @@ private fun SpeedControl(
     onValueChangeFinished: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val sliderDescription = stringResource(R.string.tts_speed_slider_description)
+    val speedText = TtsVoiceUiLogic.speedRateLabel(position)
+    val speedState = stringResource(R.string.ui_polish_tts_speed_state, speedText)
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 8.dp),
+            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
     ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Text(
+                speedText,
+                color = retro.panelAccent,
+                fontSize = 13.sp,
+                fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                lineHeight = RetroTypography.lineHeightSp(13f, 18f, thai).sp,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        }
         Slider(
             value = position.coerceIn(-1f, 1f),
             onValueChange = onValueChange,
@@ -202,7 +255,10 @@ private fun SpeedControl(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .semantics { contentDescription = sliderDescription },
+                .semantics {
+                    contentDescription = sliderDescription
+                    stateDescription = speedState
+                },
         )
         Row(
             Modifier
@@ -212,24 +268,27 @@ private fun SpeedControl(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                stringResource(R.string.tts_speed_slow_label),
-                color = retro.textHint,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                stringResource(R.string.ui_polish_tts_speed_slow),
+                color = retro.textMuted,
+                fontSize = 11.5.sp,
+                fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+                lineHeight = RetroTypography.lineHeightSp(11.5f, 16f, thai).sp,
             )
             repeat(3) {
                 Text(
                     stringResource(R.string.tts_speed_detent_dot),
-                    color = retro.textHint,
-                    fontSize = 11.sp,
+                    color = retro.textMuted,
+                    fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
+                    lineHeight = RetroTypography.lineHeightSp(11.5f, 16f, thai).sp,
                 )
             }
             Text(
                 stringResource(R.string.tts_speed_fast_label),
-                color = retro.textHint,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                color = retro.textMuted,
+                fontSize = 11.5.sp,
+                fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+                lineHeight = RetroTypography.lineHeightSp(11.5f, 16f, thai).sp,
             )
         }
     }
@@ -254,6 +313,8 @@ private fun RowGroup(rows: List<TtsVoiceRow>) {
 @Composable
 private fun TtsVoiceRowItem(row: TtsVoiceRow) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
+    val retryLabel = stringResource(R.string.ui_polish_tts_retry_action)
     when (row.kind) {
         TtsVoiceRowKind.CHOICE -> {
             Row(
@@ -272,10 +333,10 @@ private fun TtsVoiceRowItem(row: TtsVoiceRow) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         row.title,
-                        color = if (row.selected) retro.accent else retro.text,
+                        color = if (row.selected) retro.panelAccent else retro.text,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 19.sp,
+                        fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+                        lineHeight = RetroTypography.lineHeightSp(15f, 19f, thai).sp,
                     )
                     if (!row.subtitle.isNullOrBlank()) {
                         Spacer(Modifier.height(2.dp))
@@ -283,7 +344,7 @@ private fun TtsVoiceRowItem(row: TtsVoiceRow) {
                             row.subtitle,
                             color = retro.textMuted,
                             fontSize = 12.5.sp,
-                            lineHeight = 17.sp,
+                            lineHeight = RetroTypography.lineHeightSp(12.5f, 17f, thai).sp,
                         )
                     }
                 }
@@ -300,7 +361,7 @@ private fun TtsVoiceRowItem(row: TtsVoiceRow) {
                         Icon(
                             painterResource(R.drawable.ic_check),
                             contentDescription = null,
-                            tint = retro.titleInk,
+                            tint = onFillInk(retro.accent),
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -325,8 +386,8 @@ private fun TtsVoiceRowItem(row: TtsVoiceRow) {
                         row.title,
                         color = retro.text,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 19.sp,
+                        fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+                        lineHeight = RetroTypography.lineHeightSp(15f, 19f, thai).sp,
                     )
                     if (!row.subtitle.isNullOrBlank()) {
                         Spacer(Modifier.height(2.dp))
@@ -334,7 +395,7 @@ private fun TtsVoiceRowItem(row: TtsVoiceRow) {
                             row.subtitle,
                             color = retro.textMuted,
                             fontSize = 12.5.sp,
-                            lineHeight = 17.sp,
+                            lineHeight = RetroTypography.lineHeightSp(12.5f, 17f, thai).sp,
                         )
                     }
                 }
@@ -349,7 +410,11 @@ private fun TtsVoiceRowItem(row: TtsVoiceRow) {
                 .then(
                     if (row.onClick != null) {
                         Modifier
-                            .clickable(role = Role.Button) { row.onClick.invoke() }
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = retryLabel,
+                                onClick = { row.onClick.invoke() },
+                            )
                             .semantics { liveRegion = LiveRegionMode.Polite }
                     } else {
                         Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -372,8 +437,8 @@ private fun TtsVoiceRowItem(row: TtsVoiceRow) {
                         row.title,
                         color = retro.text,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 19.sp,
+                        fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+                        lineHeight = RetroTypography.lineHeightSp(15f, 19f, thai).sp,
                     )
                     if (!row.subtitle.isNullOrBlank()) {
                         Spacer(Modifier.height(2.dp))
@@ -381,7 +446,7 @@ private fun TtsVoiceRowItem(row: TtsVoiceRow) {
                             row.subtitle,
                             color = retro.textMuted,
                             fontSize = 12.5.sp,
-                            lineHeight = 17.sp,
+                            lineHeight = RetroTypography.lineHeightSp(12.5f, 17f, thai).sp,
                         )
                     }
                 }
@@ -397,6 +462,7 @@ private fun RecordingsGroup(
     onRemoveRecording: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     if (!state.imported) {
         RetroSupportRow(
             title = stringResource(R.string.local_audio_load_title),
@@ -418,15 +484,15 @@ private fun RecordingsGroup(
                 state.fileName,
                 color = retro.text,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 19.sp,
+                fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+                lineHeight = RetroTypography.lineHeightSp(15f, 19f, thai).sp,
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 state.sizeText,
                 color = retro.textMuted,
                 fontSize = 12.5.sp,
-                lineHeight = 17.sp,
+                lineHeight = RetroTypography.lineHeightSp(12.5f, 17f, thai).sp,
             )
             if (!state.problem.isNullOrBlank()) {
                 Spacer(Modifier.height(6.dp))
@@ -434,7 +500,7 @@ private fun RecordingsGroup(
                     state.problem,
                     color = retro.danger,
                     fontSize = 12.5.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = RetroTypography.lineHeightSp(12.5f, 17f, thai).sp,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }

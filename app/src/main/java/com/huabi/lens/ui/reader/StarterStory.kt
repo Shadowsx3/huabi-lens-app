@@ -77,6 +77,34 @@ object StarterStory {
         """.trimIndent(),
     )
 
+    private val THAI = Sample(
+        title = "ร้านกาแฟในวันฝนตก",
+        language = "th",
+        text = """
+            ร้านกาแฟในวันฝนตก
+
+            บ่ายวันเสาร์ ฉันเดินเข้าไปในร้านกาแฟเล็กๆ แห่งหนึ่ง.
+            ข้างนอกฝนตกหนัก เสียงบนถนนจึงฟังดูเงียบกว่าปกติ.
+            ในร้านอบอุ่นและมีกลิ่นหอมของกาแฟ.
+
+            “ยินดีต้อนรับค่ะ โต๊ะริมหน้าต่างยังว่างอยู่.”
+            พนักงานยิ้มแล้วพูด.
+            ฉันนั่งลงใกล้หน้าต่างและสั่งกาแฟร้อนหนึ่งแก้ว.
+
+            โต๊ะข้างๆ มีนักเรียนชายคนหนึ่งกำลังอ่านหนังสืออยู่คนเดียว.
+            เขามองออกไปนอกหน้าต่างเป็นบางครั้ง แล้วก็กลับไปที่หนังสือ.
+            ฉันหยิบหนังสือภาษาไทยออกมาจากกระเป๋าแล้วเริ่มอ่านช้าๆ.
+
+            ผ่านไปสักพัก ฝนก็เบาลง.
+            แสงส่องผ่านช่องเมฆ ร้านกาแฟจึงสว่างขึ้น.
+            “ฝนดูเหมือนจะหยุดแล้วนะคะ” ฉันพูดกับพนักงาน.
+            “ค่ะ แต่เชิญนั่งต่อตามสบายเลยค่ะ” พนักงานตอบ.
+
+            ฉันจิบกาแฟอีกหนึ่งอึกแล้วอ่านหนังสือต่อ.
+            บ่ายที่เงียบสงบผ่านไปอย่างรวดเร็ว.
+        """.trimIndent(),
+    )
+
     private val CHINESE_SIMPLIFIED = Sample(
         title = "雨天的咖啡馆",
         language = "zh",
@@ -193,13 +221,14 @@ object StarterStory {
      *  language without a story never gets an unrelated English text. */
     fun hasSample(language: SourceLangId?): Boolean = when (language) {
         SourceLangId.KO, SourceLangId.ZH, SourceLangId.ZH_HANT,
-        SourceLangId.JA, SourceLangId.ES, SourceLangId.EN,
+        SourceLangId.JA, SourceLangId.ES, SourceLangId.EN, SourceLangId.TH,
         -> true
         else -> false
     }
 
     fun sampleFor(language: SourceLangId?): Sample = when (language) {
         SourceLangId.KO -> KOREAN
+        SourceLangId.TH -> THAI
         SourceLangId.ZH -> CHINESE_SIMPLIFIED
         SourceLangId.ZH_HANT -> CHINESE_TRADITIONAL
         SourceLangId.JA -> JAPANESE

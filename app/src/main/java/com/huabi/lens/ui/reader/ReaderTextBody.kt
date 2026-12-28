@@ -106,6 +106,9 @@ fun ReaderTextBody(
     sentenceHook: ReaderSentenceTranslationHook,
     sourceLangCode: String,
     targetLang: String,
+    /** Called when a word/sentence is tapped: the host may read the tapped
+     *  sentence aloud (Read sentence on tap, on by default). */
+    onReadSentenceOnTap: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     tokenCachePages: Int = 12,
     sentenceUnits: List<ReaderPageSentence> = emptyList(),
@@ -130,6 +133,15 @@ fun ReaderTextBody(
      * the chrome layer; null keeps the standalone body drawing them itself.
      */
     overlayState: ReaderTextOverlayState? = null,
+    /**
+     * Shared per-book sentence translation cache (same instance used by
+     * sentence mode). When supplied, lookup-card, edited and long-press
+     * sentence translations reuse it instead of calling the translator again.
+     */
+    translationCache: ReaderTranslationCache? = null,
+    /** Optional save-audio callbacks for the lookup and sentence cards (standalone use). */
+    onSaveWordAudio: ((String) -> Unit)? = null,
+    onSaveSentenceAudio: ((String) -> Unit)? = null,
 ) {
     val appCtx = LocalContext.current.applicationContext
     val fallbackLangId = remember(appCtx) {
@@ -163,6 +175,7 @@ fun ReaderTextBody(
             onToggleChrome = onToggleChrome,
             sentenceHook = sentenceHook,
             targetLang = targetLang,
+            onReadSentenceOnTap = onReadSentenceOnTap,
             modifier = modifier,
             sentenceUnits = sentenceUnits,
             selectedSentenceIndex = selectedSentenceIndex,
@@ -178,6 +191,9 @@ fun ReaderTextBody(
             chromeExtraTopDp = chromeExtraTopDp,
             sourceLangId = effectiveLangId,
             overlayState = overlayState,
+            translationCache = translationCache,
+            onSaveWordAudio = onSaveWordAudio,
+            onSaveSentenceAudio = onSaveSentenceAudio,
         )
     }
 }
@@ -194,6 +210,7 @@ private fun ReaderTextPage(
     onToggleChrome: () -> Unit,
     sentenceHook: ReaderSentenceTranslationHook,
     targetLang: String,
+    onReadSentenceOnTap: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     sentenceUnits: List<ReaderPageSentence> = emptyList(),
     selectedSentenceIndex: Int = 0,
@@ -209,6 +226,9 @@ private fun ReaderTextPage(
     chromeExtraTopDp: Float = 0f,
     sourceLangId: com.huabi.lens.language.SourceLangId? = null,
     overlayState: ReaderTextOverlayState? = null,
+    translationCache: ReaderTranslationCache? = null,
+    onSaveWordAudio: ((String) -> Unit)? = null,
+    onSaveSentenceAudio: ((String) -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val appCtx = ctx.applicationContext
@@ -229,6 +249,40 @@ private fun ReaderTextPage(
         runCatching { Prefs(appCtx).sourceLangId }.getOrDefault(SourceLangId.JA)
     }
     val effectiveLangId = sourceLangId ?: fallbackLangId
+    val translationBookId = document.meta.id
+    val translationSourceLang = effectiveLangId.code
+    val sentenceLangCode = effectiveLangId.code
+    val appFallbackLang = remember(appCtx) {
+        runCatching { Prefs(appCtx).sourceLangId }.getOrDefault(SourceLangId.JA)
+    }
+    // Shared translation path for lookup-card, edited and long-press
+    // sentences: reuses the sentence-mode LRU (same key) and routes the
+    // sentence to its own language engine (Thai inside an English textbook,
+    // Japanese inside a Korean textbook) so non-CJK and mixed books behave
+    // like sentence mode.
+    suspend fun translateSentence(sentence: String): ReaderSentenceTranslationResult {
+        translationCache?.get(translationBookId, translationSourceLang, targetLang, sentence)?.let {
+            return ReaderSentenceTranslationResult.Text(it)
+        }
+        val sentenceLang = ReaderBookLanguage.lookupLanguageFor(
+            text = sentence,
+            bookLanguage = effectiveLangId,
+            appFallback = appFallbackLang,
+        )
+        val outcome = try {
+            withContext(Dispatchers.IO) {
+                sentenceHook.translate(appCtx, sentence, targetLang, sentenceLang)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            ReaderSentenceTranslationResult.Unavailable
+        }
+        if (outcome is ReaderSentenceTranslationResult.Text) {
+            translationCache?.put(translationBookId, translationSourceLang, targetLang, sentence, outcome.translation)
+        }
+        return outcome
+    }
     val showReadingHints = settings.furiganaVisible && ReaderBookLanguage.supportsReadingHints(effectiveLangId)
     val engine = remember(appCtx, effectiveLangId) {
         runCatching {
@@ -278,6 +332,7 @@ private fun ReaderTextPage(
         overlays.lookupJob?.cancel()
         overlays.sentence = null
         val sentence = rawSentence?.trim()?.takeIf { it.isNotEmpty() && it != span.surface.trim() }
+        if (sentence != null) onReadSentenceOnTap(sentence)
         // The paragraph around the sentence is offered in the sentence
         // adjust dialog so the learner can extend it with one tap.
         val paragraphContext = if (sentence == null) null else {
@@ -309,20 +364,7 @@ private fun ReaderTextPage(
             }
             overlays.lookupState = ReaderLookupUiState.Result(model)
             if (sentence != null) {
-                val sentenceLang = ReaderBookLanguage.lookupLanguageFor(
-                    text = sentence,
-                    bookLanguage = effectiveLangId,
-                    appFallback = Prefs(appCtx).sourceLangId,
-                )
-                val outcome = try {
-                    withContext(Dispatchers.IO) {
-                        sentenceHook.translate(appCtx, sentence, targetLang, sentenceLang)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Throwable) {
-                    ReaderSentenceTranslationResult.Unavailable
-                }
+                val outcome = translateSentence(sentence)
                 val current = overlays.lookupState
                 if (current is ReaderLookupUiState.Result && current.model.word == model.word) {
                     overlays.lookupState = when (outcome) {
@@ -351,23 +393,39 @@ private fun ReaderTextPage(
             val clean = raw.trim()
             if (clean.isNotEmpty() && clean != current.model.sentence) {
                 val model = beginSentenceEdit(current.model, clean)
-                overlays.lookupState = ReaderLookupUiState.Result(model)
                 overlays.lookupJob?.cancel()
-                overlays.lookupJob = scope.launch {
-                    val updated = finishSentenceEdit(
-                        appCtx = appCtx,
-                        model = model,
-                        newSentence = clean,
-                        sentenceHook = sentenceHook,
-                        targetLang = targetLang,
-                        effectiveLangId = effectiveLangId,
+                val cached = translationCache?.get(translationBookId, translationSourceLang, targetLang, clean)
+                if (cached != null) {
+                    overlays.lookupState = ReaderLookupUiState.Result(
+                        model.copy(
+                            sentenceTranslation = cached,
+                            sentenceTranslationLoading = false,
+                            sentenceTranslationUnavailable = false,
+                        ),
                     )
-                    val latest = overlays.lookupState
-                    if (latest is ReaderLookupUiState.Result &&
-                        latest.model.word == model.word &&
-                        latest.model.sentence == clean
-                    ) {
-                        overlays.lookupState = ReaderLookupUiState.Result(updated)
+                } else {
+                    overlays.lookupState = ReaderLookupUiState.Result(model)
+                    overlays.lookupJob = scope.launch {
+                        val updated = finishSentenceEdit(
+                            appCtx = appCtx,
+                            model = model,
+                            newSentence = clean,
+                            sentenceHook = sentenceHook,
+                            targetLang = targetLang,
+                            effectiveLangId = effectiveLangId,
+                        )
+                        updated.sentenceTranslation?.let { translation ->
+                            translationCache?.put(
+                                translationBookId, translationSourceLang, targetLang, clean, translation,
+                            )
+                        }
+                        val latest = overlays.lookupState
+                        if (latest is ReaderLookupUiState.Result &&
+                            latest.model.word == model.word &&
+                            latest.model.sentence == clean
+                        ) {
+                            overlays.lookupState = ReaderLookupUiState.Result(updated)
+                        }
                     }
                 }
             }
@@ -382,15 +440,7 @@ private fun ReaderTextPage(
             overlays.sentenceJob?.cancel()
             overlays.sentence = ReaderSentenceUiState.Loading(sentence)
             overlays.sentenceJob = scope.launch {
-                val result = try {
-                    withContext(Dispatchers.IO) {
-                        sentenceHook.translate(appCtx, sentence, targetLang, effectiveLangId)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Throwable) {
-                    ReaderSentenceTranslationResult.Unavailable
-                }
+                val result = translateSentence(sentence)
                 overlays.sentence = when (result) {
                     is ReaderSentenceTranslationResult.Text -> ReaderSentenceUiState.Done(
                         source = sentence,
@@ -619,6 +669,7 @@ private fun ReaderTextPage(
                                             tokenColor = tokenInk,
                                             readingColor = muted,
                                             showFurigana = showReadingHints,
+                                            sentenceLangCode = sentenceLangCode,
                                             onWordTap = { span -> onWordTap(span, null) },
                                             onWordTapWithSentence = onWordTap,
                                             onToggleChrome = onToggleChrome,
@@ -681,6 +732,7 @@ private fun ReaderTextPage(
                                                     tokenColor = tokenInk,
                                                     readingColor = muted,
                                                     showFurigana = showReadingHints,
+                                                    sentenceLangCode = sentenceLangCode,
                                                     onWordTap = { span ->
                                                         onSelectSentence(unit.index)
                                                         onWordTap(span, unit.text)
@@ -689,7 +741,10 @@ private fun ReaderTextPage(
                                                         onSelectSentence(unit.index)
                                                         onWordTap(span, sentence ?: unit.text)
                                                     },
-                                                    onToggleChrome = { onSelectSentence(unit.index) },
+                                                    onToggleChrome = {
+                                                        onSelectSentence(unit.index)
+                                                        onReadSentenceOnTap(unit.text)
+                                                    },
                                                     onSentence = onSentence,
                                                     wordStates = if (settings.wordColorsEnabled) wordStates else emptyMap(),
                                                     showWordStates = settings.wordColorsEnabled,
@@ -729,6 +784,7 @@ private fun ReaderTextPage(
                                         tokenColor = tokenInk,
                                         readingColor = muted,
                                         showFurigana = showReadingHints,
+                                        sentenceLangCode = sentenceLangCode,
                                         onWordTap = { span -> onWordTap(span, null) },
                                         onWordTapWithSentence = onWordTap,
                                         onToggleChrome = onToggleChrome,
@@ -770,6 +826,8 @@ private fun ReaderTextPage(
                 wordStates = wordStates,
                 onSetWordStatus = onSetWordStatus,
                 sourceLangId = effectiveLangId,
+                onSaveWordAudio = onSaveWordAudio,
+                onSaveSentenceAudio = onSaveSentenceAudio,
             )
         }
     }
@@ -865,6 +923,8 @@ fun ReaderTokenizedParagraph(
     showFurigana: Boolean,
     onWordTap: (ReaderWordSpan) -> Unit,
     onWordTapWithSentence: ((ReaderWordSpan, String?) -> Unit)? = null,
+    /** Book language code ("th", "ja", "zh", ...) for sentence extraction. */
+    sentenceLangCode: String = "",
     modifier: Modifier = Modifier,
     onToggleChrome: (() -> Unit)? = null,
     onSentence: ((String) -> Unit)? = null,
@@ -1006,7 +1066,7 @@ fun ReaderTokenizedParagraph(
                                 val withSentence = currentOnWordTapWithSentence
                                 if (withSentence != null) {
                                     val originalOffset = ReaderFurigana.originalOffsetFor(rendered, offset)
-                                    val sentence = ReaderSentence.sentenceAt(paragraph, originalOffset)
+                                    val sentence = ReaderSentence.sentenceAt(paragraph, originalOffset, sentenceLangCode)
                                     withSentence(span, sentence.takeIf { it.isNotBlank() })
                                 } else {
                                     currentOnWordTap(span)
@@ -1023,7 +1083,7 @@ fun ReaderTokenizedParagraph(
                         val offset = offsetAt(position)
                         if (hook != null && offset != null) {
                             val originalOffset = ReaderFurigana.originalOffsetFor(rendered, offset)
-                            val sentence = ReaderSentence.sentenceAt(paragraph, originalOffset)
+                            val sentence = ReaderSentence.sentenceAt(paragraph, originalOffset, sentenceLangCode)
                             if (sentence.isNotBlank()) hook(sentence)
                         }
                     },

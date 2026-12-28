@@ -23,7 +23,7 @@ object SentenceEditSuggestions {
     private const val MAX_CANDIDATE_CHARS = 180
     private const val MID_SENTENCE_ENDINGS = "、，,：:;；「『（(【[〈《“のをにはがでとおへやてばしも"
     private const val CONTINUATION_STARTS = "。、，,．.！？!?）」』】〕〉》”’…‥"
-    private const val SENTENCE_TERMINALS = "。！？!?．"
+    private const val SENTENCE_TERMINALS = "。！？!?．."
     private const val CLOSERS = "」』）)】〕〉》”’\"'］｝"
     private const val NO_SPACE_BEFORE = ".,;:!?)]}%、，。．！？：；）」』】〕〉》”’"
     private const val NO_SPACE_AFTER = "([{「『（【[〈《“‘"
@@ -134,9 +134,17 @@ object SentenceEditSuggestions {
 
     private fun separator(languageCode: String, sample: String): String {
         val code = languageCode.trim().lowercase()
-        val cjk = code.startsWith("ja") || code.startsWith("zh") ||
-            (code.isEmpty() && sample.any(::isCjkLike))
-        return if (cjk) "" else " "
+        // Thai is written without spaces between words, like CJK, so adjacent
+        // sentences join directly. Recognise both the "th" language code and
+        // Thai script in the sample (callers that pass an empty code rely on
+        // script detection).
+        val unspaced = code.startsWith("ja") || code.startsWith("zh") ||
+            code == "cmn" || code == "yue" || code.startsWith("cmn-") || code.startsWith("cmn_") ||
+            code.startsWith("yue-") || code.startsWith("yue_") ||
+            SentenceBoundaries.isThaiLangCode(code) ||
+            (code.isEmpty() && sample.any(::isCjkLike)) ||
+            sample.any { SentenceBoundaries.isThaiChar(it) }
+        return if (unspaced) "" else " "
     }
 
     private fun splitCandidates(context: String): List<String> {
@@ -172,7 +180,7 @@ object SentenceEditSuggestions {
         if (last == '…' || last == '‥' || core.endsWith("...")) return true
         if (separator(languageCode, left + right).isEmpty() && last !in SENTENCE_TERMINALS) {
             val first = right.first()
-            if (isCjkLike(first)) return true
+            if (isCjkLike(first) || SentenceBoundaries.isThaiChar(first)) return true
         }
         return false
     }
@@ -187,7 +195,9 @@ object SentenceEditSuggestions {
         if (draftClean == candidateClean) return true
         if (!draftClean.contains(candidateClean)) return false
         if (candidateClean.length < 2) return true
-        if (candidateText.any(::isCjkLike)) return true
+        if (candidateText.any(::isCjkLike) || candidateText.any { SentenceBoundaries.isThaiChar(it) }) {
+            return true
+        }
         // Spaced languages: "Yes" must not count as already added just because
         // the draft happens to contain "Yesterday".
         val haystack = collapseWhitespace(draft)

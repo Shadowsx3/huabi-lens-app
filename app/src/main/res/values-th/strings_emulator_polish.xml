@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emulator_polish_language_th">ไทย</string>
+    <string name="emulator_polish_controller_section">ปุ่มลัดคอนโทรลเลอร์</string>
+    <string name="emulator_polish_controller_hint">แตะการทำงานเพื่อสลับ ค่าเริ่มต้น L3 สแกนหน้าจอ และ R3 อ่านบรรทัดที่จับไว้ เลือก ปิด เพื่อให้ปุ่มส่งถึงเกม</string>
+    <string name="emulator_polish_controller_reset">คืนค่าเริ่มต้น</string>
+    <string name="emulator_polish_input_l3">L3 (กดปุ่มอนาล็อกซ้าย)</string>
+    <string name="emulator_polish_input_r3">R3 (กดปุ่มอนาล็อกขวา)</string>
+    <string name="emulator_polish_input_l2">ไกปืน L2</string>
+    <string name="emulator_polish_input_r2">ไกปืน R2</string>
+    <string name="emulator_polish_input_mode">ปุ่ม Guide / Mode</string>
+    <string name="emulator_polish_action_none">ปิด</string>
+    <string name="emulator_polish_action_scan">สแกนหน้าจอ</string>
+    <string name="emulator_polish_action_read">อ่านบรรทัดออกเสียง</string>
+    <string name="emulator_polish_action_log">เปิดบันทึกบทสนทนา</string>
+    <string name="emulator_polish_action_menu">เปิดเมนูเกม</string>
+    <string name="emulator_polish_action_saves">เปิดเซฟสเตต</string>
+    <string name="emulator_polish_action_fast_forward">สลับเร่งความเร็ว</string>
+    <string name="emulator_polish_action_fold">พับตัวอ่านหรือเล่นต่อ</string>
+    <string name="emulator_polish_menu_recap">จบเซสชันและดูสรุป</string>
+    <string name="emulator_polish_menu_recap_sub">ดูคำที่ค้นหาและให้คะแนน</string>
+    <string name="emulator_polish_recap_unavailable">ไม่สามารถเปิดสรุปเซสชันได้</string>
+    <string name="emulator_polish_share_log">แชร์บันทึก</string>
+    <string name="emulator_polish_share_log_chooser">แชร์บันทึกบทสนทนา</string>
+    <string name="emulator_polish_share_log_copied">คัดลอกบันทึกบทสนทนาแล้ว</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared retro UI polish: Thai stacked-mark typography hint, voice page clarity, accessibility labels. -->
+    <string name="ui_polish_thai_font_hint">สระและวรรณยุกต์ภาษาไทยซ้อนอยู่เหนือและใต้ตัวอักษรหลัก หากดูเบียดหรือถูกตัด ให้นำเข้าฟอนต์ไทยที่ออกแบบมาสำหรับเครื่องหมายซ้อนกัน ข้อความภาษาไทยจะคงน้ำหนักฟอนต์ตามต้นฉบับเพื่อให้เครื่องหมายชัดเจน</string>
+    <string name="ui_polish_tts_page_hint">แตะเสียงเพื่อฟังตัวอย่าง แล้วแตะบันทึกเพื่อเก็บตัวเลือกไว้</string>
+    <string name="ui_polish_tts_speed_state">ความเร็ว %1$s</string>
+    <string name="ui_polish_tts_speed_slow">0.5x</string>
+    <string name="ui_polish_tts_retry_action">ลองอีกครั้ง</string>
+    <string name="ui_polish_dictionary_searching">กำลังค้นหา…</string>
+</resources>

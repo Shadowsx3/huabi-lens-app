@@ -137,12 +137,19 @@ fun ReaderImageBody(
     onOcrPageText: ((Int, String) -> Unit)? = null,
     targetLang: String = "en",
     sentenceHook: ReaderSentenceTranslationHook = OfflineReaderSentenceTranslationHook,
+    onReadSentenceOnTap: (String) -> Unit = {},
+    /** Optional save-audio callbacks for the lookup card (standalone use). */
+    onSaveWordAudio: ((String) -> Unit)? = null,
+    onSaveSentenceAudio: ((String) -> Unit)? = null,
     /**
      * Hoisted transient-overlay state (OCR chip/progress/notice/card, word
      * lookup). When the document host passes its own instance it renders the
      * overlays above the chrome layer; null keeps this body drawing them.
      */
     overlayState: ReaderImageOverlayState? = null,
+    /** Shared per-book sentence translation cache, so a sentence already
+     *  translated in sentence mode is not sent to the translator again. */
+    translationCache: ReaderTranslationCache? = null,
 ) {
     val ctx = LocalContext.current
     val appCtx = ctx.applicationContext
@@ -208,6 +215,37 @@ fun ReaderImageBody(
         mutableStateOf<ImagePageLoad>(initialCached ?: ImagePageLoad.Loading)
     }
     var attempt by remember { mutableIntStateOf(0) }
+
+    val translationSourceLang = effectiveLangId.code
+    val appFallbackLang = remember(appCtx) {
+        runCatching { Prefs(appCtx).sourceLangId }.getOrDefault(SourceLangId.JA)
+    }
+    // OCR-card lookups, edited sentences and sentence mode share one LRU key
+    // (book, language pair, normalized sentence) and route the sentence to
+    // its own language engine (e.g. Thai OCR text on an English-metadata book).
+    suspend fun translateOcrSentence(sentence: String): ReaderSentenceTranslationResult {
+        translationCache?.get(bookId, translationSourceLang, targetLang, sentence)?.let {
+            return ReaderSentenceTranslationResult.Text(it)
+        }
+        val sentenceLang = ReaderBookLanguage.lookupLanguageFor(
+            text = sentence,
+            bookLanguage = effectiveLangId,
+            appFallback = appFallbackLang,
+        )
+        val outcome = try {
+            withContext(Dispatchers.IO) {
+                sentenceHook.translate(appCtx, sentence, targetLang, sentenceLang)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            ReaderSentenceTranslationResult.Unavailable
+        }
+        if (outcome is ReaderSentenceTranslationResult.Text) {
+            translationCache?.put(bookId, translationSourceLang, targetLang, sentence, outcome.translation)
+        }
+        return outcome
+    }
 
     val ocrParagraphs = remember(overlays.ocrText) {
         overlays.ocrText?.let { ReaderTextFormatting.splitParagraphs(it) }.orEmpty()
@@ -301,6 +339,7 @@ fun ReaderImageBody(
     val onOcrWordTap: (ReaderWordSpan, String?, String?) -> Unit = { span, rawSentence, rawContext ->
         overlays.lookupJob?.cancel()
         val sentence = rawSentence?.trim()?.takeIf { it.isNotEmpty() && it != span.surface.trim() }
+        if (sentence != null) onReadSentenceOnTap(sentence)
         val sentenceContext = rawContext?.trim()?.takeIf { it.isNotEmpty() && it != sentence }
         overlays.lookupState = ReaderLookupUiState.Loading(span.surface, span.reading)
         overlays.lookupJob = scope.launch {
@@ -326,20 +365,7 @@ fun ReaderImageBody(
             }
             overlays.lookupState = ReaderLookupUiState.Result(model)
             if (sentence != null) {
-                val sentenceLang = ReaderBookLanguage.lookupLanguageFor(
-                    text = sentence,
-                    bookLanguage = effectiveLangId,
-                    appFallback = Prefs(appCtx).sourceLangId,
-                )
-                val outcome = try {
-                    withContext(Dispatchers.IO) {
-                        sentenceHook.translate(appCtx, sentence, targetLang, sentenceLang)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Throwable) {
-                    ReaderSentenceTranslationResult.Unavailable
-                }
+                val outcome = translateOcrSentence(sentence)
                 val current = overlays.lookupState
                 if (current is ReaderLookupUiState.Result && current.model.word == model.word) {
                     overlays.lookupState = when (outcome) {
@@ -390,23 +416,39 @@ fun ReaderImageBody(
             val clean = raw.trim()
             if (clean.isNotEmpty() && clean != current.model.sentence) {
                 val model = beginSentenceEdit(current.model, clean)
-                overlays.lookupState = ReaderLookupUiState.Result(model)
                 overlays.lookupJob?.cancel()
-                overlays.lookupJob = scope.launch {
-                    val updated = finishSentenceEdit(
-                        appCtx = appCtx,
-                        model = model,
-                        newSentence = clean,
-                        sentenceHook = sentenceHook,
-                        targetLang = targetLang,
-                        effectiveLangId = effectiveLangId,
+                val cached = translationCache?.get(bookId, translationSourceLang, targetLang, clean)
+                if (cached != null) {
+                    overlays.lookupState = ReaderLookupUiState.Result(
+                        model.copy(
+                            sentenceTranslation = cached,
+                            sentenceTranslationLoading = false,
+                            sentenceTranslationUnavailable = false,
+                        ),
                     )
-                    val latest = overlays.lookupState
-                    if (latest is ReaderLookupUiState.Result &&
-                        latest.model.word == model.word &&
-                        latest.model.sentence == clean
-                    ) {
-                        overlays.lookupState = ReaderLookupUiState.Result(updated)
+                } else {
+                    overlays.lookupState = ReaderLookupUiState.Result(model)
+                    overlays.lookupJob = scope.launch {
+                        val updated = finishSentenceEdit(
+                            appCtx = appCtx,
+                            model = model,
+                            newSentence = clean,
+                            sentenceHook = sentenceHook,
+                            targetLang = targetLang,
+                            effectiveLangId = effectiveLangId,
+                        )
+                        updated.sentenceTranslation?.let { translation ->
+                            translationCache?.put(
+                                bookId, translationSourceLang, targetLang, clean, translation,
+                            )
+                        }
+                        val latest = overlays.lookupState
+                        if (latest is ReaderLookupUiState.Result &&
+                            latest.model.word == model.word &&
+                            latest.model.sentence == clean
+                        ) {
+                            overlays.lookupState = ReaderLookupUiState.Result(updated)
+                        }
                     }
                 }
             }
@@ -546,12 +588,17 @@ fun ReaderImageBody(
         ocrTickForAwaiting >= 0 && ready.pages.any {
             ocrCache.get(bookId, it.pageIndex) == null && ocrSkippedPages[it.pageIndex] != true
         }
+    val boxesAvailable = settings.ocrTextLayerEnabled && ready != null &&
+        ocrTickForAwaiting >= 0 && ready.pages.any {
+            ocrCache.get(bookId, it.pageIndex)?.lines?.isNotEmpty() == true
+        }
     SideEffect {
         overlays.pageReady = ready != null
         overlays.lookupPageHandler = onLookupPage
         overlays.ocrWordTap = onOcrWordTap
         overlays.sentenceEditHandler = onEditSentence
         overlays.ocrAwaiting = awaitingOcr
+        overlays.ocrBoxesAvailable = boxesAvailable
         if (overlays.ocrParagraphs != ocrParagraphs) overlays.ocrParagraphs = ocrParagraphs
     }
 
@@ -941,6 +988,7 @@ fun ReaderImageBody(
                                                 page = ocrPage,
                                                 fitted = fitted,
                                                 selected = overlays.activeOcrWord,
+                                                showAllBoxes = overlays.ocrBoxesVisible,
                                             )
                                         }
                                     }
@@ -960,6 +1008,9 @@ fun ReaderImageBody(
                 onSetWordStatus = onSetWordStatus,
                 showLookupPageChip = chromeVisible && !settings.ocrTextLayerEnabled,
                 sourceLangId = effectiveLangId,
+                chromeVisible = chromeVisible,
+                onSaveWordAudio = onSaveWordAudio,
+                onSaveSentenceAudio = onSaveSentenceAudio,
             )
         }
     }
@@ -979,6 +1030,9 @@ internal fun BoxScope.ReaderImageOverlays(
     onSetWordStatus: (String, String?, KnowledgeStatus) -> Unit,
     showLookupPageChip: Boolean,
     sourceLangId: SourceLangId? = null,
+    chromeVisible: Boolean = true,
+    onSaveWordAudio: ((String) -> Unit)? = null,
+    onSaveSentenceAudio: ((String) -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
     if (showLookupPageChip && overlay.pageReady && !settings.ocrTextLayerEnabled) {
@@ -986,6 +1040,22 @@ internal fun BoxScope.ReaderImageOverlays(
             text = stringResource(R.string.reader_lookup_page),
             onClick = { overlay.lookupPageHandler?.invoke() },
             enabled = overlay.lookupPageHandler != null && !overlay.ocrRunning,
+            fill = retro.panel,
+            textColor = retro.text,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(10.dp),
+        )
+    } else if (settings.ocrTextLayerEnabled && overlay.pageReady &&
+        overlay.ocrBoxesAvailable && (chromeVisible || !overlay.ocrBoxesVisible)
+    ) {
+        // The OCR word grid helps find tappable text, but on manga it also
+        // covers the art. One tap hides the grid (tap lookup still works);
+        // the chip stays visible while hidden so boxes can be brought back.
+        val stateLabel = stringResource(if (overlay.ocrBoxesVisible) R.string.reader_on else R.string.reader_off)
+        ReaderChipButton(
+            text = stringResource(R.string.reader_ocr_boxes_toggle, stateLabel),
+            onClick = { overlay.ocrBoxesVisible = !overlay.ocrBoxesVisible },
             fill = retro.panel,
             textColor = retro.text,
             modifier = Modifier
@@ -1093,6 +1163,8 @@ internal fun BoxScope.ReaderImageOverlays(
         sourceLangId = sourceLangId,
         onEditSentence = overlay.sentenceEditHandler,
         preferSentenceTab = true,
+        onSaveWordAudio = onSaveWordAudio,
+        onSaveSentenceAudio = onSaveSentenceAudio,
     )
 }
 

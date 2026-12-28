@@ -1068,27 +1068,16 @@ class SettingsRenderer(
                 onClick = { callbacks.openSlukaSettings() },
             ),
         )
-        val chineseGrammar = prefs.sourceLangId == com.huabi.lens.language.SourceLangId.ZH ||
-            prefs.sourceLangId == com.huabi.lens.language.SourceLangId.ZH_HANT
-        val koreanGrammar = prefs.sourceLangId == com.huabi.lens.language.SourceLangId.KO
+        // The guide switches library by source language (Japanese, Chinese,
+        // Korean or Thai), so the row is offered for every source language.
+        val grammarCopy = grammarGuideCellCopy(prefs.sourceLangId)
+        root.findViewById<View>(R.id.rowLearnGrammarGuide).isGone = false
         bindHubCell(
             root.findViewById(R.id.rowLearnGrammarGuide),
             HubCell(
                 iconRes = R.drawable.ic_description,
-                title = ctx.getString(
-                    when {
-                        koreanGrammar -> R.string.grammar_guide_title_korean
-                        chineseGrammar -> R.string.grammar_guide_title_chinese
-                        else -> R.string.grammar_guide_title
-                    },
-                ),
-                summary = ctx.getString(
-                    when {
-                        koreanGrammar -> R.string.grammar_guide_summary_korean
-                        chineseGrammar -> R.string.grammar_guide_summary_chinese
-                        else -> R.string.grammar_guide_summary
-                    },
-                ),
+                title = ctx.getString(grammarCopy.titleRes),
+                summary = ctx.getString(grammarCopy.summaryRes),
                 onClick = { ctx.startActivity(Intent(ctx, GrammarGuideActivity::class.java)) },
             ),
         )

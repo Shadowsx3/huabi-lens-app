@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Media save/share actions (results headers, word detail). -->
+    <string name="media_action_save_image">Save image</string>
+    <string name="media_action_save_audio">Save audio</string>
+    <string name="media_action_share_image">Share image</string>
+    <string name="media_action_share_audio">Share audio</string>
+    <string name="media_cd_save_image">Save image to Pictures</string>
+    <string name="media_cd_save_audio">Save audio to Music</string>
+    <string name="media_cd_share_image">Share image</string>
+    <string name="media_cd_share_audio">Share audio</string>
+    <string name="media_saved_image">Image saved to %1$s</string>
+    <string name="media_saved_audio">Audio saved to %1$s</string>
+    <string name="media_save_failed">Could not save. Try again.</string>
+    <string name="media_save_no_image">No image to save</string>
+    <string name="media_save_no_audio">No audio to save</string>
+    <string name="media_save_no_content">Nothing to save</string>
+    <string name="media_tts_no_text">Nothing to read aloud</string>
+    <string name="media_tts_failed">Could not generate audio</string>
+    <string name="media_share_failed">Could not open the share sheet</string>
+    <string name="media_share_chooser">Share with</string>
+</resources>

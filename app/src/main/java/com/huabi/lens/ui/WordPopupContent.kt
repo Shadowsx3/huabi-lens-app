@@ -6,6 +6,7 @@ import com.huabi.lens.R
 import com.huabi.lens.grammar.GrammarDatabase
 import com.huabi.lens.grammar.GrammarPoint
 import com.huabi.lens.language.OfflineFallbackTranslators
+import com.huabi.lens.language.SentenceBoundaries
 import com.huabi.lens.language.SourceLangId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -169,24 +170,18 @@ internal object WordPopupLogic {
         return out
     }
 
-    /** End of a sentence or clause: CJK full stops and a Latin period that
-     *  ends a word (so decimals like 3.14 and domains do not split). */
-    private val SENTENCE_END = Regex("[。！？!?]|\\.(?=\\s|$)")
-
-    /** Splits clauses at sentence-ending punctuation, keeping a Latin period
-     *  only where it closes a word. */
-    private val SENTENCE_SPLIT = Regex("[。！？!?]+|\\.(?=\\s|$)|(?<=[。！？!?])")
-
-    /** True when [text] holds more than one sentence (two sentence-ending
-     *  marks with content after one, or a line break between clauses). */
+    /** True when [text] holds more than one sentence (a sentence boundary
+     *  with content after it, or a line break between clauses). Uses the
+     *  shared [SentenceBoundaries] scanner so unspaced Thai periods and
+     *  marks, CJK full stops and Latin periods all count alike. */
     fun isMultiSentence(text: String): Boolean {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return false
-        val endings = SENTENCE_END.findAll(trimmed).toList()
+        val endings = SentenceBoundaries.ends(trimmed, breakOnNewline = false)
         if (endings.size > 1) return true
         if (endings.size == 1) {
-            val idx = endings[0].range.last
-            if (idx >= 0 && trimmed.substring(idx + 1).any { it.isLetterOrDigit() }) return true
+            val idx = endings[0]
+            if (idx < trimmed.length && trimmed.substring(idx).any { it.isLetterOrDigit() }) return true
         }
         return trimmed.contains('\n') && trimmed.lines().count { it.isNotBlank() } > 1
     }
@@ -197,11 +192,16 @@ internal object WordPopupLogic {
         if (text != null && isMultiSentence(text)) R.string.word_popup_grammar_selection
         else R.string.word_popup_grammar_sentence
 
-    /** Splits [text] into clauses/sentences for a fallback grammar match. */
-    fun splitSentences(text: String): List<String> =
-        text.split(Regex("(?<=[。！？!?])|(?<=\\.)(?=\\s|$)|\\n+"))
-            .map { it.trim() }
+    /** Splits [text] into clauses/sentences for a fallback grammar match.
+     *  Shares [SentenceBoundaries] with the reader so CJK punctuation, Latin
+     *  periods and Thai sentences written without spaces split the same way;
+     *  line breaks always start a new clause. */
+    fun splitSentences(text: String): List<String> {
+        if (text.isBlank()) return emptyList()
+        return SentenceBoundaries.ranges(text, breakOnNewline = true)
+            .map { text.substring(it.first, it.last + 1).trim() }
             .filter { it.isNotEmpty() }
+    }
 
     /**
      * A compact composition model of [text]: clauses and phrases separated at
@@ -212,8 +212,8 @@ internal object WordPopupLogic {
     fun compositionSegments(text: String): List<String> {
         val clean = text.trim()
         if (clean.isEmpty()) return emptyList()
-        val clauses = clean.split(SENTENCE_SPLIT)
-            .map { it.trim().trimEnd('。', '！', '？', '!', '?', '.') }
+        val clauses = splitSentences(clean)
+            .map { it.trimEnd('。', '！', '？', '!', '?', '.') }
             .filter { it.isNotEmpty() }
         val parts = if (clauses.size > 1) clauses else {
             val single = clauses.singleOrNull() ?: clean.trimEnd('。', '！', '？', '!', '?', '.')

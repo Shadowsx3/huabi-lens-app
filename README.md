@@ -19,8 +19,10 @@ Huabi Lens is a free, open-source Android app for reading and playing in Japanes
 - **Screen capture and translation:** one-shot capture, continuous Auto mode and custom capture regions over games and other apps. Results appear in a floating card or the in-app panel.
 - **Built-in retro handheld:** play your own games for eight systems: Game Boy Advance, Game Boy and Game Boy Color, Nintendo DS, NES, SNES, PlayStation, PSP and Nintendo 3DS. Every screen supports tap-to-lookup, a multi-tab lookup readout (Word, Sentence, Kanji, Grammar), furigana/pinyin/romanization, word grading, read-aloud, a persistent per-game dialogue log, save states, cheats on seven systems, four console skins, on-screen controls and gamepad shortcuts. PS1 `.cue` + `.bin` folders import in one tap; 3DS loads decrypted `.cia`, `.3ds`, `.cci` and `.cxi` files. **No games, ROMs, BIOS, firmware or keys are bundled.**
 - **Reader library:** read EPUB, PDF, CBZ/comic archives, plain text, image folders and single images, with original starter stories in English, Spanish, Japanese, Korean and Chinese, per-book language, furigana or pinyin, tap-to-look-up, local word knowledge, bookmarks, reading stats, progress and read-aloud.
-- **Daily news:** graded Japanese and Korean news stories plus your own RSS/Atom feeds, with readings, CEFR A1-C2 estimates, sentence translation, vocabulary saving, offline caching and Anki send.
-- **Grammar and study:** a 588-point Japanese grammar guide (N5 to N1), a 59-point Korean grammar guide (A1 to B2), a Chinese grammar guide (HSK 1 to 6), a local Review deck with SM-2-style flashcards and quizzes, a searchable word log with definitions and sentence context, TSV sharing, reading stats and optional Anki card creation.
+- **Daily news:** graded Japanese, Korean and Thai news stories plus your own RSS/Atom feeds, with readings, CEFR A1-C2 estimates, sentence translation, vocabulary saving, offline caching and Anki send.
+- **Grammar and study:** a 588-point Japanese grammar guide (N5 to N1), a 62-point Korean grammar guide (A1 to B2), a Chinese grammar guide (HSK 1 to 6), a 70-point Thai grammar guide (A1 to B2), a local Review deck with FSRS-7 scheduling (Rust engine with an on-device weight optimizer), named decks, cloze cards, full card editing and quizzes, a searchable word log with definitions and sentence context, TSV sharing, reading stats and optional Anki card creation.
+- **Anki deck export:** export review cards and saved words as a real `.apkg` deck file, with cloze note types, multiple named decks, optional schedules and share/save support.
+- **Save and share media:** save page images, captures and phone-generated text-to-speech audio to your Pictures, Music or Downloads folders, and share them with other apps.
 - **Backup and restore:** export one local zip of word knowledge, review cards, lookup log, reader metadata, reading stats, saved news, emulator saves and states, dialogue logs and settings, then restore by merge or replace. Books, ROMs, BIOS, firmware, model packs and API keys are never included.
 - **Camera and image import:** point the camera at text in the world, or share screenshots, images, PDFs and comic archives to Huabi Lens.
 - **Speech and audio:** device text-to-speech voices, optional online voices, optional pronunciation clips and optional game-audio capture for study cards.
@@ -40,7 +42,7 @@ Huabi Lens is distributed as an APK from GitHub Releases. No store account or su
 3. Open the downloaded APK and tap **Install**.
 4. On first launch, choose your languages and the packs you want, and grant only the optional permissions you need.
 
-The current build is `4.5.1-huabi.1` (version code 31). Updates are manual: install the newer APK over the existing app. If Android reports a signing mismatch, uninstall the old app first (this clears its local data).
+The current build is `4.6.0-huabi.1` (version code 32). Updates are manual: install the newer APK over the existing app. If Android reports a signing mismatch, uninstall the old app first (this clears its local data).
 
 ## Requirements
 

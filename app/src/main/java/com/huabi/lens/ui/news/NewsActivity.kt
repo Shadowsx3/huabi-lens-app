@@ -11,7 +11,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.huabi.lens.applyEdgeToEdge
 import com.huabi.lens.applyTheme
@@ -50,7 +50,7 @@ class NewsActivity : ComponentActivity() {
             HuabiHomeTheme {
                 val state by vm.state.collectAsState()
                 val reader by vm.reader.collectAsState()
-                var resumeSentence by remember { mutableStateOf(0) }
+                var resumeSentence by rememberSaveable { mutableStateOf(0) }
                 val openArticle: (NewsArticle) -> Unit = { article ->
                     // A finished article reopens from the top instead of
                     // jumping back to its last sentence; unfinished reading

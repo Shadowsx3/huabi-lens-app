@@ -7,6 +7,7 @@ import com.huabi.lens.grammar.GrammarPoint
 import com.huabi.lens.language.HintTextAnnotation
 import com.huabi.lens.language.InflectionTag
 import com.huabi.lens.language.SourceLanguageEngine
+import com.huabi.lens.language.THAI_RANGE
 import com.huabi.lens.language.TokenSpan
 import kotlinx.coroutines.CancellationException
 import kotlin.math.ceil
@@ -152,11 +153,101 @@ object NewsTextAnalyzer {
                 .map { SPACE_RUN.replace(it.text, " ").trim() }
                 .filter { sentence -> sentence.isNotEmpty() && sentence.any { it.isLetterOrDigit() } }
         }
+        if (lang.startsWith("th")) return splitThaiSentences(text)
+        if (lang.startsWith("en")) {
+            // English uses ASCII full stops: split with the shared multilingual
+            // splitter (which protects decimals and common abbreviations) so a
+            // paragraph is not shown as one giant sentence.
+            return com.huabi.lens.ui.reader.ReaderSentences.splitMultilingual(text)
+                .map { SPACE_RUN.replace(it.text, " ").trim() }
+                .filter { sentence -> sentence.isNotEmpty() && sentence.any { it.isLetterOrDigit() } }
+        }
         // Shared, quote/bracket-balanced splitter: never drops half-width
         // closers or splits inside 「」/『』/（） pairs.
         return com.huabi.lens.language.JapaneseSentenceSplitter.split(text)
             .map { SPACE_RUN.replace(it.text, " ").trim() }
             .filter { sentence -> sentence.isNotEmpty() && sentence.any { it.isLetterOrDigit() } }
+    }
+
+    /**
+     * Thai is written without inter-word spaces and usually marks a sentence
+     * or clause boundary with a space rather than a full stop. Split on
+     * whitespace at bracket/quote depth zero (keeping a parenthetical or an
+     * opening quote attached to its lead-in), then run the shared CJK
+     * terminator splitter over each chunk so 。！？ punctuation or a line
+     * break still ends a sentence when a feed uses it.
+     */
+    private fun splitThaiSentences(text: String): List<String> {
+        val chunks = ArrayList<String>()
+        val n = text.length
+        var start = 0
+        var depth = 0
+        var straightQuote = false
+        var curlyQuote = false
+        var angleQuote = false
+        fun emit(end: Int) {
+            val piece = text.substring(start, end).trim()
+            if (piece.isNotEmpty()) chunks.add(piece)
+        }
+        var i = 0
+        while (i < n) {
+            val c = text[i]
+            when {
+                c == '\n' || c == '\r' -> {
+                    emit(i)
+                    if (c == '\r' && i + 1 < n && text[i + 1] == '\n') i++
+                    start = i + 1
+                    depth = 0
+                    straightQuote = false
+                    curlyQuote = false
+                    angleQuote = false
+                }
+                c.isWhitespace() -> {
+                    var j = i + 1
+                    while (j < n && text[j].isWhitespace() && text[j] != '\n' && text[j] != '\r') j++
+                    val next = if (j < n) text[j] else null
+                    val inside = depth > 0 || straightQuote || curlyQuote || angleQuote
+                    // A repetition/abbreviation mark or combining vowel/tone mark
+                    // continues the previous Thai word; the space before ๆ in
+                    // "ต่าง ๆ" is typography, not a sentence break.
+                    val thaiContinuesPrevious = next != null && (
+                        next == 'ๆ' || next == 'ໆ' || next == '\u0E2F' ||
+                            next == '\u0E31' || next in '\u0E34'..'\u0E3A' ||
+                            next in '\u0E47'..'\u0E4E'
+                        )
+                    val attachesToNext = thaiContinuesPrevious ||
+                        next == '(' || next == '（' || next == '[' || next == '【' ||
+                        next == '“' || next == '«' || next == '"' ||
+                        next == ')' || next == '）' || next == ']' || next == '】' ||
+                        next == '”' || next == '»'
+                    if (!inside && !attachesToNext && next != null && next != '\n' && next != '\r') {
+                        emit(i)
+                        start = j
+                    }
+                    i = j
+                    continue
+                }
+                else -> when (c) {
+                    '(', '（', '[', '【' -> depth++
+                    ')', '）', ']', '】' -> if (depth > 0) depth--
+                    '"' -> straightQuote = !straightQuote
+                    '“' -> curlyQuote = true
+                    '”' -> curlyQuote = false
+                    '«' -> angleQuote = true
+                    '»' -> angleQuote = false
+                }
+            }
+            i++
+        }
+        emit(n)
+        val out = ArrayList<String>()
+        for (chunk in chunks) {
+            for (slice in com.huabi.lens.language.JapaneseSentenceSplitter.split(chunk)) {
+                val sentence = SPACE_RUN.replace(slice.text, " ").trim()
+                if (sentence.isNotEmpty() && sentence.any { ch -> ch.isLetterOrDigit() }) out.add(sentence)
+            }
+        }
+        return out
     }
 
     // --------------------------------------------------------- level estimate
@@ -218,6 +309,45 @@ object NewsTextAnalyzer {
         "봐요", "해요", "있어요", "없어요", "많아요", "커요", "작아요",
     )
 
+    // Thai uses the CEFR bands too: there is no Thai JLPT, Thai script carries
+    // no kanji-density signal and Japanese grammar matching is skipped. Thai
+    // text has no inter-word spaces, so grading leans on the space-delimited
+    // sentence/clause length plus a small formal-vs-easy vocabulary signal.
+    private val THAI_LEVELS = listOf("A1", "A2", "B1", "B2", "C1", "C2")
+    private const val THAI_DEFAULT_LEVEL = "B1"
+    private val THAI_FORMAL_WORDS = listOf(
+        "รัฐบาล", "ประธานาธิบดี", "นายกรัฐมนตรี", "เศรษฐกิจ", "สังคม", "บริษัท", "ตลาด",
+        "อุตสาหกรรม", "ประกาศ", "เปิดเผย", "กล่าวว่า", "รายงาน", "เจ้าหน้าที่", "ผู้สื่อข่าว",
+        "สอบสวน", "วิจัย", "ตรวจสอบ", "แผน", "ปัญหา", "สถานการณ์", "ผลกระทบ", "สนับสนุน",
+        "เสริมสร้าง", "ขยาย", "ความร่วมมือ", "เกิดขึ้น", "กังวล", "แนวโน้ม", "มาตรการ",
+        "หารือ", "เรียกร้อง", "ตัดสินใจ", "ยืนยัน", "บังคับใช้", "จัดทำ",
+    )
+    private val THAI_EASY_WORDS = listOf(
+        "วันนี้", "พรุ่งนี้", "เมื่อวาน", "อากาศ", "เรา", "เพื่อน", "โรงเรียน", "ครู",
+        "นักเรียน", "ครอบครัว", "ชอบ", "สนุก", "ขอบคุณ", "สวัสดี", "กิน", "ไป", "มา",
+        "ดู", "ทำ", "มี", "ไม่มี", "มาก", "ใหญ่", "เล็ก",
+    )
+
+    // English custom feeds use the CEFR bands too: there is no JLPT for
+    // English, and Japanese kanji-density / grammar signals say nothing about
+    // English text. Word count, sentence length and a small formal-vs-easy
+    // vocabulary signal set the band (like Korean/Thai).
+    private val ENGLISH_LEVELS = listOf("A1", "A2", "B1", "B2", "C1", "C2")
+    private const val ENGLISH_DEFAULT_LEVEL = "B1"
+    private val ENGLISH_FORMAL_WORDS = setOf(
+        "government", "president", "minister", "economy", "economic", "society", "company",
+        "companies", "market", "industry", "announced", "reported", "officials", "investigation",
+        "research", "review", "policy", "policies", "statement", "according", "measures",
+        "decision", "confirmed", "support", "cooperation", "concern", "trend", "impact",
+        "situation", "problem", "international", "development", "security", "parliament",
+    )
+    private val ENGLISH_EASY_WORDS = setOf(
+        "today", "tomorrow", "yesterday", "weather", "we", "our", "friend", "friends", "school",
+        "teacher", "student", "students", "family", "like", "fun", "thanks", "hello", "eat",
+        "go", "come", "see", "make", "have", "good", "big", "small", "very", "happy",
+    )
+    private val ENGLISH_WORD_RUN = Regex("[A-Za-z]+(?:['’][A-Za-z]+)?")
+
     /**
      * Heuristic difficulty estimate. Not an official JLPT rating and never
      * presented as one: the UI labels it "estimate". Longer sentences, denser
@@ -239,8 +369,14 @@ object NewsTextAnalyzer {
         if (NewsLanguages.isKorean(language)) {
             return estimateKoreanLevel(clean, sourceLevel, clampToSource)
         }
+        if (NewsLanguages.isThai(language)) {
+            return estimateThaiLevel(clean, sourceLevel, clampToSource)
+        }
         if (NewsLanguages.isChinese(language)) {
             return estimateChineseLevel(clean, sourceLevel, clampToSource)
+        }
+        if (NewsLanguages.isEnglish(language)) {
+            return estimateEnglishLevel(clean, sourceLevel, clampToSource)
         }
         val normalizedSource = sourceLevel?.trim()?.uppercase()?.takeIf { it in LEVELS }
         if (clean.isEmpty()) {
@@ -433,8 +569,91 @@ object NewsTextAnalyzer {
     /** Default level label for a custom or built-in feed in [language]. */
     fun defaultLevelFor(language: String?): String = when {
         NewsLanguages.isKorean(language) -> KOREAN_DEFAULT_LEVEL
+        NewsLanguages.isThai(language) -> THAI_DEFAULT_LEVEL
+        NewsLanguages.isEnglish(language) -> ENGLISH_DEFAULT_LEVEL
         NewsLanguages.isChinese(language) -> CHINESE_DEFAULT_LEVEL
         else -> "N3"
+    }
+
+    /**
+     * English difficulty estimate on the CEFR scale. Never returns a JLPT
+     * band: English has no kanji/kana signal and no Japanese grammar matches
+     * here. Sentence length, article length (words) and a small formal/easy
+     * vocabulary signal set the band. A legacy N-band source level is ignored.
+     */
+    private fun estimateEnglishLevel(
+        clean: String,
+        sourceLevel: String?,
+        clampToSource: Boolean,
+    ): LevelEstimate {
+        val normalizedSource = sourceLevel?.trim()?.uppercase()?.takeIf { it in ENGLISH_LEVELS }
+        if (clean.isEmpty()) {
+            return if (normalizedSource != null) {
+                LevelEstimate(normalizedSource, normalizedSource, isEstimate = false, confidence = 0.9f, reasons = listOf("source_level"))
+            } else {
+                LevelEstimate(ENGLISH_DEFAULT_LEVEL, ENGLISH_DEFAULT_LEVEL, isEstimate = false, confidence = 0f, reasons = listOf("empty"))
+            }
+        }
+        val words = ENGLISH_WORD_RUN.findAll(clean).map { it.value.lowercase() }.toList()
+        val wordCount = words.size
+        if (wordCount < 4) {
+            val fallback = normalizedSource ?: ENGLISH_DEFAULT_LEVEL
+            return LevelEstimate(fallback, fallback, isEstimate = true, confidence = 0.5f, reasons = listOf("english=true", "words=$wordCount"))
+        }
+        val sentences = splitSentences(clean, "en").size.coerceAtLeast(1)
+        val avgWords = wordCount.toFloat() / sentences
+        var score = 0.0f
+        var lengthScore = 0.0f
+        if (wordCount >= 8) {
+            when {
+                avgWords > 28f -> score += 2f
+                avgWords > 22f -> score += 1f
+                avgWords < 9f -> score -= 1f
+            }
+            lengthScore = when {
+                wordCount >= 400 -> 2.5f
+                wordCount >= 220 -> 2.0f
+                wordCount >= 120 -> 1.5f
+                wordCount >= 60 -> 1.0f
+                wordCount <= 15 -> -0.5f
+                else -> 0f
+            }
+            score += lengthScore
+        }
+        val wordSet = words.toSet()
+        val formalWords = wordSet.count { it in ENGLISH_FORMAL_WORDS }
+        if (formalWords >= 3) score += 2f else if (formalWords >= 1) score += 1f
+        val easyWords = wordSet.count { it in ENGLISH_EASY_WORDS }
+        if (easyWords >= 3) score -= 1f
+        var level = when {
+            score >= 4.5f -> "C1"
+            score >= 2.5f -> "B2"
+            score >= 0f -> "B1"
+            score >= -2f -> "A2"
+            else -> "A1"
+        }
+        val heuristicLevel = level
+        if (clampToSource && normalizedSource != null) {
+            val sourceRank = ENGLISH_LEVELS.indexOf(normalizedSource)
+            val estimatedRank = ENGLISH_LEVELS.indexOf(level)
+            if (sourceRank >= 0 && estimatedRank > sourceRank) level = normalizedSource
+        }
+        val confidence = (0.5f + min(0.4f, kotlin.math.abs(score) * 0.07f)).coerceIn(0.5f, 0.9f)
+        val reasons = listOf(
+            "words=$wordCount",
+            "sentences=$sentences",
+            "avg_words=%.1f".format(avgWords),
+            "length=%.1f".format(lengthScore),
+            "english=true",
+            "english_formal=$formalWords",
+            "english_easy=$easyWords",
+            "score=%.1f".format(score),
+        ) + if (clampToSource && normalizedSource != null && level != heuristicLevel) {
+            listOf("heuristic_level=$heuristicLevel", "source_ceiling=$normalizedSource")
+        } else {
+            emptyList()
+        }
+        return LevelEstimate(level = level, label = level, isEstimate = true, confidence = confidence, reasons = reasons)
     }
 
     /**
@@ -518,6 +737,87 @@ object NewsTextAnalyzer {
         return LevelEstimate(level = level, label = level, isEstimate = true, confidence = confidence, reasons = reasons)
     }
 
+    /**
+     * Thai difficulty estimate on the CEFR scale. Never returns a JLPT band:
+     * Thai has no JLPT, no kanji-density signal and no grammar matches here.
+     * Thai has no inter-word spaces, so the sentence count comes from the
+     * space-delimited Thai splitter; sentence/article length plus a small
+     * formal-vs-easy news vocabulary signal set the band. A legacy editorial
+     * level outside A1-C2 (for example "N3" saved on a Thai custom feed) is
+     * ignored rather than shown on a Thai article.
+     */
+    private fun estimateThaiLevel(
+        clean: String,
+        sourceLevel: String?,
+        clampToSource: Boolean,
+    ): LevelEstimate {
+        val normalizedSource = sourceLevel?.trim()?.uppercase()?.takeIf { it in THAI_LEVELS }
+        if (clean.isEmpty()) {
+            return if (normalizedSource != null) {
+                LevelEstimate(normalizedSource, normalizedSource, isEstimate = false, confidence = 0.9f, reasons = listOf("source_level"))
+            } else {
+                LevelEstimate(THAI_DEFAULT_LEVEL, THAI_DEFAULT_LEVEL, isEstimate = false, confidence = 0f, reasons = listOf("empty"))
+            }
+        }
+        val content = clean.filter { !it.isWhitespace() }
+        val total = content.length
+        val sentences = splitSentences(clean, "th").size.coerceAtLeast(1)
+        val avgLen = total.toFloat() / sentences
+        var score = 0.0f
+        var lengthScore = 0.0f
+        if (total >= 12) {
+            when {
+                avgLen > 55f -> score += 2f
+                avgLen > 38f -> score += 1f
+                avgLen < 20f -> score -= 1f
+            }
+            lengthScore = when {
+                total >= 1200 -> 2.5f
+                total >= 700 -> 2.0f
+                total >= 400 -> 1.5f
+                total >= 200 -> 1.0f
+                total <= 80 -> -0.5f
+                else -> 0f
+            }
+            score += lengthScore
+        }
+        val formalWords = THAI_FORMAL_WORDS.count { clean.contains(it) }
+        if (formalWords >= 3) score += 2f else if (formalWords >= 1) score += 1f
+        val easyWords = THAI_EASY_WORDS.count { clean.contains(it) }
+        if (easyWords >= 3) score -= 1f
+
+        var level = when {
+            total < 8 -> normalizedSource ?: THAI_DEFAULT_LEVEL
+            score >= 4.5f -> "C1"
+            score >= 2.5f -> "B2"
+            score >= 0f -> "B1"
+            score >= -2f -> "A2"
+            else -> "A1"
+        }
+        val heuristicLevel = level
+        if (clampToSource && normalizedSource != null) {
+            val sourceRank = THAI_LEVELS.indexOf(normalizedSource)
+            val estimatedRank = THAI_LEVELS.indexOf(level)
+            if (sourceRank >= 0 && estimatedRank > sourceRank) level = normalizedSource
+        }
+        val confidence = (0.5f + min(0.4f, kotlin.math.abs(score) * 0.07f)).coerceIn(0.5f, 0.9f)
+        val reasons = listOf(
+            "chars=$total",
+            "sentences=$sentences",
+            "avg_sentence=%.1f".format(avgLen),
+            "length=%.1f".format(lengthScore),
+            "thai=true",
+            "thai_formal=$formalWords",
+            "thai_easy=$easyWords",
+            "score=%.1f".format(score),
+        ) + if (clampToSource && normalizedSource != null && level != heuristicLevel) {
+            listOf("heuristic_level=$heuristicLevel", "source_ceiling=$normalizedSource")
+        } else {
+            emptyList()
+        }
+        return LevelEstimate(level = level, label = level, isEstimate = true, confidence = confidence, reasons = reasons)
+    }
+
     // ------------------------------------------------------------- vocabulary
 
     private val KANJI_RUN = Regex("[\\u4e00-\\u9fff々]{2,}")
@@ -570,17 +870,39 @@ object NewsTextAnalyzer {
     /** Hangul syllable run (2+ syllables) for the no-engine Korean fallback. */
     private val KOREAN_WORD_RUN = Regex("[\\uAC00-\\uD7A3]{2,}")
 
+    /** Thai particles, pronouns, prepositions, light verbs and function words
+     *  that are never vocabulary candidates. Applied to the Thai segmenter's
+     *  tokens and to the no-engine fallback. */
+    val THAI_STOP = setOf(
+        "ที่", "ใน", "ของ", "และ", "การ", "เป็น", "ได้", "ให้", "ว่า", "ก็", "จะ", "มี", "ไม่",
+        "ไป", "มา", "กับ", "จาก", "โดย", "เพื่อ", "แต่", "หรือ", "เมื่อ", "ถ้า", "เพราะ", "ทั้ง",
+        "นี้", "นั้น", "ซึ่ง", "อยู่", "แล้ว", "ยัง", "ต้อง", "อาจ", "ทุก", "คน", "หนึ่ง", "กัน",
+        "เอง", "มาก", "น้อย", "ขึ้น", "ลง", "ออก", "เข้า", "อย่าง", "ถึง", "ต่อ", "ตาม", "ก่อน",
+        "หลัง", "ระหว่าง", "เช่น", "คือ", "เขา", "เธอ", "เรา", "ผม", "ฉัน", "คุณ", "มัน", "พวก",
+        "ท่าน", "ผู้", "อะไร", "ใคร", "ทำไม", "อย่างไร", "เท่าไร", "ๆ", "ค่ะ", "ครับ", "นะ", "สิ",
+        "เลย", "จริง", "ด้วย", "จึง", "อีก", "เท่านั้น", "เพียง", "แค่", "กว่า", "ราว", "ประมาณ",
+        "ส่วน", "หลาย", "บาง", "ใด", "ใดๆ", "ทุกๆ", "ทั้งหลาย",
+    )
+
+    /** Thai letter run for the no-engine fallback. The real reader tokenizes
+     *  through ThaiEngine's dictionary segmenter; without an engine this only
+     *  keeps whitespace/punctuation-delimited Thai runs (a crude fallback,
+     *  never a claim of dictionary word segmentation). */
+    private val THAI_WORD_RUN = Regex("[\\u0E00-\\u0E7F]+")
+
     /**
      * Vocabulary candidates from tokenizer spans: content words only
      * (kanji words, katakana words of two or more, hiragana content words of
      * three or more, Latin words of three or more that are not stopwords;
-     * Korean keeps Hangul content words and drops [KOREAN_STOP]), deduplicated
-     * by lemma and ordered by count then first appearance.
+     * Korean keeps Hangul content words and drops [KOREAN_STOP]; Thai keeps
+     * Thai words and drops [THAI_STOP]), deduplicated by lemma and ordered by
+     * count then first appearance.
      */
     fun vocabularyFromTokens(
         tokens: List<TokenSpan>,
         chinese: Boolean = false,
         korean: Boolean = false,
+        thai: Boolean = false,
     ): List<VocabCandidate> {
         class Acc(var surface: String, val lemma: String, var reading: String, var count: Int, val firstIndex: Int, val hasKanji: Boolean)
         val byLemma = LinkedHashMap<String, Acc>()
@@ -588,7 +910,7 @@ object NewsTextAnalyzer {
             val surface = token.surface.trim()
             if (surface.isEmpty()) return@forEachIndexed
             val lemma = token.lookupForm.trim().ifEmpty { surface }
-            if (!isVocabToken(surface, lemma, chinese, korean)) return@forEachIndexed
+            if (!isVocabToken(surface, lemma, chinese, korean, thai)) return@forEachIndexed
             // Only a surface that IS the dictionary form carries its own
             // reading; an inflected occurrence (来ました) would show the
             // conjugated reading (きました) beside the lemma 来る.
@@ -611,12 +933,20 @@ object NewsTextAnalyzer {
         lemma: String,
         chinese: Boolean = false,
         korean: Boolean = false,
+        thai: Boolean = false,
     ): Boolean {
         if (surface.none { it.isLetter() }) return false
         if (surface.all { it.isDigit() }) return false
         if (korean) {
             if (surface.none { isHangul(it) } && lemma.none { isHangul(it) }) return false
             if (surface in KOREAN_STOP || lemma in KOREAN_STOP) return false
+            return true
+        }
+        if (thai) {
+            val thaiLetter = { c: Char -> c in THAI_RANGE && c.isLetter() }
+            if (surface.none(thaiLetter) && lemma.none(thaiLetter)) return false
+            if (surface in THAI_STOP || lemma in THAI_STOP) return false
+            if (surface.length < 2) return false
             return true
         }
         val hasKanji = surface.any { isKanji(it) } || lemma.any { isKanji(it) } || surface.contains('々')
@@ -644,12 +974,17 @@ object NewsTextAnalyzer {
      * for Korean ([korean] true) Hangul syllable runs of two or more that are
      * not [KOREAN_STOP] (a crude whitespace-level word split, since Hangul
      * has no spaces inside eojeol and no engine means no morphological
-     * analysis). Used in tests and when no dictionary pack is installed.
+     * analysis); for Thai ([thai] true) letter runs of two or more that are
+     * not [THAI_STOP] (similarly crude: the real dictionary segmentation
+     * needs the TH pack's [com.huabi.lens.language.ThaiEngine]). Used in
+     * tests and when no dictionary pack is installed.
      */
     fun extractVocabulary(
         text: String,
         chinese: Boolean = false,
         korean: Boolean = false,
+        thai: Boolean = false,
+        english: Boolean = false,
     ): List<VocabCandidate> {
         class Acc(val word: String, var count: Int, val firstIndex: Int)
         val byWord = LinkedHashMap<String, Acc>()
@@ -659,6 +994,27 @@ object NewsTextAnalyzer {
                 if (word in KOREAN_STOP) continue
                 val existing = byWord[word]
                 if (existing == null) byWord[word] = Acc(word, 1, m.range.first) else existing.count++
+            }
+        } else if (thai) {
+            for (m in THAI_WORD_RUN.findAll(text)) {
+                val word = m.value
+                if (word.length < 2) continue
+                if (word.none { c -> c in THAI_RANGE && c.isLetter() }) continue
+                if (word in THAI_STOP) continue
+                val existing = byWord[word]
+                if (existing == null) byWord[word] = Acc(word, 1, m.range.first) else existing.count++
+            }
+        } else if (english) {
+            for (m in ENGLISH_WORD_RUN.findAll(text)) {
+                val word = m.value
+                val lower = word.lowercase()
+                if (word.length < 3 || lower in LATIN_STOP) continue
+                if (word.any { it == '\'' || it == '’' }) continue
+                // Keep the first-seen spelling as the lemma key (case-folded
+                // lookup) so "The" and "the" do not create two candidates.
+                val key = lower
+                val existing = byWord[key]
+                if (existing == null) byWord[key] = Acc(word, 1, m.range.first) else existing.count++
             }
         } else {
             val pattern = Regex("$KANJI_RUN|$KATAKANA_RUN")
@@ -678,7 +1034,7 @@ object NewsTextAnalyzer {
                     lemma = it.word,
                     reading = "",
                     count = it.count,
-                    hasKanji = !korean && (it.word.any { c -> isKanji(c) } || it.word.contains('々')),
+                    hasKanji = !korean && !thai && !english && (it.word.any { c -> isKanji(c) } || it.word.contains('々')),
                 )
             }
     }
@@ -714,6 +1070,8 @@ object NewsTextAnalyzer {
         val fullText = paragraphTexts.joinToString("\n")
         val chinese = NewsLanguages.isChinese(article.language)
         val korean = NewsLanguages.isKorean(article.language)
+        val thai = NewsLanguages.isThai(article.language)
+        val english = NewsLanguages.isEnglish(article.language)
         val tokens = if (engine != null && fullText.isNotBlank()) {
             safeCall { engine.tokenizeForBoxes(fullText) }.orEmpty()
         } else {
@@ -742,7 +1100,7 @@ object NewsTextAnalyzer {
                             )
                         }.orEmpty()
                     }
-                    korean -> emptyList()
+                    korean || thai || english -> emptyList()
                     else -> safeCall {
                         grammarMatcher.invoke(sentenceText, maxGrammarPerSentence)
                     }.orEmpty()
@@ -770,9 +1128,9 @@ object NewsTextAnalyzer {
         }
 
         val vocabulary = if (tokens.isNotEmpty()) {
-            vocabularyFromTokens(tokens, chinese, korean)
+            vocabularyFromTokens(tokens, chinese, korean, thai)
         } else {
-            extractVocabulary(fullText, chinese, korean)
+            extractVocabulary(fullText, chinese, korean, thai, english)
         }
         val wordCount = tokens.count { it.surface.any { c -> c.isLetterOrDigit() } }
             .takeIf { it > 0 } ?: estimateWordCount(fullText)
@@ -814,6 +1172,8 @@ object NewsTextAnalyzer {
     ): ReaderDocument {
         val analysis = analyze(article, engine, grammarMatcher, sourceLevel)
         val korean = NewsLanguages.isKorean(article.language)
+        val thai = NewsLanguages.isThai(article.language)
+        val english = NewsLanguages.isEnglish(article.language)
         val readerParagraphs = ArrayList<ReaderParagraph>(analysis.paragraphs.size)
         val flatSentences = ArrayList<ReaderSentence>()
         for (paragraph in analysis.paragraphs) {
@@ -835,19 +1195,35 @@ object NewsTextAnalyzer {
                     )
                 }
                 if (readerTokens.isEmpty()) {
-                    readerTokens = listOf(
-                        ReaderToken(surface = sentence.text, lookupForm = sentence.text, reading = "", isFallback = true),
-                    )
+                    // English has no on-device news engine wired, so make
+                    // word boxes from Latin words (punctuation/spaces become
+                    // plain gap tokens) instead of a single untappable
+                    // whole-sentence fallback.
+                    val latinTokens = if (english) {
+                        ENGLISH_WORD_RUN.findAll(sentence.text).map { match ->
+                            ReaderToken(surface = match.value, lookupForm = match.value, reading = "")
+                        }.toList()
+                    } else {
+                        emptyList()
+                    }
+                    readerTokens = if (latinTokens.isNotEmpty()) {
+                        withKoreanGaps(sentence.text, latinTokens)
+                    } else {
+                        listOf(
+                            ReaderToken(surface = sentence.text, lookupForm = sentence.text, reading = "", isFallback = true),
+                        )
+                    }
                 } else {
                     if (readerTokens.none { it.reading.isNotEmpty() }) {
                         val fromHints = tokensFromHints(sentence.text, analysis.hints[sentence.index].orEmpty())
                         if (fromHints.any { it.reading.isNotEmpty() }) readerTokens = fromHints
                     }
-                    // The Korean engine emits only lookup-worthy eojeols: no
-                    // spaces and no punctuation. Put the skipped text back as
-                    // plain non-tappable tokens so the sentence reads exactly
-                    // as written.
-                    if (korean) readerTokens = withKoreanGaps(sentence.text, readerTokens)
+                    // The Korean and Thai engines emit only lookup-worthy
+                    // words: no spaces and no punctuation. Put the skipped
+                    // text back as plain non-tappable tokens so the sentence
+                    // reads exactly as written. English is included for any
+                    // future/injected word engine that behaves the same way.
+                    if (korean || thai || english) readerTokens = withKoreanGaps(sentence.text, readerTokens)
                 }
                 val readerSentence = ReaderSentence(index = sentence.index, text = sentence.text, tokens = readerTokens)
                 readerSentences.add(readerSentence)
@@ -866,12 +1242,12 @@ object NewsTextAnalyzer {
     }
 
     /**
-     * Re-insert the whitespace and punctuation between Korean engine tokens
-     * as plain tokens. The engine's token surfaces are located in [text] in
-     * order; anything skipped (spaces, commas, periods) becomes a non-word
-     * token so the rendered sentence keeps its spacing. If the tokens do not
-     * align with [text] (for example a non-Korean test engine), the tokens
-     * are returned unchanged.
+     * Re-insert the whitespace and punctuation between Korean/Thai engine
+     * tokens as plain tokens. The engine's token surfaces are located in
+     * [text] in order; anything skipped (spaces, commas, periods) becomes a
+     * non-word token so the rendered sentence keeps its spacing. If the tokens
+     * do not align with [text] (for example a non-Korean test engine), the
+     * tokens are returned unchanged.
      */
     fun withKoreanGaps(text: String, tokens: List<ReaderToken>): List<ReaderToken> {
         if (tokens.isEmpty() || text.isEmpty()) return tokens
@@ -953,7 +1329,13 @@ object NewsTextAnalyzer {
     fun estimateReadingMinutes(text: String, language: String? = null): Int {
         val chars = text.count { !it.isWhitespace() }
         if (chars == 0) return 0
-        val perMinute = if (NewsLanguages.isChinese(language)) 240.0 else 350.0
+        val perMinute = when {
+            NewsLanguages.isChinese(language) -> 240.0
+            // English/Latin news is read at roughly 200 wpm (~5 chars/word
+            // plus spaces), much faster per character than CJK text.
+            NewsLanguages.isEnglish(language) -> 900.0
+            else -> 350.0
+        }
         return ceil(chars / perMinute).toInt().coerceAtLeast(1)
     }
 
@@ -984,13 +1366,18 @@ object NewsTextAnalyzer {
     private fun estimateWordCount(text: String): Int {
         if (text.isBlank()) return 0
         // Without a tokenizer: CJK characters count roughly as one word each,
-        // Latin runs as one word.
+        // Latin runs as one word, and unsegmented Thai script (no inter-word
+        // spaces) is estimated at about four characters per word.
         var cjk = 0
+        var thaiChars = 0
         var latinRuns = 0
         var inLatin = false
         for (c in text) {
             if (isKanji(c) || isHiragana(c) || isKatakana(c)) {
                 cjk++
+                inLatin = false
+            } else if (isThai(c)) {
+                thaiChars++
                 inLatin = false
             } else if (c.isLetterOrDigit()) {
                 if (!inLatin) latinRuns++
@@ -999,7 +1386,8 @@ object NewsTextAnalyzer {
                 inLatin = false
             }
         }
-        return (cjk / 2 + latinRuns).coerceAtLeast(if (cjk > 0) 1 else 0)
+        return (cjk / 2 + latinRuns + (thaiChars + 3) / 4)
+            .coerceAtLeast(if (cjk > 0 || thaiChars > 0) 1 else 0)
     }
 
     fun isKanji(c: Char): Boolean = c.code in 0x4E00..0x9FFF || c.code in 0x3400..0x4DBF
@@ -1010,6 +1398,8 @@ object NewsTextAnalyzer {
 
     fun isHangul(c: Char): Boolean = c.code in 0xAC00..0xD7A3 || c.code in 0x1100..0x11FF ||
         c.code in 0x3130..0x318F
+
+    fun isThai(c: Char): Boolean = c in THAI_RANGE
 
     private suspend fun <T> safeCall(block: suspend () -> T): T? = try {
         block()

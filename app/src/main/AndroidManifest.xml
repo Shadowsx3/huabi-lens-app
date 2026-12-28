@@ -389,6 +389,17 @@
             android:parentActivityName=".MainActivity"
             android:theme="@style/Theme.Huabi" />
 
+        <!-- Portable Anki deck export (.apkg): reads local review cards and
+             looked-up words, builds a package on this device and offers it
+             through the system save picker, share sheet or an open-with
+             intent. Reached from the Export row on the Anki page. -->
+        <activity
+            android:name=".ui.AnkiDeckExportActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.Huabi"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Translation services sub-page (online + offline backends), launched from Settings → Configure. -->
         <activity
             android:name=".ui.TranslationServicesActivity"

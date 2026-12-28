@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- News UI audit: unambiguous readings toggle labels. -->
+    <string name="news_audit_readings_on">显示读音标注</string>
+    <string name="news_audit_readings_off">隐藏读音标注</string>
+</resources>

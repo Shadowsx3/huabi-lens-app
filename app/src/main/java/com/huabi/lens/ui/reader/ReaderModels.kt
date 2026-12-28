@@ -80,6 +80,18 @@ data class ReaderSettings(
  * settings without the [ReaderSettings.ocrPreferenceSet] marker migrate to on.
  */
 object ReaderSettingsDefaults {
+    /**
+     * True for CBZ/ZIP archives and multi-page image folders, which start
+     * with the on-page OCR text layer on. A single imported picture is not
+     * manga-like and keeps the off-by-default OCR setting until the learner
+     * turns it on in Display.
+     */
+    fun isMangaLike(format: BookFormat, pageCount: Int): Boolean = when (format) {
+        BookFormat.ARCHIVE -> true
+        BookFormat.IMAGES -> pageCount > 1
+        else -> false
+    }
+
     fun forBook(
         stored: ReaderSettings?,
         global: ReaderSettings,
@@ -291,6 +303,7 @@ object ReaderBookLanguage {
         SourceLangId.ZH_HANT,
         SourceLangId.KO,
         SourceLangId.EN,
+        SourceLangId.TH,
     )
 
     fun langIdFor(language: String?, fallback: SourceLangId): SourceLangId {
@@ -364,7 +377,7 @@ object ReaderBookLanguage {
     fun usesPinyin(code: String?): Boolean =
         SourceLangId.fromCode(code)?.let(::usesPinyin) == true
 
-    private enum class ScriptKind { HANGUL, KANA, HAN }
+    private enum class ScriptKind { HANGUL, KANA, HAN, THAI }
 
     private fun scriptKind(text: String): ScriptKind? {
         var hasHan = false
@@ -374,6 +387,7 @@ object ReaderBookLanguage {
                 code in 0xAC00..0xD7A3 || code in 0x1100..0x11FF || code in 0x3130..0x318F ->
                     return ScriptKind.HANGUL
                 code in 0x3040..0x30FF -> return ScriptKind.KANA
+                code in 0x0E00..0x0E7F -> return ScriptKind.THAI
                 code in 0x4E00..0x9FFF || code in 0x3400..0x4DBF || code == 0x3005 -> hasHan = true
             }
         }
@@ -398,6 +412,10 @@ object ReaderBookLanguage {
         return when (script) {
             ScriptKind.HANGUL -> SourceLangId.KO
             ScriptKind.KANA -> SourceLangId.JA
+            // Thai script is unambiguous like Hangul/kana: a Thai line inside
+            // an English-metadata textbook still goes to the Thai dictionary,
+            // translator and voice instead of the book's metadata language.
+            ScriptKind.THAI -> SourceLangId.TH
             ScriptKind.HAN -> when {
                 bookLanguage == SourceLangId.JA ||
                     bookLanguage == SourceLangId.ZH ||

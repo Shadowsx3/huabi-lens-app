@@ -61,6 +61,7 @@ import com.huabi.lens.language.TokenSpan
 import com.huabi.lens.language.memberWordsFor
 import com.huabi.lens.language.WordTranslator
 import com.huabi.lens.language.dedupeMtCsv
+import com.huabi.lens.media.MediaExport
 import com.huabi.lens.model.CharacterDetail
 import com.huabi.lens.model.DictionaryEntry
 import com.huabi.lens.model.HanziDetail
@@ -88,6 +89,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Locale
 
 /**
@@ -506,6 +508,10 @@ class WordDetailBinder(
      *  view is torn down so a tapped pronunciation doesn't outlive the page. */
     private var speakJob: Job? = null
 
+    /** In-flight Save audio / Save image chip jobs; cancelled with the page. */
+    private var saveAudioJob: Job? = null
+    private var saveImageJob: Job? = null
+
     /** The Definitions card: one document (the imported dictionaries' block,
      *  then a row per sense) and what a late example translation needs to
      *  patch its sense's row. Released with the page, and by a rebuild. */
@@ -543,6 +549,10 @@ class WordDetailBinder(
         sentenceTranslateJob?.cancel()
         sentenceTranslateJob = null
         speakJob?.cancel()
+        saveAudioJob?.cancel()
+        saveAudioJob = null
+        saveImageJob?.cancel()
+        saveImageJob = null
         PronunciationPlayer.stop()
         moreExamplesGroup = null
         moreExamplesBody = null
@@ -2188,7 +2198,7 @@ class WordDetailBinder(
         headerWord = written
         maybeAddAnkiDeckBadge(badgeRow, written)
 
-        addQuickActionRow(block, written, entry, display)
+        addQuickActionRow(block, written, entry, display, sourceLangId)
         addWordStateRow(
             block, written, sourceLangId,
             display.reading ?: args?.reading ?: args?.lookupReading,
@@ -2199,14 +2209,18 @@ class WordDetailBinder(
         parent.addView(block)
     }
 
-    /** Compact copy/share chips under the header badges. Copy puts the
+    /** Compact copy/share/save chips under the header badges. Copy puts the
      *  headword on the clipboard; Share sends the headword, reading and first
-     *  gloss to another app through the system share sheet. */
+     *  gloss to another app through the system share sheet; Save audio keeps
+     *  the word's synthesized pronunciation on the phone; Save image keeps the
+     *  capture's screenshot when the page has one. The save chips are 44dp
+     *  tall so they meet the accessibility touch target. */
     private fun addQuickActionRow(
         parent: LinearLayout,
         written: String,
         entry: DictionaryEntry,
         display: HeadwordDisplay,
+        sourceLangId: SourceLangId,
     ) {
         val row = FlowLayout(ctx).apply {
             lineSpacingPx = dp(4)
@@ -2217,12 +2231,12 @@ class WordDetailBinder(
         }
         val muted = ctx.themeColor(R.attr.ptTextMuted)
         val bg = ctx.themeColor(R.attr.ptSurface)
-        fun chip(label: String, onClick: () -> Unit): TextView =
+        fun chip(label: String, minHeightDp: Float = 36f, onClick: () -> Unit): TextView =
             RetroPopupUi.chip(
                 ctx, label,
                 fill = RetroPopupUi.argb(retro.panelSoft),
                 textColor = RetroPopupUi.argb(retro.text),
-                minHeightDp = 36f, radiusDp = 10f, textSizeSp = 12f,
+                minHeightDp = minHeightDp, radiusDp = 10f, textSizeSp = 12f,
             ).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -2230,7 +2244,7 @@ class WordDetailBinder(
                 ).also { it.marginEnd = dp(6) }
                 setOnClickListener { onClick() }
             }
-        val reading = display.reading
+        val reading = display.reading ?: args?.reading
         val gloss = entry.senses.firstOrNull()?.targetDefinitions?.firstOrNull()?.trim().orEmpty()
         row.addView(chip(ctx.getString(R.string.word_action_copy)) {
             copyToClipboard(ctx, written)
@@ -2254,7 +2268,36 @@ class WordDetailBinder(
                     Toast.makeText(ctx, R.string.word_share_failed, Toast.LENGTH_SHORT).show()
                 }
         })
+        row.addView(chip(ctx.getString(R.string.media_action_save_audio), minHeightDp = 44f) {
+            saveWordAudio(written, reading, sourceLangId)
+        })
+        val screenshot = args?.screenshotPath?.let { File(it) }?.takeIf { it.isFile }
+        if (screenshot != null) {
+            row.addView(chip(ctx.getString(R.string.media_action_save_image), minHeightDp = 44f) {
+                saveWordScreenshot(screenshot)
+            })
+        }
         parent.addView(row)
+    }
+
+    /** Save the word's synthesized pronunciation to Music/Huabi Lens. */
+    private fun saveWordAudio(written: String, reading: String?, lang: SourceLangId) {
+        if (saveAudioJob?.isActive == true) return
+        val appCtx = ctx.applicationContext
+        saveAudioJob = scope.launch {
+            val outcome = MediaExport.saveWordAudio(appCtx, written, reading, lang)
+            MediaExport.showToast(appCtx, outcome)
+        }
+    }
+
+    /** Save this page's capture screenshot to Pictures/Huabi Lens. */
+    private fun saveWordScreenshot(source: File) {
+        if (saveImageJob?.isActive == true) return
+        val appCtx = ctx.applicationContext
+        saveImageJob = scope.launch {
+            val outcome = MediaExport.saveImageFromFile(appCtx, source)
+            MediaExport.showToast(appCtx, outcome)
+        }
     }
 
     /**

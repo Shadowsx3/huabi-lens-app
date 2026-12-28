@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_polish_add_card">เพิ่มการ์ด</string>
+    <string name="study_polish_add_card_title">การ์ดใหม่</string>
+    <string name="study_polish_word_placeholder">คำหรือวลี</string>
+    <string name="study_polish_reading_placeholder">การอ่านหรือถอดเสียง (ไม่บังคับ)</string>
+    <string name="study_polish_context_placeholder">ประโยคตัวอย่าง (ไม่บังคับ)</string>
+    <string name="study_polish_word_required">กรอกคำหรือวลีก่อน</string>
+    <string name="study_polish_stats_line_one">ต่อเนื่อง 1 วัน · วันนี้ทบทวนแล้ว %1$d ใบ</string>
+    <string name="study_polish_stats_line">ต่อเนื่อง %1$d วัน · วันนี้ทบทวนแล้ว %2$d ใบ</string>
+    <string name="study_polish_recalled_line">จำได้ %1$d%% โดยไม่ต้องเลือก "อีกครั้ง"</string>
+    <string name="study_polish_option_correct">คำตอบที่ถูกต้อง</string>
+    <string name="study_polish_option_wrong">คำตอบของคุณ (ผิด)</string>
+    <string name="study_polish_edit_card">แก้ไขการ์ด</string>
+</resources>

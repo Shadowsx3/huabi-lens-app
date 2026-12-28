@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared retro UI polish: Thai stacked-mark typography hint, voice page clarity, accessibility labels. -->
+    <string name="ui_polish_thai_font_hint">Thai vowels and tone marks stack above and below the base letter. If they look crowded or clipped, import a Thai font built for stacked marks. Thai text keeps the font\'s own weight so marks stay clear.</string>
+    <string name="ui_polish_tts_page_hint">Tap a voice to hear a sample, then tap Save to keep your choice.</string>
+    <string name="ui_polish_tts_speed_state">Speed %1$s</string>
+    <string name="ui_polish_tts_speed_slow">0.5x</string>
+    <string name="ui_polish_tts_retry_action">Try again</string>
+    <string name="ui_polish_dictionary_searching">Searching…</string>
+</resources>

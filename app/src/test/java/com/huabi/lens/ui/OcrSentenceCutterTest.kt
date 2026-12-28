@@ -119,6 +119,92 @@ class OcrSentenceCutterTest {
     }
 
     @Test
+    fun `thai latin abbreviations dot runs and attribution keep the target sentence`() {
+        val text = "Dr.สมชายมาถึงแล้ว.เราไปกันเถอะ"
+        val line = line(text, 10, 10, 700, 40, text)
+        assertEquals("Dr.สมชายมาถึงแล้ว.", OcrSentenceCutter.cut(text, line, text.indexOf("สมชาย"), listOf(line)))
+        assertEquals("เราไปกันเถอะ", OcrSentenceCutter.cut(text, line, text.indexOf("เรา"), listOf(line)))
+
+        val dots = "ผมคิดว่า...ไม่รู้สิ.จริงๆ"
+        val dotsLine = line(dots, 10, 10, 600, 40, dots)
+        assertEquals("ผมคิดว่า...ไม่รู้สิ.", OcrSentenceCutter.cut(dots, dotsLine, dots.indexOf("ไม่รู้"), listOf(dotsLine)))
+        assertEquals("จริงๆ", OcrSentenceCutter.cut(dots, dotsLine, dots.indexOf("จริง"), listOf(dotsLine)))
+
+        val quoted = "“สวัสดี!” เขากล่าว. แล้วไป."
+        val quotedLine = line(quoted, 10, 10, 600, 40, quoted)
+        assertEquals("“สวัสดี!” เขากล่าว.", OcrSentenceCutter.cut(quoted, quotedLine, quoted.indexOf("สวัสดี"), listOf(quotedLine)))
+        assertEquals("แล้วไป.", OcrSentenceCutter.cut(quoted, quotedLine, quoted.indexOf("ไป"), listOf(quotedLine)))
+    }
+
+    @Test
+    fun `korean attribution and unspaced periods cut around the target word`() {
+        val attributed = "\"안녕하세요!\"라고 그가 말했다. 다음 문장."
+        val attributedLine = line(attributed, 10, 10, 700, 40, attributed)
+        assertEquals(
+            "\"안녕하세요!\"라고 그가 말했다.",
+            OcrSentenceCutter.cut(attributed, attributedLine, attributed.indexOf("안녕"), listOf(attributedLine)),
+        )
+        assertEquals(
+            "다음 문장.",
+            OcrSentenceCutter.cut(attributed, attributedLine, attributed.indexOf("다음"), listOf(attributedLine)),
+        )
+
+        val unspaced = "안녕하세요.오늘 날씨가 좋아요."
+        val unspacedLine = line(unspaced, 10, 10, 600, 40, unspaced)
+        assertEquals(
+            "안녕하세요.",
+            OcrSentenceCutter.cut(unspaced, unspacedLine, unspaced.indexOf("안녕"), listOf(unspacedLine)),
+        )
+        assertEquals(
+            "오늘 날씨가 좋아요.",
+            OcrSentenceCutter.cut(unspaced, unspacedLine, unspaced.indexOf("오늘"), listOf(unspacedLine)),
+        )
+    }
+
+    @Test
+    fun `chinese curly and straight quote attributions cut cleanly`() {
+        val curly = "他说：“你好！”然后走了。“再见！”"
+        val curlyLine = line(curly, 10, 10, 700, 40, curly)
+        assertEquals(
+            "他说：“你好！”然后走了。",
+            OcrSentenceCutter.cut(curly, curlyLine, curly.indexOf("你好"), listOf(curlyLine)),
+        )
+        assertEquals(
+            "“再见！”",
+            OcrSentenceCutter.cut(curly, curlyLine, curly.indexOf("再见"), listOf(curlyLine)),
+        )
+
+        val straight = "\"真的吗？\"他问。下一句。"
+        val straightLine = line(straight, 10, 10, 600, 40, straight)
+        assertEquals(
+            "\"真的吗？\"他问。",
+            OcrSentenceCutter.cut(straight, straightLine, straight.indexOf("真的"), listOf(straightLine)),
+        )
+        assertEquals(
+            "下一句。",
+            OcrSentenceCutter.cut(straight, straightLine, straight.indexOf("下一"), listOf(straightLine)),
+        )
+    }
+
+    @Test
+    fun `japanese urls with query marks and fullwidth decimals cut cleanly`() {
+        val url = "詳しくはhttps://example.com/?q=1&x=2をご覧ください。次。"
+        val urlLine = line(url, 10, 10, 900, 40, url)
+        assertEquals(
+            "詳しくはhttps://example.com/?q=1&x=2をご覧ください。",
+            OcrSentenceCutter.cut(url, urlLine, url.indexOf("example"), listOf(urlLine)),
+        )
+        assertEquals("次。", OcrSentenceCutter.cut(url, urlLine, url.indexOf("次"), listOf(urlLine)))
+
+        val decimal = "３．１４円です。次。"
+        val decimalLine = line(decimal, 10, 10, 400, 40, decimal)
+        assertEquals(
+            "３．１４円です。",
+            OcrSentenceCutter.cut(decimal, decimalLine, decimal.indexOf("１４"), listOf(decimalLine)),
+        )
+    }
+
+    @Test
     fun `vertical columns keep the group sentence for punctuation splitting`() {
         val text = "四つ葉のクローバー"
         val c1 = line("四つ葉の", 300, 50, 326, 180, text, orientation = TextOrientation.VERTICAL)

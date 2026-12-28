@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -30,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -220,6 +220,7 @@ fun WordLogScreen(
     sessionCard: (@Composable () -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     // The filter/search pass runs on a worker thread so a large log never
     // stalls typing. Null until the current query's result is ready.
     var filtered by remember(state.rows, filter, appliedQuery) {
@@ -256,8 +257,8 @@ fun WordLogScreen(
                         state.todayText,
                         color = retro.text,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        lineHeight = 21.sp,
+                        fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                        lineHeight = RetroTypography.lineHeightSp(15f, 21f, thai).sp,
                     )
                 }
                 if (state.countsText.isNotBlank()) {
@@ -266,7 +267,7 @@ fun WordLogScreen(
                         state.countsText,
                         color = retro.textMuted,
                         fontSize = 13.sp,
-                        lineHeight = 19.sp,
+                        lineHeight = RetroTypography.lineHeightSp(13f, 19f, thai).sp,
                     )
                 }
                 if (state.streakText.isNotBlank()) {
@@ -275,7 +276,7 @@ fun WordLogScreen(
                         state.streakText,
                         color = retro.textMuted,
                         fontSize = 13.sp,
-                        lineHeight = 19.sp,
+                        lineHeight = RetroTypography.lineHeightSp(13f, 19f, thai).sp,
                     )
                 }
             }
@@ -303,7 +304,8 @@ fun WordLogScreen(
         Row(
             Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             WordLogLogic.FILTERS.forEach { (key, labelRes) ->
@@ -347,6 +349,7 @@ fun WordLogScreen(
 @Composable
 private fun WordLogLoadingCard() {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     RetroSupportCard {
         Row(
             Modifier
@@ -365,7 +368,7 @@ private fun WordLogLoadingCard() {
                 stringResource(R.string.word_log_loading),
                 color = retro.textMuted,
                 fontSize = 13.sp,
-                lineHeight = 19.sp,
+                lineHeight = RetroTypography.lineHeightSp(13f, 19f, thai).sp,
             )
         }
     }
@@ -377,7 +380,10 @@ private fun WordLogCard(
     onOpen: () -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val shape = RoundedCornerShape(14.dp)
+    // The action label is spoken after the card's own text (word, reading,
+    // status, meanings, sentence) instead of replacing it in TalkBack.
     val openLabel = stringResource(R.string.word_log_open_word, row.word)
     Column(
         Modifier
@@ -386,8 +392,7 @@ private fun WordLogCard(
             .clip(shape)
             .background(retro.panel)
             .border(2.dp, retro.ink, shape)
-            .clickable(role = Role.Button, onClick = onOpen)
-            .semantics { contentDescription = openLabel }
+            .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Text(
@@ -399,20 +404,20 @@ private fun WordLogCard(
             },
             color = retro.text,
             fontSize = 18.sp,
-            fontWeight = FontWeight.ExtraBold,
-            lineHeight = 24.sp,
+            fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+            lineHeight = RetroTypography.lineHeightSp(18f, 24f, thai).sp,
         )
         Spacer(Modifier.height(3.dp))
         Text(
             row.statusLabel,
             color = when (row.filterKey) {
-                "known" -> retro.accent
-                "learning", "reviewing" -> retro.warning
+                "known" -> retro.panelAccent
+                "learning", "reviewing" -> retro.warningInk
                 else -> retro.textMuted
             },
             fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold,
-            lineHeight = 15.sp,
+            fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+            lineHeight = RetroTypography.lineHeightSp(11.5f, 15f, thai).sp,
         )
         if (row.meanings.isNotEmpty()) {
             Spacer(Modifier.height(4.dp))
@@ -420,7 +425,7 @@ private fun WordLogCard(
                 row.meanings.take(4).joinToString("; "),
                 color = retro.textMuted,
                 fontSize = 13.5.sp,
-                lineHeight = 19.sp,
+                lineHeight = RetroTypography.lineHeightSp(13.5f, 19f, thai).sp,
             )
         }
         if (row.sentence.isNotBlank()) {
@@ -429,7 +434,7 @@ private fun WordLogCard(
                 row.sentence,
                 color = retro.text,
                 fontSize = 13.sp,
-                lineHeight = 19.sp,
+                lineHeight = RetroTypography.lineHeightSp(13f, 19f, thai).sp,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }

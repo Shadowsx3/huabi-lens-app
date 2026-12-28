@@ -117,6 +117,28 @@ object NewsSources {
         builtIn = true,
     )
 
+    const val TH_BBC_ID = "th_bbc"
+    const val TH_BBC_RSS_URL = "https://feeds.bbci.co.uk/thai/rss.xml"
+    const val TH_BBC_HOME_URL = "https://www.bbc.com/thai"
+
+    // Thai learners get a Thai-language feed, never the Japanese NHK pair.
+    // Thai uses the CEFR band (A1-C2), not JLPT: there is no Thai JLPT and
+    // Thai script carries none of the kanji-density signal. BBC News ไทย is
+    // the same BBC RSS family as the Korean and Chinese feeds and is
+    // summary-only, so it sits in the intermediate band.
+    val TH_BBC = NewsSource(
+        id = TH_BBC_ID,
+        name = "BBC News ไทย",
+        url = TH_BBC_RSS_URL,
+        language = "th",
+        level = "B1",
+        levelNote = "B1-B2 intermediate",
+        kind = NewsSourceKind.RSS,
+        homepageUrl = TH_BBC_HOME_URL,
+        attribution = "BBC News ไทย",
+        builtIn = true,
+    )
+
     const val ZH_NYT_ID = "zh_nyt"
     const val ZH_BBC_ID = "zh_bbc"
     const val ZH_NYT_RSS_URL = "https://cn.nytimes.com/rss/"
@@ -160,6 +182,9 @@ object NewsSources {
     /** Built-in feeds for Korean learners, in display order. */
     val koreanDefaults: List<NewsSource> = listOf(KO_NOCUT, KO_BBC)
 
+    /** Built-in feed for Thai learners. */
+    val thaiDefaults: List<NewsSource> = listOf(TH_BBC)
+
     /** Built-in feeds for Simplified and Traditional Chinese learners. */
     val chineseSimplifiedDefaults: List<NewsSource> = listOf(ZH_NYT)
     val chineseTraditionalDefaults: List<NewsSource> = listOf(ZH_BBC)
@@ -167,12 +192,13 @@ object NewsSources {
 
     /**
      * Built-in feeds for the learner's current source language. Korean
-     * learners get the Korean feeds, Chinese learners get the Chinese feed
-     * for their script (never Japanese NHK feeds), and every other language
-     * keeps [defaults].
+     * learners get the Korean feeds, Thai learners get the Thai feed, Chinese
+     * learners get the Chinese feed for their script (never Japanese NHK
+     * feeds), and every other language keeps [defaults].
      */
     fun defaultsFor(sourceLang: SourceLangId?): List<NewsSource> = when (sourceLang) {
         SourceLangId.KO -> koreanDefaults
+        SourceLangId.TH -> thaiDefaults
         SourceLangId.ZH -> chineseSimplifiedDefaults
         SourceLangId.ZH_HANT -> chineseTraditionalDefaults
         else -> defaults
@@ -181,6 +207,24 @@ object NewsSources {
     /** String-tag overload ("ko", "ko-KR", "ja", "zh-Hant", ...) of [defaultsFor]. */
     fun defaultsFor(sourceLang: String): List<NewsSource> =
         defaultsFor(NewsLanguages.sourceLangId(sourceLang))
+
+    /**
+     * Short, language-neutral level note shown under the source chips.
+     * Built-in CEFR feeds (Korean, Thai) store a note like
+     * "B1-B2 intermediate": the English word "intermediate" is dropped so a
+     * Thai UI shows the localized "feed TH, level B1-B2" label instead of
+     * mixing English copy. Custom feeds show their level band only.
+     */
+    fun displayLevelNote(source: NewsSource): String {
+        if (!source.builtIn) return source.level.ifBlank { source.levelNote }
+        val note = source.levelNote.trim()
+        return when {
+            NewsLanguages.isThai(source.language) || NewsLanguages.isKorean(source.language) ->
+                note.substringBefore(' ').ifBlank { source.level }
+            note.isNotBlank() -> note
+            else -> source.level
+        }
+    }
 
     /**
      * URL of an NHK News Web Easy article page from its news id
@@ -199,11 +243,16 @@ object NewsSources {
         language: String = "ja",
         level: String = "N3",
     ): NewsSource {
-        // Korean uses CEFR and Chinese uses HSK: the JLPT default ("N3")
-        // must never show a Japanese test label on a Korean or Chinese card.
+        // Korean and Thai use CEFR and Chinese uses HSK: the JLPT default
+        // ("N3") must never show a Japanese test label on a Korean, Thai or
+        // Chinese card.
         val resolvedLevel = when {
             NewsLanguages.isChinese(language) && !level.trim().uppercase().startsWith("HSK") -> "HSK 4"
-            level == "N3" && NewsLanguages.isKorean(language) -> "B1"
+            // Any legacy JLPT band (not only the old default "N3") saved on a
+            // Korean/Thai/English feed becomes the CEFR default instead of
+            // leaking an N-label onto a feed that has no JLPT level.
+            (NewsLanguages.isKorean(language) || NewsLanguages.isThai(language) || NewsLanguages.isEnglish(language)) &&
+                !NewsLanguages.isCefrLevel(level) -> NewsTextAnalyzer.defaultLevelFor(language)
             else -> level
         }
         return NewsSource(
@@ -375,14 +424,14 @@ data class OfflineDownloadReport(
  * Language-code handling shared by the news feed, reader, lookup and TTS.
  *
  * Sources store free-form language tags ("ja", "zh", "zh-Hant", "zh-TW",
- * "zh_HK", "ko", "ko-KR", "en", ...). Resolution goes through [SourceLangId.fromCode] after
+ * "zh_HK", "ko", "ko-KR", "en", "th", "th-TH", ...). Resolution goes through [SourceLangId.fromCode] after
  * normalising underscores, so Traditional Chinese regions (TW/HK/MO) and the
  * Hant script both select [SourceLangId.ZH_HANT] while Simplified Chinese
  * variants select [SourceLangId.ZH].
  */
 object NewsLanguages {
     /** Canonical language choices offered when adding a custom feed. */
-    val customFeedChoices: List<String> = listOf("ja", "zh", "zh-Hant", "ko", "en")
+    val customFeedChoices: List<String> = listOf("ja", "zh", "zh-Hant", "ko", "en", "th")
 
     fun sourceLangId(language: String?): SourceLangId? {
         val raw = language?.trim().orEmpty()
@@ -396,6 +445,16 @@ object NewsLanguages {
     }
 
     fun isKorean(language: String?): Boolean = sourceLangId(language) == SourceLangId.KO
+
+    fun isThai(language: String?): Boolean = sourceLangId(language) == SourceLangId.TH
+
+    fun isEnglish(language: String?): Boolean = sourceLangId(language) == SourceLangId.EN
+
+    /** True for CEFR bands A1-C2 (Korean/Thai feeds, estimates and cached articles). */
+    fun isCefrLevel(level: String?): Boolean =
+        level?.trim()?.uppercase() in CEFR_LEVELS
+
+    private val CEFR_LEVELS = setOf("A1", "A2", "B1", "B2", "C1", "C2")
 
     fun isTraditionalChinese(language: String?): Boolean =
         sourceLangId(language) == SourceLangId.ZH_HANT

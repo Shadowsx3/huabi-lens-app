@@ -157,6 +157,7 @@ private fun RetroSupportTopBar(
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val shape = RoundedCornerShape(16.dp)
     val backLabel = stringResource(R.string.retro_support_back)
     Column(
@@ -211,10 +212,10 @@ private fun RetroSupportTopBar(
                 title.uppercase(),
                 color = retro.titleInk,
                 fontSize = 13.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.0.sp,
-                lineHeight = 16.sp,
-                maxLines = 2,
+                fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                letterSpacing = RetroTypography.titleLetterSpacingSp(1.0f, thai).sp,
+                lineHeight = RetroTypography.lineHeightSp(13f, 16f, thai).sp,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
@@ -234,6 +235,7 @@ fun RetroSupportWindow(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     RetroWindow(
         titleBarColor = titleBarColor,
         modifier = modifier.fillMaxWidth(),
@@ -260,10 +262,10 @@ fun RetroSupportWindow(
                 title.uppercase(),
                 color = retro.titleInk,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.0.sp,
-                lineHeight = 15.sp,
-                maxLines = 2,
+                fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+                letterSpacing = RetroTypography.titleLetterSpacingSp(1.0f, thai).sp,
+                lineHeight = RetroTypography.lineHeightSp(12f, 15f, thai).sp,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
@@ -301,12 +303,13 @@ fun RetroSupportNote(
     textAlign: TextAlign = TextAlign.Start,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val shape = RoundedCornerShape(12.dp)
     Text(
         text,
         color = retro.textMuted,
         fontSize = 13.sp,
-        lineHeight = 19.sp,
+        lineHeight = RetroTypography.lineHeightSp(13f, 19f, thai).sp,
         textAlign = textAlign,
         modifier = modifier
             .fillMaxWidth()
@@ -326,13 +329,14 @@ fun RetroSupportLabel(
     color: Color? = null,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     Text(
         text.uppercase(),
         color = color ?: retro.textMuted,
         fontSize = 11.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 0.9.sp,
-        lineHeight = 15.sp,
+        fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+        letterSpacing = RetroTypography.titleLetterSpacingSp(0.9f, thai).sp,
+        lineHeight = RetroTypography.lineHeightSp(11f, 15f, thai).sp,
         modifier = modifier,
     )
 }
@@ -350,6 +354,7 @@ fun RetroSupportButton(
     textColor: Color? = null,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val bg = fill ?: if (primary) retro.accent else retro.panelSoft
     val fg = textColor ?: onFillInk(bg)
     RetroButton(
@@ -375,8 +380,8 @@ fun RetroSupportButton(
             text,
             color = fg,
             fontSize = 14.sp,
-            fontWeight = FontWeight.ExtraBold,
-            lineHeight = 18.sp,
+            fontWeight = RetroTypography.weight(FontWeight.ExtraBold, thai),
+            lineHeight = RetroTypography.lineHeightSp(14f, 18f, thai).sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(vertical = 10.dp),
         )
@@ -407,6 +412,7 @@ fun RetroSupportRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val fill = badgeFill ?: retro.panelSoft
     val tint = iconTint ?: retro.onSoft(fill)
     val gesture = when {
@@ -422,7 +428,7 @@ fun RetroSupportRow(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 56.dp)
             .background(
                 if (selected) retro.soft(retro.accent, light = 0.24f, dark = 0.18f)
                 else Color.Transparent,
@@ -459,8 +465,8 @@ fun RetroSupportRow(
                 title,
                 color = retro.text,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 19.sp,
+                fontWeight = RetroTypography.weight(FontWeight.Bold, thai),
+                lineHeight = RetroTypography.lineHeightSp(15f, 19f, thai).sp,
             )
             if (!subtitle.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
@@ -468,7 +474,7 @@ fun RetroSupportRow(
                     subtitle,
                     color = retro.textMuted,
                     fontSize = 12.5.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = RetroTypography.lineHeightSp(12.5f, 17f, thai).sp,
                 )
             }
         }
@@ -549,6 +555,7 @@ fun RetroSupportStatus(
     modifier: Modifier = Modifier,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     Row(
         modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -559,7 +566,7 @@ fun RetroSupportStatus(
             text,
             color = retro.text,
             fontSize = 13.5.sp,
-            lineHeight = 19.sp,
+            lineHeight = RetroTypography.lineHeightSp(13.5f, 19f, thai).sp,
             modifier = Modifier.weight(1f),
         )
     }
@@ -576,11 +583,13 @@ fun RetroSupportTextField(
     onDone: (() -> Unit)? = null,
 ) {
     val retro = LocalRetroStyle.current
+    val thai = isRetroThaiLocale()
     val focusManager = LocalFocusManager.current
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier
             .alpha(if (enabled) 1f else 0.55f)
+            .heightIn(min = 48.dp)
             .clip(shape)
             .background(retro.panelInset)
             .border(2.dp, retro.ink, shape)
@@ -605,6 +614,7 @@ fun RetroSupportTextField(
             textStyle = TextStyle(
                 color = retro.text,
                 fontSize = 13.sp,
+                lineHeight = RetroTypography.lineHeightSp(13f, 18f, thai).sp,
                 fontFamily = FontFamily.Monospace,
             ),
             cursorBrush = SolidColor(retro.accent),

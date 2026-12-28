@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_polish_add_card">Add card</string>
+    <string name="study_polish_add_card_title">New card</string>
+    <string name="study_polish_word_placeholder">Word or phrase</string>
+    <string name="study_polish_reading_placeholder">Reading or romanization (optional)</string>
+    <string name="study_polish_context_placeholder">Example sentence (optional)</string>
+    <string name="study_polish_word_required">Enter a word or phrase first.</string>
+    <string name="study_polish_stats_line_one">1-day streak · %1$d reviewed today</string>
+    <string name="study_polish_stats_line">%1$d-day streak · %2$d reviewed today</string>
+    <string name="study_polish_recalled_line">%1$d%% remembered without Again</string>
+    <string name="study_polish_option_correct">Correct answer</string>
+    <string name="study_polish_option_wrong">Your answer, incorrect</string>
+    <string name="study_polish_edit_card">Edit card</string>
+</resources>

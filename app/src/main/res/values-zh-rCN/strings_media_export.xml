@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_action_save_image">保存图片</string>
+    <string name="media_action_save_audio">保存音频</string>
+    <string name="media_action_share_image">分享图片</string>
+    <string name="media_action_share_audio">分享音频</string>
+    <string name="media_cd_save_image">将图片保存到“图片”文件夹</string>
+    <string name="media_cd_save_audio">将音频保存到“音乐”文件夹</string>
+    <string name="media_cd_share_image">分享图片</string>
+    <string name="media_cd_share_audio">分享音频</string>
+    <string name="media_saved_image">图片已保存到 %1$s</string>
+    <string name="media_saved_audio">音频已保存到 %1$s</string>
+    <string name="media_save_failed">保存失败，请重试。</string>
+    <string name="media_save_no_image">没有可保存的图片</string>
+    <string name="media_save_no_audio">没有可保存的音频</string>
+    <string name="media_save_no_content">没有可保存的内容</string>
+    <string name="media_tts_no_text">没有可朗读的文本</string>
+    <string name="media_tts_failed">无法生成音频</string>
+    <string name="media_share_failed">无法打开分享面板</string>
+    <string name="media_share_chooser">分享到</string>
+</resources>

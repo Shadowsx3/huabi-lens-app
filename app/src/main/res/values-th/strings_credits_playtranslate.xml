@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thanks_playtranslate_title">ต่อยอดจาก PlayTranslate</string>
+    <string name="thanks_playtranslate_body">Huabi Lens เริ่มต้นเป็นฟอร์กของ PlayTranslate (github.com/dominostars/playtranslate) ซึ่งสร้างโดย dominostars ขอขอบคุณ dominostars และชุมชน PlayTranslate สำหรับรากฐานนี้</string>
+    <string name="thanks_playtranslate_button">เปิด PlayTranslate บน GitHub</string>
+</resources>

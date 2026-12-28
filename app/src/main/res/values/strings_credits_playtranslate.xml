@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thanks_playtranslate_title">Based on PlayTranslate</string>
+    <string name="thanks_playtranslate_body">Huabi Lens began as a fork of PlayTranslate (github.com/dominostars/playtranslate), created by dominostars. Thank you to dominostars and the PlayTranslate community for the foundation.</string>
+    <string name="thanks_playtranslate_button">Open PlayTranslate on GitHub</string>
+</resources>

@@ -51,6 +51,9 @@ class GbaSentenceSuggestionsTest {
         assertEquals("첫 줄 둘째 줄", GbaSentenceSuggestions.join("첫 줄", "둘째 줄", "ko"))
         assertEquals("Hello world", GbaSentenceSuggestions.join("Hello", "world", "en"))
         assertEquals("Hola mundo", GbaSentenceSuggestions.join("Hola", "mundo", "es"))
+        // Thai is written without spaces too.
+        assertEquals("สวัสดีครับ", GbaSentenceSuggestions.join("สวัสดี", "ครับ", "th"))
+        assertEquals("สวัสดีครับ", GbaSentenceSuggestions.join("สวัสดี", "ครับ", "th-TH"))
         val s = GbaSentenceSuggestions.Suggestion(1, "world", GbaSentenceSuggestions.Placement.AFTER, false)
         assertEquals("world", GbaSentenceSuggestions.applyDraft("", s, "en"))
         val before = s.copy(placement = GbaSentenceSuggestions.Placement.BEFORE, text = "Hello")

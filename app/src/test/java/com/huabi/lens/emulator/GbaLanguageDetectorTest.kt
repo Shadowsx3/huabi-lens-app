@@ -49,6 +49,16 @@ class GbaLanguageDetectorTest {
     }
 
     @Test
+    fun thaiScriptIsDetectedRegardlessOfFallback() {
+        assertEquals(SourceLangId.TH, GbaLanguageDetector.detectFromText("สวัสดีครับ"))
+        assertEquals(SourceLangId.TH, GbaLanguageDetector.detectFromText("ยินดีต้อนรับ", SourceLangId.EN))
+        assertEquals(SourceLangId.TH, GbaLanguageDetector.detectFromText("HP 100 เลือด", SourceLangId.JA))
+        assertEquals("th", SourceLangId.TH.code)
+        // Thai punctuation or digits alone are not letters.
+        assertNull(GbaLanguageDetector.detectFromText("๑๒๓ !!!", SourceLangId.TH))
+    }
+
+    @Test
     fun latinTextUsesEnglishOnlyWithEnoughLetters() {
         assertEquals(SourceLangId.EN, GbaLanguageDetector.detectFromText("Press Start"))
         assertEquals(SourceLangId.EN, GbaLanguageDetector.detectFromText("HELLO"))

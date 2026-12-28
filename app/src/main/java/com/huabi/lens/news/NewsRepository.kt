@@ -252,7 +252,17 @@ class NewsRepository(
         val saved = state.bookmarks.containsKey(article.id)
 
         if (!isEasyArticle(article)) {
-            val chosen = cached?.let { mergeArticle(it, article) } ?: article
+            // RSS/Atom articles carry their body in the feed description.
+            // History entries store metadata only, so opening one from
+            // History/Continue must recover the paragraphs from the feed list
+            // cache instead of showing just the one-line summary.
+            val feedCopy = if (article.paragraphs.isEmpty()) {
+                readFeedCache(article.sourceId)?.articles?.firstOrNull { it.id == article.id && it.hasBody }
+            } else {
+                null
+            }
+            val base = if (feedCopy != null) mergeArticle(feedCopy, article) else article
+            val chosen = cached?.let { mergeArticle(it, base) } ?: base
             val stale = cached != null && (now < cached.cachedAt || now - cached.cachedAt > articleTtlMs)
             return@withContext NewsArticleResult(snapshot.applyTo(chosen), fromCache = cached != null, stale = stale)
         }
@@ -328,18 +338,36 @@ class NewsRepository(
      */
     private fun normalizeArticleLevel(article: NewsArticle, sourceLanguage: String? = null): NewsArticle {
         val language = article.language.ifBlank { sourceLanguage.orEmpty() }
-        if (!NewsLanguages.isChinese(language)) return article
-        if (article.level.trim().uppercase().startsWith("HSK")) return article
-        return article.copy(
-            level = NewsTextAnalyzer.defaultLevelFor(language),
-            levelIsEstimate = false,
-        )
+        if (NewsLanguages.isChinese(language)) {
+            if (article.level.trim().uppercase().startsWith("HSK")) return article
+            return article.copy(
+                level = NewsTextAnalyzer.defaultLevelFor(language),
+                levelIsEstimate = false,
+            )
+        }
+        // Korean and Thai are graded on CEFR (A1-C2). Legacy caches/bookmarks
+        // saved with a JLPT label ("N3", "N4", ...) are remapped to the CEFR
+        // default so a cached card never shows an N-band on a Korean/Thai feed.
+        if (NewsLanguages.isKorean(language) || NewsLanguages.isThai(language) || NewsLanguages.isEnglish(language)) {
+            if (NewsLanguages.isCefrLevel(article.level)) return article
+            return article.copy(
+                level = NewsTextAnalyzer.defaultLevelFor(language),
+                levelIsEstimate = false,
+            )
+        }
+        return article
     }
 
     private fun normalizeSourceLevel(source: NewsSource): NewsSource {
-        if (!NewsLanguages.isChinese(source.language)) return source
-        if (source.level.trim().uppercase().startsWith("HSK")) return source
-        return source.copy(level = NewsTextAnalyzer.defaultLevelFor(source.language))
+        if (NewsLanguages.isChinese(source.language)) {
+            if (source.level.trim().uppercase().startsWith("HSK")) return source
+            return source.copy(level = NewsTextAnalyzer.defaultLevelFor(source.language))
+        }
+        if (NewsLanguages.isKorean(source.language) || NewsLanguages.isThai(source.language) || NewsLanguages.isEnglish(source.language)) {
+            if (NewsLanguages.isCefrLevel(source.level)) return source
+            return source.copy(level = NewsTextAnalyzer.defaultLevelFor(source.language))
+        }
+        return source
     }
 
     private fun mergeArticle(cached: NewsArticle, base: NewsArticle): NewsArticle = cached.copy(
@@ -370,21 +398,36 @@ class NewsRepository(
      */
     suspend fun setSaved(article: NewsArticle, saved: Boolean, now: Long = clock()): NewsArticle {
         val updated = mutateState { st ->
+            // Bookmarking an RSS article from History (or a card that only has
+            // the headline) should keep its description body when the feed list
+            // cache or article cache still has it. Runs inside the IO context
+            // of mutateState so disk reads stay off the main thread.
+            val enriched = if (saved && !article.hasBody && !isEasyArticle(article)) {
+                val fromArticleCache = readArticleCache(article.id)?.takeIf { it.hasBody }
+                val fromFeedCache = readFeedCache(article.sourceId)?.articles?.firstOrNull { it.id == article.id && it.hasBody }
+                when {
+                    fromArticleCache != null -> mergeArticle(fromArticleCache, article)
+                    fromFeedCache != null -> mergeArticle(fromFeedCache, article)
+                    else -> article
+                }
+            } else {
+                article
+            }
             val bookmarks = LinkedHashMap(st.bookmarks)
             val result: NewsArticle
             if (saved) {
-                val savedAt = bookmarks[article.id]?.savedAt ?: now
-                val historyEntry = st.history[article.id]
-                result = article.copy(
+                val savedAt = bookmarks[enriched.id]?.savedAt ?: now
+                val historyEntry = st.history[enriched.id]
+                result = enriched.copy(
                     saved = true,
                     savedAt = savedAt,
-                    read = article.read || historyEntry != null,
-                    readAt = article.readAt ?: historyEntry?.readAt,
+                    read = enriched.read || historyEntry != null,
+                    readAt = enriched.readAt ?: historyEntry?.readAt,
                 )
-                bookmarks[article.id] = result
+                bookmarks[enriched.id] = result
             } else {
-                bookmarks.remove(article.id)
-                result = article.copy(saved = false, savedAt = null)
+                bookmarks.remove(enriched.id)
+                result = enriched.copy(saved = false, savedAt = null)
             }
             st.copy(bookmarks = bookmarks) to result
         }
@@ -806,8 +849,9 @@ class NewsRepository(
         /**
          * Production repository rooted at `filesDir/news_cache`. Built-in
          * feeds follow the learner's source language (Korean feeds for a
-         * Korean learner, the Japanese pair otherwise) unless the caller
-         * passes an explicit [builtInSources] list.
+         * Korean learner, Thai for a Thai learner, Chinese for a Chinese
+         * learner, the Japanese pair otherwise) unless the caller passes an
+         * explicit [builtInSources] list.
          */
         fun open(
             context: Context,
