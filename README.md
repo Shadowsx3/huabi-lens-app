@@ -2,6 +2,8 @@
 
 **Tap the word. Keep the story.**
 
+> Huabi Lens began as a fork of [PlayTranslate](https://github.com/dominostars/playtranslate), created by [dominostars](https://github.com/dominostars). We are grateful to dominostars and the PlayTranslate community for the foundation.
+
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-2E775C.svg)](LICENSE)
 [![Platform: Android 10+](https://img.shields.io/badge/Android-10%2B%20%28API%2029%2B%29-3DDC84.svg)](#requirements)
 
@@ -212,5 +214,7 @@ Please do not report security vulnerabilities in public issues. Use GitHub's pri
 ## Credits
 
 Thank you to everyone who contributes code, translations, testing, documentation and issue reports, and to the authors and maintainers of the open-source projects, dictionaries, models and datasets that Huabi Lens depends on. The full list is on the in-app **Thanks & credits** page.
+
+Special thanks to [dominostars](https://github.com/dominostars), creator of [PlayTranslate](https://github.com/dominostars/playtranslate), which Huabi Lens was originally forked from.
 
 Huabi Lens is an independent project and is not affiliated with, endorsed by or sponsored by Nintendo or any console manufacturer.
